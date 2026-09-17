@@ -1,0 +1,127 @@
+-- =========================================================================
+-- Sistema Web de Gestión de Clientes y Expedientes Tributarios
+-- GRUPO S & Z SAEL SOCIEDAD ANÓNIMA CERRADA
+-- Script de creación de base de datos (MySQL / MariaDB)
+-- Elaborado por: Luis Mario Escalante Marca (diseño de base de datos)
+-- =========================================================================
+
+CREATE DATABASE IF NOT EXISTS sz_sael_gestion
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_spanish_ci;
+
+USE sz_sael_gestion;
+
+-- -------------------------------------------------------------------------
+-- Tabla: roles
+-- -------------------------------------------------------------------------
+CREATE TABLE roles (
+  id_rol      INT AUTO_INCREMENT PRIMARY KEY,
+  nombre_rol  VARCHAR(50) NOT NULL UNIQUE
+);
+
+INSERT INTO roles (nombre_rol) VALUES
+  ('Administrador'),
+  ('Contador'),
+  ('Asistente');
+
+-- -------------------------------------------------------------------------
+-- Tabla: usuarios
+-- -------------------------------------------------------------------------
+CREATE TABLE usuarios (
+  id_usuario        INT AUTO_INCREMENT PRIMARY KEY,
+  nombres_apellidos VARCHAR(150) NOT NULL,
+  correo            VARCHAR(120) NOT NULL UNIQUE,
+  usuario           VARCHAR(50)  NOT NULL UNIQUE,
+  password_hash     VARCHAR(255) NOT NULL,
+  id_rol            INT NOT NULL,
+  estado            ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
+  fecha_creacion    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_usuarios_rol FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
+);
+
+-- -------------------------------------------------------------------------
+-- Tabla: clientes
+-- -------------------------------------------------------------------------
+CREATE TABLE clientes (
+  id_cliente            INT AUTO_INCREMENT PRIMARY KEY,
+  tipo_cliente          ENUM('Natural','Juridica') NOT NULL,
+  razon_social_nombres  VARCHAR(200) NOT NULL,
+  numero_documento      VARCHAR(20) NOT NULL UNIQUE COMMENT 'RUC o DNI',
+  telefono              VARCHAR(20),
+  correo                VARCHAR(120),
+  direccion             VARCHAR(200),
+  estado                ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
+  fecha_registro        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- -------------------------------------------------------------------------
+-- Tabla: expedientes
+-- -------------------------------------------------------------------------
+CREATE TABLE expedientes (
+  id_expediente   INT AUTO_INCREMENT PRIMARY KEY,
+  id_cliente      INT NOT NULL,
+  nombre          VARCHAR(150) NOT NULL,
+  descripcion     VARCHAR(255),
+  estado          ENUM('Abierto','Cerrado') NOT NULL DEFAULT 'Abierto',
+  fecha_creacion  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_expedientes_cliente FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente)
+);
+
+-- -------------------------------------------------------------------------
+-- Tabla: documentos
+-- -------------------------------------------------------------------------
+CREATE TABLE documentos (
+  id_documento      INT AUTO_INCREMENT PRIMARY KEY,
+  id_expediente     INT NOT NULL,
+  nombre_archivo    VARCHAR(200) NOT NULL,
+  tipo_documento    ENUM('Declaracion','Comprobante','Contrato','Otro') NOT NULL,
+  ruta_archivo      VARCHAR(255) NOT NULL,
+  id_usuario_subio  INT NOT NULL,
+  fecha_subida      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_documentos_expediente FOREIGN KEY (id_expediente) REFERENCES expedientes(id_expediente),
+  CONSTRAINT fk_documentos_usuario FOREIGN KEY (id_usuario_subio) REFERENCES usuarios(id_usuario)
+);
+
+-- -------------------------------------------------------------------------
+-- Tabla: vencimientos_tributarios
+-- -------------------------------------------------------------------------
+CREATE TABLE vencimientos_tributarios (
+  id_vencimiento    INT AUTO_INCREMENT PRIMARY KEY,
+  id_cliente        INT NOT NULL,
+  tipo_obligacion   VARCHAR(100) NOT NULL,
+  fecha_vencimiento DATE NOT NULL,
+  estado            ENUM('Pendiente','Cumplido','Vencido') NOT NULL DEFAULT 'Pendiente',
+  observaciones     VARCHAR(255),
+  CONSTRAINT fk_vencimientos_cliente FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente)
+);
+
+-- -------------------------------------------------------------------------
+-- Tabla: alertas
+-- -------------------------------------------------------------------------
+CREATE TABLE alertas (
+  id_alerta          INT AUTO_INCREMENT PRIMARY KEY,
+  id_vencimiento     INT NOT NULL,
+  dias_anticipacion  INT NOT NULL DEFAULT 5,
+  fecha_envio        DATETIME,
+  estado             ENUM('Programada','Enviada') NOT NULL DEFAULT 'Programada',
+  CONSTRAINT fk_alertas_vencimiento FOREIGN KEY (id_vencimiento) REFERENCES vencimientos_tributarios(id_vencimiento)
+);
+
+-- -------------------------------------------------------------------------
+-- Tabla: bitacora
+-- -------------------------------------------------------------------------
+CREATE TABLE bitacora (
+  id_bitacora        INT AUTO_INCREMENT PRIMARY KEY,
+  id_usuario         INT NOT NULL,
+  accion             VARCHAR(150) NOT NULL,
+  entidad_afectada   VARCHAR(100),
+  fecha_hora         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_bitacora_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+);
+
+-- -------------------------------------------------------------------------
+-- Índices adicionales recomendados
+-- -------------------------------------------------------------------------
+CREATE INDEX idx_clientes_documento ON clientes(numero_documento);
+CREATE INDEX idx_vencimientos_fecha ON vencimientos_tributarios(fecha_vencimiento);
+CREATE INDEX idx_documentos_tipo ON documentos(tipo_documento);

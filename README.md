@@ -1,0 +1,41 @@
+# Sistema Web de Gestion de Clientes y Expedientes Tributarios
+
+Proyecto desarrollado como parte de las Practicas Preprofesionales de Ingenieria de Software
+y Sistemas (Universidad Nacional de Juliaca) en **GRUPO S & Z SAEL SOCIEDAD ANONIMA CERRADA**.
+
+- **Luis Mario Escalante Marca** — backend, base de datos.
+- **Rodrigo Betuel Quispe Charca** — frontend, diseno UI/UX.
+
+## Estructura del repositorio
+
+```
+backend/   API REST (Node.js + Express + MySQL)
+frontend/  Interfaz web (HTML + CSS + JS)
+docs/      Requerimientos, diseno de base de datos, diseno UI/UX, script SQL
+```
+
+## Estado de avance
+
+| Actividad | Estado |
+|---|---|
+| 1. Levantamiento de requerimientos y diseno (BD + UI/UX) | Completado |
+| 2. Desarrollo de backend (API) y frontend (clientes) | En curso |
+| 3. Autenticacion, roles y calendario de vencimientos | Pendiente |
+| 4. Integracion y pruebas | Pendiente |
+| 5. Despliegue, documentacion y soporte | Pendiente |
+
+Ver `docs/` para el detalle de requerimientos, el modelo de base de datos y el diseno de interfaz.
+Ver `backend/README.md` para instrucciones de instalacion y ejecucion de la API.
+
+## Como ejecutar
+
+1. Base de datos: ejecutar `docs/modelo_base_datos.sql` en MySQL/MariaDB.
+2. Backend:
+   ```
+   cd backend
+   npm install
+   cp .env.example .env   # completar credenciales
+   npm run dev
+   ```
+3. Frontend: abrir `frontend/index.html` en el navegador (o servirlo con una extension tipo Live Server).
+   Por defecto apunta a `http://localhost:4000/api`; para cambiarlo, definir `window.API_BASE_URL` antes de cargar `js/api.js`.
