@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel principal - SZ SAEL</title>
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <div class="topbar" id="topbar"></div>
+  <div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="content">
+      <h1>Panel principal</h1>
+      <div class="subtitle">Resumen general del estudio contable</div>
+      <div class="card">
+        <b style="font-size:13px;">Proximos vencimientos</b>
+        <table class="wf" id="tabla-vencimientos" style="margin-top:10px;">
+          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Estado</th></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="_sidebar.js"></script>
+  <script>
+    requiereSesion();
+    renderLayout("dashboard.html");
+
+    async function cargarVencimientos() {
+      const tabla = document.getElementById("tabla-vencimientos");
+      try {
+        const vencimientos = await apiFetch("/vencimientos");
+        vencimientos.slice(0, 8).forEach((v) => {
+          const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
+          tabla.insertAdjacentHTML("beforeend", `
+            <tr>
+              <td>${v.razon_social_nombres}</td>
+              <td>${v.tipo_obligacion}</td>
+              <td>${v.fecha_vencimiento}</td>
+              <td><span class="tag ${tag}">${v.estado}</span></td>
+            </tr>
+          `);
+        });
+      } catch (err) {
+        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No se pudo cargar (${err.message})</td></tr>`);
+      }
+    }
+    cargarVencimientos();
+  </script>
+</body>
+</html>

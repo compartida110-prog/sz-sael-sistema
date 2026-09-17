@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Clientes - SZ SAEL</title>
+<link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <div class="topbar" id="topbar"></div>
+  <div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="content">
+      <h1>Clientes</h1>
+      <div class="subtitle">Listado y registro de clientes del estudio contable</div>
+
+      <div class="searchbar">
+        <input id="buscar" placeholder="Buscar por nombre, RUC o DNI...">
+        <button class="btn" onclick="abrirModal()">+ Nuevo cliente</button>
+      </div>
+
+      <div class="card" style="padding:0;">
+        <table class="wf" id="tabla-clientes">
+          <tr><th>Cliente</th><th>Tipo</th><th>RUC / DNI</th><th>Estado</th></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <h2 style="margin-top:0; font-size:16px;">Nuevo cliente</h2>
+      <form id="form-cliente">
+        <div class="field">
+          <label>Tipo de cliente</label>
+          <select id="tipo_cliente">
+            <option value="Natural">Persona natural</option>
+            <option value="Juridica">Persona juridica</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Razon social / Nombres y apellidos</label>
+          <input id="razon_social_nombres" required>
+        </div>
+        <div class="field">
+          <label>RUC / DNI</label>
+          <input id="numero_documento" required>
+        </div>
+        <div class="field">
+          <label>Telefono</label>
+          <input id="telefono">
+        </div>
+        <div class="field">
+          <label>Correo</label>
+          <input id="correo" type="email">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn ghost" onclick="cerrarModal()">Cancelar</button>
+          <button type="submit" class="btn">Guardar</button>
+        </div>
+        <div class="error-msg" id="error-cliente"></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="_sidebar.js"></script>
+  <script>
+    requiereSesion();
+    renderLayout("clientes.html");
+
+    function abrirModal() { document.getElementById("modal-bg").classList.add("open"); }
+    function cerrarModal() { document.getElementById("modal-bg").classList.remove("open"); }
+
+    function filaCliente(c) {
+      const tag = c.estado === "Activo" ? "ok" : "bad";
+      return `<tr>
+        <td>${c.razon_social_nombres}</td>
+        <td>${c.tipo_cliente === "Juridica" ? "Juridica" : "Natural"}</td>
+        <td>${c.numero_documento}</td>
+        <td><span class="tag ${tag}">${c.estado}</span></td>
+      </tr>`;
+    }
+
+    async function cargarClientes(filtro) {
+      const tabla = document.getElementById("tabla-clientes");
+      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      try {
+        const query = filtro ? `?buscar=${encodeURIComponent(filtro)}` : "";
+        const clientes = await apiFetch(`/clientes${query}`);
+        clientes.forEach((c) => tabla.insertAdjacentHTML("beforeend", filaCliente(c)));
+      } catch (err) {
+        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No se pudo cargar (${err.message})</td></tr>`);
+      }
+    }
+
+    document.getElementById("buscar").addEventListener("input", (e) => cargarClientes(e.target.value));
+
+    document.getElementById("form-cliente").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorCliente = document.getElementById("error-cliente");
+      errorCliente.textContent = "";
+      try {
+        await apiFetch("/clientes", {
+          method: "POST",
+          body: JSON.stringify({
+            tipo_cliente: document.getElementById("tipo_cliente").value,
+            razon_social_nombres: document.getElementById("razon_social_nombres").value,
+            numero_documento: document.getElementById("numero_documento").value,
+            telefono: document.getElementById("telefono").value,
+            correo: document.getElementById("correo").value,
+          }),
+        });
+        cerrarModal();
+        e.target.reset();
+        cargarClientes();
+      } catch (err) {
+        errorCliente.textContent = err.message;
+      }
+    });
+
+    cargarClientes();
+  </script>
+</body>
+</html>
