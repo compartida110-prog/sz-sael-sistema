@@ -12,10 +12,21 @@
     <div class="content">
       <h1>Panel principal</h1>
       <div class="subtitle">Resumen general del estudio contable</div>
+
+      <div class="stat-row" id="stat-row-alertas"></div>
+
       <div class="card">
         <b style="font-size:13px;">Proximos vencimientos</b>
         <table class="wf" id="tabla-vencimientos" style="margin-top:10px;">
           <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Estado</th></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <b style="font-size:13px;">Alertas activas</b>
+        <div class="subtitle" style="margin-bottom:10px;">Vencimientos dentro de su ventana de aviso. Ver el detalle completo en Reportes.</div>
+        <table class="wf" id="tabla-alertas-dash">
+          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Dias restantes</th></tr>
         </table>
       </div>
     </div>
@@ -46,7 +57,41 @@
         tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No se pudo cargar (${err.message})</td></tr>`);
       }
     }
+
+    async function cargarAlertas() {
+      const statRow = document.getElementById("stat-row-alertas");
+      const tabla = document.getElementById("tabla-alertas-dash");
+      try {
+        const alertas = await apiFetch("/alertas?activas=true");
+        const vencidas = alertas.filter((a) => a.dias_restantes < 0).length;
+        const porVencer = alertas.length - vencidas;
+
+        statRow.innerHTML = `
+          <div class="stat-card bad"><div class="num">${alertas.length}</div><div class="label">Alertas activas</div></div>
+          <div class="stat-card warn"><div class="num">${porVencer}</div><div class="label">Por vencer</div></div>
+          <div class="stat-card bad"><div class="num">${vencidas}</div><div class="label">Ya vencidas</div></div>
+        `;
+
+        if (alertas.length === 0) {
+          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No hay alertas activas por el momento</td></tr>`);
+        }
+        alertas.slice(0, 6).forEach((a) => {
+          tabla.insertAdjacentHTML("beforeend", `
+            <tr>
+              <td>${a.razon_social_nombres}</td>
+              <td>${a.tipo_obligacion}</td>
+              <td>${a.fecha_vencimiento}</td>
+              <td>${a.dias_restantes}</td>
+            </tr>
+          `);
+        });
+      } catch (err) {
+        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No se pudo cargar (${err.message})</td></tr>`);
+      }
+    }
+
     cargarVencimientos();
+    cargarAlertas();
   </script>
 </body>
 </html>

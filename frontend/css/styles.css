@@ -50,3 +50,24 @@ table.wf td { padding: 8px 10px; border-bottom: 1px solid #eee; }
 .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); align-items: center; justify-content: center; }
 .modal-bg.open { display: flex; }
 .modal { background: #fff; border-radius: 8px; padding: 24px; width: 420px; }
+
+/* Tarjetas de estadisticas (dashboard / reportes) */
+.stat-row { display: flex; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.stat-card { flex: 1; min-width: 140px; background: #fff; border: 1px solid #dfe2e7; border-radius: 6px; padding: 14px 16px; }
+.stat-card .num { font-size: 24px; font-weight: bold; color: #2b3a55; }
+.stat-card .label { font-size: 12px; color: #777; margin-top: 2px; }
+.stat-card.bad .num { color: #a51f1f; }
+.stat-card.warn .num { color: #9a6300; }
+.stat-card.ok .num { color: #1a7a3a; }
+
+.filterbar { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; flex-wrap: wrap; }
+.filterbar .field { margin-bottom: 0; min-width: 160px; }
+
+.panel-cols { display: flex; gap: 16px; align-items: flex-start; }
+.panel-cols > div { flex: 1; min-width: 0; }
+
+@media print {
+  .topbar, .sidebar, .searchbar, .filterbar, .btn, .no-print { display: none !important; }
+  .layout { display: block; }
+  .content { padding: 0; }
+}

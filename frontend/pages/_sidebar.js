@@ -4,7 +4,9 @@ function renderLayout(activo) {
   const items = [
     ["dashboard.html", "Panel principal"],
     ["clientes.html", "Clientes"],
+    ["documentos.html", "Expedientes y documentos"],
     ["vencimientos.html", "Calendario tributario"],
+    ["reportes.html", "Reportes"],
   ];
 
   const sidebarHtml = items.map(([href, label]) =>
