@@ -25,29 +25,43 @@ El servidor inicia en `http://localhost:4000` (configurable con la variable `POR
 
 ## Endpoints principales
 
-| Metodo | Ruta | Descripcion |
-|---|---|---|
-| POST | /api/auth/login | Inicio de sesion (usuario y password) |
-| GET | /api/clientes | Listar clientes (?buscar=texto) |
-| POST | /api/clientes | Registrar cliente |
-| GET | /api/clientes/:id | Obtener un cliente |
-| PUT | /api/clientes/:id | Actualizar un cliente |
-| DELETE | /api/clientes/:id | Dar de baja un cliente |
-| GET | /api/clientes/:idCliente/expedientes | Expedientes de un cliente |
-| POST | /api/clientes/:idCliente/expedientes | Crear expediente |
-| GET | /api/expedientes/:id/documentos | Documentos de un expediente |
-| POST | /api/expedientes/:id/documentos | Registrar documento (metadata) |
-| GET | /api/vencimientos | Listar vencimientos tributarios |
-| POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) |
-| PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento |
+| Metodo | Ruta | Descripcion | Roles permitidos |
+|---|---|---|---|
+| POST | /api/auth/login | Inicio de sesion (usuario y password) | Publico |
+| GET | /api/clientes | Listar clientes (?buscar=texto) | Cualquier usuario autenticado |
+| POST | /api/clientes | Registrar cliente | Administrador, Contador |
+| GET | /api/clientes/:id | Obtener un cliente | Cualquier usuario autenticado |
+| PUT | /api/clientes/:id | Actualizar un cliente | Administrador, Contador |
+| DELETE | /api/clientes/:id | Dar de baja un cliente | Administrador |
+| GET | /api/clientes/:idCliente/expedientes | Expedientes de un cliente | Cualquier usuario autenticado |
+| POST | /api/clientes/:idCliente/expedientes | Crear expediente | Administrador, Contador |
+| GET | /api/expedientes/:id/documentos | Documentos de un expediente | Cualquier usuario autenticado |
+| POST | /api/expedientes/:id/documentos | Registrar documento (metadata) | Administrador, Contador |
+| GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=) | Cualquier usuario autenticado |
+| POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) | Administrador, Contador |
+| PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento | Administrador, Contador |
+| GET | /api/alertas | Listar alertas (?estado=&activas=true) | Cualquier usuario autenticado |
+| PATCH | /api/alertas/:id/enviar | Marcar una alerta como enviada | Administrador, Contador |
 
 Todas las rutas, salvo `/api/auth/login` y `/api/salud`, requieren el header `Authorization: Bearer <token>`.
+Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`) segun la tabla anterior.
 
-## Estado del desarrollo (Actividad 2 del Plan de Trabajo)
+## Validaciones de datos
+
+`src/utils/validadores.js` centraliza las validaciones reutilizadas por los controladores:
+- Formato de correo electronico.
+- DNI (8 digitos) / RUC (11 digitos) segun el tipo de cliente.
+- Formato de fecha (`YYYY-MM-DD`) para los vencimientos tributarios.
+
+## Estado del desarrollo (Actividad 3 del Plan de Trabajo)
 
 - [x] Autenticacion con JWT
 - [x] CRUD de clientes
 - [x] Registro de expedientes y documentos (metadata)
 - [x] Registro de vencimientos tributarios y alertas
+- [x] Autorizacion por rol (Administrador / Contador / Asistente) en rutas de escritura
+- [x] Endpoint de alertas (listado, filtro de activas, marcar como enviada)
+- [x] Validaciones de formato (correo, documento de identidad, fecha)
+- [ ] Envio real de alertas (correo/notificacion) - siguiente etapa
 - [ ] Carga real de archivos (almacenamiento) - siguiente etapa
 - [ ] Reportes exportables en PDF/Excel - siguiente etapa

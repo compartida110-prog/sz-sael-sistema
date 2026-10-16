@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { esFechaValida } = require("../utils/validadores");
 
 // GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
 async function listarVencimientos(req, res) {
@@ -29,6 +30,19 @@ async function crearVencimiento(req, res) {
   if (!id_cliente || !tipo_obligacion || !fecha_vencimiento) {
     return res.status(400).json({ mensaje: "id_cliente, tipo_obligacion y fecha_vencimiento son obligatorios" });
   }
+
+  if (!esFechaValida(fecha_vencimiento)) {
+    return res.status(400).json({ mensaje: "fecha_vencimiento debe tener el formato YYYY-MM-DD" });
+  }
+
+  if (
+    dias_anticipacion_alerta !== undefined &&
+    dias_anticipacion_alerta !== null &&
+    (Number.isNaN(Number(dias_anticipacion_alerta)) || Number(dias_anticipacion_alerta) < 0)
+  ) {
+    return res.status(400).json({ mensaje: "dias_anticipacion_alerta debe ser un numero mayor o igual a 0" });
+  }
+
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();

@@ -6,6 +6,7 @@ const authRoutes = require("./routes/authRoutes");
 const clientesRoutes = require("./routes/clientesRoutes");
 const expedientesRoutes = require("./routes/expedientesRoutes");
 const vencimientosRoutes = require("./routes/vencimientosRoutes");
+const alertasRoutes = require("./routes/alertasRoutes");
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/clientes", clientesRoutes);
 app.use("/api/expedientes", expedientesRoutes);
 app.use("/api/vencimientos", vencimientosRoutes);
+app.use("/api/alertas", alertasRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ mensaje: "Recurso no encontrado" });

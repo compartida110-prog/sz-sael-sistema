@@ -1,0 +1,53 @@
+const pool = require("../config/db");
+
+// GET /api/alertas?estado=Programada&activas=true
+async function listarAlertas(req, res) {
+  const { estado, activas } = req.query;
+  try {
+    let sql = `SELECT a.id_alerta, a.dias_anticipacion, a.fecha_envio, a.estado,
+                      v.id_vencimiento, v.tipo_obligacion, v.fecha_vencimiento, v.estado AS estado_vencimiento,
+                      c.id_cliente, c.razon_social_nombres,
+                      DATEDIFF(v.fecha_vencimiento, CURDATE()) AS dias_restantes
+               FROM alertas a
+               JOIN vencimientos_tributarios v ON v.id_vencimiento = a.id_vencimiento
+               JOIN clientes c ON c.id_cliente = v.id_cliente`;
+    const condiciones = [];
+    const params = [];
+
+    if (estado) { condiciones.push("a.estado = ?"); params.push(estado); }
+    if (condiciones.length) sql += " WHERE " + condiciones.join(" AND ");
+    sql += " ORDER BY v.fecha_vencimiento ASC";
+
+    const [rows] = await pool.query(sql, params);
+
+    const resultado = rows.map((r) => ({
+      ...r,
+      alerta_activa: r.dias_restantes <= r.dias_anticipacion,
+    }));
+
+    const filtrado = activas === "true" ? resultado.filter((r) => r.alerta_activa) : resultado;
+    return res.json(filtrado);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ mensaje: "Error al listar alertas" });
+  }
+}
+
+// PATCH /api/alertas/:id/enviar
+async function marcarEnviada(req, res) {
+  try {
+    const [result] = await pool.query(
+      "UPDATE alertas SET estado = 'Enviada', fecha_envio = NOW() WHERE id_alerta = ?",
+      [req.params.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ mensaje: "Alerta no encontrada" });
+    }
+    return res.json({ mensaje: "Alerta marcada como enviada" });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ mensaje: "Error al actualizar la alerta" });
+  }
+}
+
+module.exports = { listarAlertas, marcarEnviada };

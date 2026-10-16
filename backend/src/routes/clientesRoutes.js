@@ -3,19 +3,23 @@ const {
   listarClientes, obtenerCliente, crearCliente, actualizarCliente, eliminarCliente,
 } = require("../controllers/clientesController");
 const { listarPorCliente, crearExpediente } = require("../controllers/expedientesController");
-const { autenticar } = require("../middleware/auth");
+const { autenticar, autorizar } = require("../middleware/auth");
 
 const router = express.Router();
 
 router.use(autenticar);
 
+// Lectura: disponible para cualquier usuario autenticado (Administrador, Contador, Asistente)
 router.get("/", listarClientes);
-router.post("/", crearCliente);
 router.get("/:id", obtenerCliente);
-router.put("/:id", actualizarCliente);
-router.delete("/:id", eliminarCliente);
-
 router.get("/:idCliente/expedientes", listarPorCliente);
-router.post("/:idCliente/expedientes", crearExpediente);
+
+// Escritura: solo Administrador y Contador
+router.post("/", autorizar("Administrador", "Contador"), crearCliente);
+router.put("/:id", autorizar("Administrador", "Contador"), actualizarCliente);
+router.post("/:idCliente/expedientes", autorizar("Administrador", "Contador"), crearExpediente);
+
+// Baja de cliente: solo Administrador
+router.delete("/:id", autorizar("Administrador"), eliminarCliente);
 
 module.exports = router;

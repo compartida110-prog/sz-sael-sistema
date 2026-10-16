@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { esCorreoValido, esNumeroDocumentoValido } = require("../utils/validadores");
 
 // GET /api/clientes?buscar=texto
 async function listarClientes(req, res) {
@@ -48,6 +49,18 @@ async function crearCliente(req, res) {
     return res.status(400).json({ mensaje: "tipo_cliente, razon_social_nombres y numero_documento son obligatorios" });
   }
 
+  if (!esNumeroDocumentoValido(tipo_cliente, numero_documento)) {
+    return res.status(400).json({
+      mensaje: tipo_cliente === "Natural"
+        ? "El DNI debe tener 8 digitos"
+        : "El RUC debe tener 11 digitos",
+    });
+  }
+
+  if (!esCorreoValido(correo)) {
+    return res.status(400).json({ mensaje: "El correo no tiene un formato valido" });
+  }
+
   try {
     const [result] = await pool.query(
       `INSERT INTO clientes (tipo_cliente, razon_social_nombres, numero_documento, telefono, correo, direccion)
@@ -67,6 +80,11 @@ async function crearCliente(req, res) {
 // PUT /api/clientes/:id
 async function actualizarCliente(req, res) {
   const { razon_social_nombres, telefono, correo, direccion, estado } = req.body;
+
+  if (correo !== undefined && correo !== null && correo !== "" && !esCorreoValido(correo)) {
+    return res.status(400).json({ mensaje: "El correo no tiene un formato valido" });
+  }
+
   try {
     await pool.query(
       `UPDATE clientes SET
