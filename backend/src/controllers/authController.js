@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
+const { registrarAccion } = require("../utils/bitacora");
 
 async function login(req, res) {
   const { usuario, password } = req.body;
@@ -38,6 +39,8 @@ async function login(req, res) {
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN || "8h" }
     );
+
+    registrarAccion(user.id_usuario, "Inicio de sesion", `usuario:${user.usuario}`);
 
     return res.json({
       token,

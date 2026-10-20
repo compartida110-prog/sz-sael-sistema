@@ -20,7 +20,7 @@ docs/      Requerimientos, diseno de base de datos, diseno UI/UX, script SQL
 |---|---|
 | 1. Levantamiento de requerimientos y diseno (BD + UI/UX) | Completado |
 | 2. Desarrollo de backend (API) y frontend (clientes, vencimientos) | Completado |
-| 3. Autenticacion, roles y sistema de alertas / documentos y reportes | En curso |
+| 3. Autenticacion, roles y sistema de alertas / documentos y reportes | Completado |
 | 4. Integracion y pruebas | Pendiente |
 | 5. Despliegue, documentacion y soporte | Pendiente |
 
@@ -33,10 +33,10 @@ Ver `backend/README.md` para instrucciones de instalacion, ejecucion de la API y
 |---|---|---|
 | `index.html` | Inicio de sesion | Rodrigo |
 | `pages/dashboard.html` | Panel principal, proximos vencimientos y alertas activas | Rodrigo |
-| `pages/clientes.html` | Listado, busqueda y registro de clientes | Rodrigo |
+| `pages/clientes.html` | Listado, busqueda, registro, edicion y baja de clientes | Rodrigo |
 | `pages/documentos.html` | Expedientes y documentos por cliente | Rodrigo |
-| `pages/vencimientos.html` | Calendario tributario | Rodrigo |
-| `pages/reportes.html` | Reportes de vencimientos y alertas activas, con impresion | Rodrigo |
+| `pages/vencimientos.html` | Calendario tributario: registro y cambio de estado | Rodrigo |
+| `pages/reportes.html` | Reportes de vencimientos, alertas activas y marcado como enviada, con impresion | Rodrigo |
 
 ## Como ejecutar
 

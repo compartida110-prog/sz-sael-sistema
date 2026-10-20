@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { esCorreoValido, esNumeroDocumentoValido } = require("../utils/validadores");
+const { registrarAccion } = require("../utils/bitacora");
 
 // GET /api/clientes?buscar=texto
 async function listarClientes(req, res) {
@@ -67,6 +68,7 @@ async function crearCliente(req, res) {
        VALUES (?, ?, ?, ?, ?, ?)`,
       [tipo_cliente, razon_social_nombres, numero_documento, telefono || null, correo || null, direccion || null]
     );
+    registrarAccion(req.usuario.id_usuario, "Registro de cliente", `cliente:${result.insertId}`);
     return res.status(201).json({ id_cliente: result.insertId });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") {
@@ -96,6 +98,7 @@ async function actualizarCliente(req, res) {
        WHERE id_cliente = ?`,
       [razon_social_nombres, telefono, correo, direccion, estado, req.params.id]
     );
+    registrarAccion(req.usuario.id_usuario, "Actualizacion de cliente", `cliente:${req.params.id}`);
     return res.json({ mensaje: "Cliente actualizado" });
   } catch (err) {
     console.error(err);
@@ -107,6 +110,7 @@ async function actualizarCliente(req, res) {
 async function eliminarCliente(req, res) {
   try {
     await pool.query("UPDATE clientes SET estado = 'Inactivo' WHERE id_cliente = ?", [req.params.id]);
+    registrarAccion(req.usuario.id_usuario, "Baja de cliente", `cliente:${req.params.id}`);
     return res.json({ mensaje: "Cliente dado de baja" });
   } catch (err) {
     console.error(err);

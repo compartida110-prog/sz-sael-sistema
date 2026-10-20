@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { registrarAccion } = require("../utils/bitacora");
 
 // GET /api/alertas?estado=Programada&activas=true
 async function listarAlertas(req, res) {
@@ -43,6 +44,7 @@ async function marcarEnviada(req, res) {
     if (result.affectedRows === 0) {
       return res.status(404).json({ mensaje: "Alerta no encontrada" });
     }
+    registrarAccion(req.usuario.id_usuario, "Alerta marcada como enviada", `alerta:${req.params.id}`);
     return res.json({ mensaje: "Alerta marcada como enviada" });
   } catch (err) {
     console.error(err);

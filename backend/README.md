@@ -23,6 +23,15 @@ npm run dev
 
 El servidor inicia en `http://localhost:4000` (configurable con la variable `PORT`).
 
+## Pruebas
+
+```
+npm test
+```
+
+Ejecuta las pruebas unitarias de `src/utils/validadores.js` con el test runner integrado de Node.js
+(no requiere conexion a base de datos).
+
 ## Endpoints principales
 
 | Metodo | Ruta | Descripcion | Roles permitidos |
@@ -53,6 +62,20 @@ Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`
 - DNI (8 digitos) / RUC (11 digitos) segun el tipo de cliente.
 - Formato de fecha (`YYYY-MM-DD`) para los vencimientos tributarios.
 
+## Auditoria (bitacora)
+
+`src/utils/bitacora.js` registra en la tabla `bitacora` las acciones sensibles: inicio de sesion,
+registro/actualizacion/baja de cliente, registro de vencimientos y cambios de estado (incluyendo
+marcar una alerta como enviada). El registro es best-effort: si falla, no interrumpe la operacion
+principal, solo queda en el log del servidor.
+
+## Manejo de errores
+
+`src/server.js` incluye un middleware de error de 4 argumentos al final de la cadena (red de
+seguridad para cualquier excepcion no controlada dentro de una ruta) y manejadores de proceso
+para `unhandledRejection` / `uncaughtException`, de modo que un error inesperado se registre en
+el log en vez de tumbar el servidor silenciosamente.
+
 ## Estado del desarrollo (Actividad 3 del Plan de Trabajo)
 
 - [x] Autenticacion con JWT
@@ -62,6 +85,9 @@ Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`
 - [x] Autorizacion por rol (Administrador / Contador / Asistente) en rutas de escritura
 - [x] Endpoint de alertas (listado, filtro de activas, marcar como enviada)
 - [x] Validaciones de formato (correo, documento de identidad, fecha)
+- [x] Bitacora de auditoria de acciones sensibles
+- [x] Manejo global de errores no controlados
+- [x] Pruebas unitarias de las validaciones (`npm test`)
 - [ ] Envio real de alertas (correo/notificacion) - siguiente etapa
 - [ ] Carga real de archivos (almacenamiento) - siguiente etapa
 - [ ] Reportes exportables en PDF/Excel - siguiente etapa

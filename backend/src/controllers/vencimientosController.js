@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { esFechaValida } = require("../utils/validadores");
+const { registrarAccion } = require("../utils/bitacora");
 
 // GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
 async function listarVencimientos(req, res) {
@@ -55,6 +56,7 @@ async function crearVencimiento(req, res) {
       [result.insertId, dias_anticipacion_alerta || 5]
     );
     await conn.commit();
+    registrarAccion(req.usuario.id_usuario, "Registro de vencimiento", `vencimiento:${result.insertId}`);
     return res.status(201).json({ id_vencimiento: result.insertId });
   } catch (err) {
     await conn.rollback();
@@ -72,7 +74,14 @@ async function actualizarEstado(req, res) {
     return res.status(400).json({ mensaje: "Estado invalido" });
   }
   try {
-    await pool.query("UPDATE vencimientos_tributarios SET estado = ? WHERE id_vencimiento = ?", [estado, req.params.id]);
+    const [result] = await pool.query(
+      "UPDATE vencimientos_tributarios SET estado = ? WHERE id_vencimiento = ?",
+      [estado, req.params.id]
+    );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ mensaje: "Vencimiento no encontrado" });
+    }
+    registrarAccion(req.usuario.id_usuario, `Vencimiento marcado como ${estado}`, `vencimiento:${req.params.id}`);
     return res.json({ mensaje: "Estado actualizado" });
   } catch (err) {
     console.error(err);
