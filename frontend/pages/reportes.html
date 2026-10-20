@@ -43,7 +43,7 @@
       <div class="card" style="padding:0;">
         <div style="padding:10px 14px; font-size:13px; font-weight:bold; border-bottom:1px solid #eee;">Alertas activas (dentro de los dias de anticipacion)</div>
         <table class="wf" id="tabla-alertas">
-          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Dias restantes</th><th>Estado de alerta</th></tr>
+          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Dias restantes</th><th>Estado de alerta</th><th class="no-print"></th></tr>
         </table>
       </div>
     </div>
@@ -65,14 +65,27 @@
       </tr>`;
     }
 
+    async function marcarAlertaEnviada(id) {
+      try {
+        await apiFetch(`/alertas/${id}/enviar`, { method: "PATCH" });
+        cargarAlertas();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
     function filaAlerta(a) {
       const tag = a.dias_restantes < 0 ? "bad" : "warn";
+      const accion = a.estado === "Programada"
+        ? `<button class="btn ghost no-print" style="font-size:11px; padding:4px 8px;" onclick="marcarAlertaEnviada(${a.id_alerta})">Marcar enviada</button>`
+        : `<span class="tag ok">Enviada</span>`;
       return `<tr>
         <td>${a.razon_social_nombres}</td>
         <td>${a.tipo_obligacion}</td>
         <td>${a.fecha_vencimiento}</td>
         <td>${a.dias_restantes}</td>
         <td><span class="tag ${tag}">${a.estado}</span></td>
+        <td class="no-print">${accion}</td>
       </tr>`;
     }
 
@@ -114,11 +127,11 @@
       try {
         const alertas = await apiFetch("/alertas?activas=true");
         if (alertas.length === 0) {
-          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No hay alertas activas por el momento</td></tr>`);
+          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="6">No hay alertas activas por el momento</td></tr>`);
         }
         alertas.forEach((a) => tabla.insertAdjacentHTML("beforeend", filaAlerta(a)));
       } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No se pudo cargar (${err.message})</td></tr>`);
+        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="6">No se pudo cargar (${err.message})</td></tr>`);
       }
     }
 

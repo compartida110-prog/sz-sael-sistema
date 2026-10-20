@@ -12,11 +12,51 @@
     <div class="content">
       <h1>Calendario tributario</h1>
       <div class="subtitle">Vencimientos y alertas programadas por cliente</div>
+
+      <div class="filterbar">
+        <button class="btn" onclick="abrirModal()">+ Nuevo vencimiento</button>
+      </div>
+
       <div class="card" style="padding:0;">
         <table class="wf" id="tabla-vencimientos">
-          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Estado</th><th>Observaciones</th></tr>
+          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Estado</th><th>Observaciones</th><th></th></tr>
         </table>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal">
+      <h2 style="margin-top:0; font-size:16px;">Nuevo vencimiento</h2>
+      <form id="form-vencimiento">
+        <div class="field">
+          <label>Cliente</label>
+          <select id="v_id_cliente" required>
+            <option value="">Seleccione un cliente...</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Obligacion tributaria</label>
+          <input id="v_tipo_obligacion" required placeholder="Ej. Declaracion mensual IGV-Renta">
+        </div>
+        <div class="field">
+          <label>Fecha de vencimiento</label>
+          <input id="v_fecha_vencimiento" type="date" required>
+        </div>
+        <div class="field">
+          <label>Dias de anticipacion para la alerta</label>
+          <input id="v_dias_anticipacion" type="number" min="0" value="5">
+        </div>
+        <div class="field">
+          <label>Observaciones (opcional)</label>
+          <input id="v_observaciones">
+        </div>
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn ghost" onclick="cerrarModal()">Cancelar</button>
+          <button type="submit" class="btn">Guardar</button>
+        </div>
+        <div class="error-msg" id="error-vencimiento"></div>
+      </form>
     </div>
   </div>
 
@@ -26,26 +66,90 @@
     requiereSesion();
     renderLayout("vencimientos.html");
 
-    async function cargar() {
-      const tabla = document.getElementById("tabla-vencimientos");
+    function abrirModal() { document.getElementById("modal-bg").classList.add("open"); }
+    function cerrarModal() { document.getElementById("modal-bg").classList.remove("open"); }
+
+    async function cargarClientesEnSelect() {
+      const select = document.getElementById("v_id_cliente");
       try {
-        const vencimientos = await apiFetch("/vencimientos");
-        vencimientos.forEach((v) => {
-          const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
-          tabla.insertAdjacentHTML("beforeend", `
-            <tr>
-              <td>${v.razon_social_nombres}</td>
-              <td>${v.tipo_obligacion}</td>
-              <td>${v.fecha_vencimiento}</td>
-              <td><span class="tag ${tag}">${v.estado}</span></td>
-              <td>${v.observaciones || ""}</td>
-            </tr>
-          `);
+        const clientes = await apiFetch("/clientes");
+        clientes.filter((c) => c.estado === "Activo").forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.id_cliente;
+          opt.textContent = `${c.razon_social_nombres} (${c.numero_documento})`;
+          select.appendChild(opt);
         });
       } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No se pudo cargar (${err.message})</td></tr>`);
+        console.error(err);
       }
     }
+
+    async function marcarCumplido(id) {
+      try {
+        await apiFetch(`/vencimientos/${id}/estado`, {
+          method: "PATCH",
+          body: JSON.stringify({ estado: "Cumplido" }),
+        });
+        cargar();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function filaVencimiento(v) {
+      const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
+      const accion = v.estado === "Pendiente"
+        ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="marcarCumplido(${v.id_vencimiento})">Marcar cumplido</button>`
+        : "";
+      return `<tr>
+        <td>${v.razon_social_nombres}</td>
+        <td>${v.tipo_obligacion}</td>
+        <td>${v.fecha_vencimiento}</td>
+        <td><span class="tag ${tag}">${v.estado}</span></td>
+        <td>${v.observaciones || ""}</td>
+        <td>${accion}</td>
+      </tr>`;
+    }
+
+    async function cargar() {
+      const tabla = document.getElementById("tabla-vencimientos");
+      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      try {
+        const vencimientos = await apiFetch("/vencimientos");
+        if (vencimientos.length === 0) {
+          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="6">No hay vencimientos registrados</td></tr>`);
+        }
+        vencimientos.forEach((v) => tabla.insertAdjacentHTML("beforeend", filaVencimiento(v)));
+      } catch (err) {
+        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="6">No se pudo cargar (${err.message})</td></tr>`);
+      }
+    }
+
+    document.getElementById("form-vencimiento").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorBox = document.getElementById("error-vencimiento");
+      errorBox.textContent = "";
+      try {
+        await apiFetch("/vencimientos", {
+          method: "POST",
+          body: JSON.stringify({
+            id_cliente: document.getElementById("v_id_cliente").value,
+            tipo_obligacion: document.getElementById("v_tipo_obligacion").value,
+            fecha_vencimiento: document.getElementById("v_fecha_vencimiento").value,
+            dias_anticipacion_alerta: document.getElementById("v_dias_anticipacion").value,
+            observaciones: document.getElementById("v_observaciones").value,
+          }),
+        });
+        cerrarModal();
+        e.target.reset();
+        document.getElementById("v_dias_anticipacion").value = 5;
+        cargar();
+      } catch (err) {
+        errorBox.textContent = err.message;
+      }
+    });
+
+    cargarClientesEnSelect();
     cargar();
   </script>
 </body>

@@ -20,7 +20,7 @@
 
       <div class="card" style="padding:0;">
         <table class="wf" id="tabla-clientes">
-          <tr><th>Cliente</th><th>Tipo</th><th>RUC / DNI</th><th>Estado</th></tr>
+          <tr><th>Cliente</th><th>Tipo</th><th>RUC / DNI</th><th>Estado</th><th></th></tr>
         </table>
       </div>
     </div>
@@ -28,7 +28,7 @@
 
   <div class="modal-bg" id="modal-bg">
     <div class="modal">
-      <h2 style="margin-top:0; font-size:16px;">Nuevo cliente</h2>
+      <h2 style="margin-top:0; font-size:16px;" id="titulo-modal-cliente">Nuevo cliente</h2>
       <form id="form-cliente">
         <div class="field">
           <label>Tipo de cliente</label>
@@ -55,7 +55,7 @@
         </div>
         <div style="display:flex; gap:10px; justify-content:flex-end;">
           <button type="button" class="btn ghost" onclick="cerrarModal()">Cancelar</button>
-          <button type="submit" class="btn">Guardar</button>
+          <button type="submit" class="btn" id="btn-guardar-cliente">Guardar</button>
         </div>
         <div class="error-msg" id="error-cliente"></div>
       </form>
@@ -68,16 +68,59 @@
     requiereSesion();
     renderLayout("clientes.html");
 
-    function abrirModal() { document.getElementById("modal-bg").classList.add("open"); }
+    let editandoId = null;
+
+    function abrirModal() {
+      editandoId = null;
+      document.getElementById("titulo-modal-cliente").textContent = "Nuevo cliente";
+      document.getElementById("btn-guardar-cliente").textContent = "Guardar";
+      document.getElementById("tipo_cliente").disabled = false;
+      document.getElementById("numero_documento").disabled = false;
+      document.getElementById("form-cliente").reset();
+      document.getElementById("modal-bg").classList.add("open");
+    }
     function cerrarModal() { document.getElementById("modal-bg").classList.remove("open"); }
+
+    function editarCliente(c) {
+      editandoId = c.id_cliente;
+      document.getElementById("titulo-modal-cliente").textContent = "Editar cliente";
+      document.getElementById("btn-guardar-cliente").textContent = "Guardar cambios";
+      document.getElementById("tipo_cliente").value = c.tipo_cliente;
+      document.getElementById("tipo_cliente").disabled = true; // el tipo no se cambia una vez creado
+      document.getElementById("razon_social_nombres").value = c.razon_social_nombres;
+      document.getElementById("numero_documento").value = c.numero_documento;
+      document.getElementById("numero_documento").disabled = true; // el documento no se edita, solo se registra
+      document.getElementById("telefono").value = c.telefono || "";
+      document.getElementById("correo").value = c.correo || "";
+      document.getElementById("error-cliente").textContent = "";
+      document.getElementById("modal-bg").classList.add("open");
+    }
+
+    async function darDeBaja(id, nombre) {
+      if (!confirm(`¿Dar de baja a "${nombre}"? Podra reactivarse mas adelante editando su estado.`)) return;
+      try {
+        await apiFetch(`/clientes/${id}`, { method: "DELETE" });
+        cargarClientes(document.getElementById("buscar").value);
+      } catch (err) {
+        alert(err.message);
+      }
+    }
 
     function filaCliente(c) {
       const tag = c.estado === "Activo" ? "ok" : "bad";
+      const cSeguro = JSON.stringify(c).replace(/"/g, "&quot;");
+      const accionBaja = c.estado === "Activo"
+        ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick='darDeBaja(${c.id_cliente}, ${JSON.stringify(c.razon_social_nombres)})'>Dar de baja</button>`
+        : "";
       return `<tr>
         <td>${c.razon_social_nombres}</td>
         <td>${c.tipo_cliente === "Juridica" ? "Juridica" : "Natural"}</td>
         <td>${c.numero_documento}</td>
         <td><span class="tag ${tag}">${c.estado}</span></td>
+        <td style="display:flex; gap:6px;">
+          <button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick='editarCliente(${cSeguro})'>Editar</button>
+          ${accionBaja}
+        </td>
       </tr>`;
     }
 
@@ -87,9 +130,12 @@
       try {
         const query = filtro ? `?buscar=${encodeURIComponent(filtro)}` : "";
         const clientes = await apiFetch(`/clientes${query}`);
+        if (clientes.length === 0) {
+          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No se encontraron clientes</td></tr>`);
+        }
         clientes.forEach((c) => tabla.insertAdjacentHTML("beforeend", filaCliente(c)));
       } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No se pudo cargar (${err.message})</td></tr>`);
+        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No se pudo cargar (${err.message})</td></tr>`);
       }
     }
 
@@ -100,19 +146,29 @@
       const errorCliente = document.getElementById("error-cliente");
       errorCliente.textContent = "";
       try {
-        await apiFetch("/clientes", {
-          method: "POST",
-          body: JSON.stringify({
-            tipo_cliente: document.getElementById("tipo_cliente").value,
-            razon_social_nombres: document.getElementById("razon_social_nombres").value,
-            numero_documento: document.getElementById("numero_documento").value,
-            telefono: document.getElementById("telefono").value,
-            correo: document.getElementById("correo").value,
-          }),
-        });
+        if (editandoId) {
+          await apiFetch(`/clientes/${editandoId}`, {
+            method: "PUT",
+            body: JSON.stringify({
+              razon_social_nombres: document.getElementById("razon_social_nombres").value,
+              telefono: document.getElementById("telefono").value,
+              correo: document.getElementById("correo").value,
+            }),
+          });
+        } else {
+          await apiFetch("/clientes", {
+            method: "POST",
+            body: JSON.stringify({
+              tipo_cliente: document.getElementById("tipo_cliente").value,
+              razon_social_nombres: document.getElementById("razon_social_nombres").value,
+              numero_documento: document.getElementById("numero_documento").value,
+              telefono: document.getElementById("telefono").value,
+              correo: document.getElementById("correo").value,
+            }),
+          });
+        }
         cerrarModal();
-        e.target.reset();
-        cargarClientes();
+        cargarClientes(document.getElementById("buscar").value);
       } catch (err) {
         errorCliente.textContent = err.message;
       }
