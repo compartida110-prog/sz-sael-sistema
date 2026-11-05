@@ -21,7 +21,7 @@ docs/      Requerimientos, diseno de base de datos, diseno UI/UX, script SQL
 | 1. Levantamiento de requerimientos y diseno (BD + UI/UX) | Completado |
 | 2. Desarrollo de backend (API) y frontend (clientes, vencimientos) | Completado |
 | 3. Autenticacion, roles y sistema de alertas / documentos y reportes | Completado |
-| 4. Integracion y pruebas | Pendiente |
+| 4. Integracion y pruebas | En progreso |
 | 5. Despliegue, documentacion y soporte | Pendiente |
 
 Ver `docs/` para el detalle de requerimientos, el modelo de base de datos y el diseno de interfaz.

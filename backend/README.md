@@ -23,14 +23,20 @@ npm run dev
 
 El servidor inicia en `http://localhost:4000` (configurable con la variable `PORT`).
 
+`src/app.js` exporta la aplicacion de Express ya configurada (rutas, middlewares, manejo de errores)
+separada de `src/server.js` (que solo la levanta con `app.listen`). Esta separacion permite que las
+pruebas de integracion usen la misma app real sin necesidad de abrir un puerto fijo ni depender de
+una base de datos activa.
+
 ## Pruebas
 
 ```
 npm test
 ```
 
-Ejecuta las pruebas unitarias de `src/utils/validadores.js` con el test runner integrado de Node.js
-(no requiere conexion a base de datos).
+Incluye pruebas unitarias (`src/utils/validadores.js`, middleware de autenticacion/autorizacion) y pruebas
+de integracion de los endpoints de login y clientes, levantando la app de Express sobre un puerto
+local y simulando la base de datos (mock de `pool.query`). No requieren una conexion real a MySQL.
 
 ## Endpoints principales
 
@@ -71,7 +77,7 @@ principal, solo queda en el log del servidor.
 
 ## Manejo de errores
 
-`src/server.js` incluye un middleware de error de 4 argumentos al final de la cadena (red de
+`src/app.js` incluye un middleware de error de 4 argumentos al final de la cadena (red de
 seguridad para cualquier excepcion no controlada dentro de una ruta) y manejadores de proceso
 para `unhandledRejection` / `uncaughtException`, de modo que un error inesperado se registre en
 el log en vez de tumbar el servidor silenciosamente.
@@ -91,3 +97,16 @@ el log en vez de tumbar el servidor silenciosamente.
 - [ ] Envio real de alertas (correo/notificacion) - siguiente etapa
 - [ ] Carga real de archivos (almacenamiento) - siguiente etapa
 - [ ] Reportes exportables en PDF/Excel - siguiente etapa
+
+## Estado del desarrollo (Actividad 4 del Plan de Trabajo: Integracion y pruebas)
+
+- [x] Separacion de `app.js` (app de Express) y `server.js` (arranque del servidor) para poder probar
+      la app sin levantar un puerto fijo ni depender de MySQL.
+- [x] Pruebas unitarias del middleware de autenticacion y autorizacion por rol (`src/middleware/auth.js`).
+- [x] Pruebas de integracion de `POST /api/auth/login` (credenciales invalidas, usuario inactivo, token
+      valido emitido correctamente).
+- [x] Pruebas de integracion de `/api/clientes` (autenticacion requerida, permisos por rol en creacion
+      y baja de clientes).
+- [ ] Pruebas de integracion de expedientes, vencimientos y alertas - siguiente paso.
+- [ ] Pruebas con una base de datos de prueba real (en vez de `pool.query` simulado) - siguiente paso.
+- [ ] Pruebas manuales end-to-end con el frontend contra el backend local.
