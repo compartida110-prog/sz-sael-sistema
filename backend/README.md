@@ -107,6 +107,10 @@ el log en vez de tumbar el servidor silenciosamente.
       valido emitido correctamente).
 - [x] Pruebas de integracion de `/api/clientes` (autenticacion requerida, permisos por rol en creacion
       y baja de clientes).
-- [ ] Pruebas de integracion de expedientes, vencimientos y alertas - siguiente paso.
+- [x] Pruebas de integracion de expedientes y documentos (`/api/clientes/:idCliente/expedientes`,
+      `/api/expedientes/:id/documentos`).
+- [x] Pruebas de integracion de vencimientos (`/api/vencimientos`), incluida la transaccion que crea
+      el vencimiento junto con su alerta, y su reversion si falla la insercion.
+- [ ] Pruebas de integracion de alertas (`/api/alertas`) - siguiente paso.
 - [ ] Pruebas con una base de datos de prueba real (en vez de `pool.query` simulado) - siguiente paso.
 - [ ] Pruebas manuales end-to-end con el frontend contra el backend local.
