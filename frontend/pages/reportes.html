@@ -58,10 +58,10 @@
     function filaReporte(v) {
       const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
       return `<tr>
-        <td>${v.razon_social_nombres}</td>
-        <td>${v.tipo_obligacion}</td>
+        <td>${escapeHtml(v.razon_social_nombres)}</td>
+        <td>${escapeHtml(v.tipo_obligacion)}</td>
         <td>${v.fecha_vencimiento}</td>
-        <td><span class="tag ${tag}">${v.estado}</span></td>
+        <td><span class="tag ${tag}">${escapeHtml(v.estado)}</span></td>
       </tr>`;
     }
 
@@ -80,11 +80,11 @@
         ? `<button class="btn ghost no-print" style="font-size:11px; padding:4px 8px;" onclick="marcarAlertaEnviada(${a.id_alerta})">Marcar enviada</button>`
         : `<span class="tag ok">Enviada</span>`;
       return `<tr>
-        <td>${a.razon_social_nombres}</td>
-        <td>${a.tipo_obligacion}</td>
+        <td>${escapeHtml(a.razon_social_nombres)}</td>
+        <td>${escapeHtml(a.tipo_obligacion)}</td>
         <td>${a.fecha_vencimiento}</td>
         <td>${a.dias_restantes}</td>
-        <td><span class="tag ${tag}">${a.estado}</span></td>
+        <td><span class="tag ${tag}">${escapeHtml(a.estado)}</span></td>
         <td class="no-print">${accion}</td>
       </tr>`;
     }

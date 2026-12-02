@@ -56,3 +56,16 @@ async function login(usuario, password) {
   setSesion(data.token, data.usuario);
   return data;
 }
+
+// Escapa texto antes de insertarlo en HTML (las tablas de la app insertan datos
+// del usuario -nombres, observaciones, nombres de archivo- con insertAdjacentHTML;
+// sin esto, un dato con < > " ' se interpretaria como HTML/atributo en vez de texto).
+function escapeHtml(valor) {
+  if (valor === null || valor === undefined) return "";
+  return String(valor)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}

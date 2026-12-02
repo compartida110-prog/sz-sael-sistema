@@ -69,6 +69,21 @@
     renderLayout("clientes.html");
 
     let editandoId = null;
+    let clientesActuales = [];
+
+    function buscarClientePorId(id) {
+      return clientesActuales.find((c) => c.id_cliente === id);
+    }
+
+    function editarClientePorId(id) {
+      const c = buscarClientePorId(id);
+      if (c) editarCliente(c);
+    }
+
+    function darDeBajaPorId(id) {
+      const c = buscarClientePorId(id);
+      if (c) darDeBaja(id, c.razon_social_nombres);
+    }
 
     function abrirModal() {
       editandoId = null;
@@ -108,17 +123,16 @@
 
     function filaCliente(c) {
       const tag = c.estado === "Activo" ? "ok" : "bad";
-      const cSeguro = JSON.stringify(c).replace(/"/g, "&quot;");
       const accionBaja = c.estado === "Activo"
-        ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick='darDeBaja(${c.id_cliente}, ${JSON.stringify(c.razon_social_nombres)})'>Dar de baja</button>`
+        ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="darDeBajaPorId(${c.id_cliente})">Dar de baja</button>`
         : "";
       return `<tr>
-        <td>${c.razon_social_nombres}</td>
+        <td>${escapeHtml(c.razon_social_nombres)}</td>
         <td>${c.tipo_cliente === "Juridica" ? "Juridica" : "Natural"}</td>
-        <td>${c.numero_documento}</td>
-        <td><span class="tag ${tag}">${c.estado}</span></td>
+        <td>${escapeHtml(c.numero_documento)}</td>
+        <td><span class="tag ${tag}">${escapeHtml(c.estado)}</span></td>
         <td style="display:flex; gap:6px;">
-          <button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick='editarCliente(${cSeguro})'>Editar</button>
+          <button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="editarClientePorId(${c.id_cliente})">Editar</button>
           ${accionBaja}
         </td>
       </tr>`;
@@ -130,6 +144,7 @@
       try {
         const query = filtro ? `?buscar=${encodeURIComponent(filtro)}` : "";
         const clientes = await apiFetch(`/clientes${query}`);
+        clientesActuales = clientes;
         if (clientes.length === 0) {
           tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No se encontraron clientes</td></tr>`);
         }

@@ -106,6 +106,7 @@
 
     let clienteActual = null;
     let expedienteActual = null;
+    let expedientesActuales = [];
 
     function abrirModalExpediente() { document.getElementById("modal-bg-expediente").classList.add("open"); }
     function cerrarModalExpediente() { document.getElementById("modal-bg-expediente").classList.remove("open"); }
@@ -129,15 +130,22 @@
 
     function filaExpediente(e) {
       const tag = e.estado === "Abierto" ? "ok" : "bad";
-      return `<tr style="cursor:pointer;" onclick="seleccionarExpediente(${e.id_expediente}, '${e.nombre.replace(/'/g, "\\'")}')">
-        <td>${e.nombre}</td>
-        <td><span class="tag ${tag}">${e.estado}</span></td>
+      // Se pasa solo el id al handler (nunca el nombre): un nombre con comillas
+      // rompia el atributo onclick y dejaba de funcionar el clic en la fila.
+      return `<tr style="cursor:pointer;" onclick="seleccionarExpedientePorId(${e.id_expediente})">
+        <td>${escapeHtml(e.nombre)}</td>
+        <td><span class="tag ${tag}">${escapeHtml(e.estado)}</span></td>
       </tr>`;
     }
 
     function filaDocumento(d) {
       const fecha = d.fecha_subida ? d.fecha_subida.substring(0, 10) : "";
-      return `<tr><td>${d.nombre_archivo}</td><td>${d.tipo_documento}</td><td>${fecha}</td></tr>`;
+      return `<tr><td>${escapeHtml(d.nombre_archivo)}</td><td>${escapeHtml(d.tipo_documento)}</td><td>${fecha}</td></tr>`;
+    }
+
+    function seleccionarExpedientePorId(idExpediente) {
+      const e = expedientesActuales.find((x) => x.id_expediente === idExpediente);
+      if (e) seleccionarExpediente(idExpediente, e.nombre);
     }
 
     async function cargarExpedientes(idCliente) {
@@ -146,6 +154,7 @@
       limpiarDocumentos();
       try {
         const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
+        expedientesActuales = expedientes;
         if (expedientes.length === 0) {
           tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="2">Este cliente aun no tiene expedientes</td></tr>`);
         }

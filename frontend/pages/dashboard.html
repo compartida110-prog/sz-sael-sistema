@@ -46,10 +46,10 @@
           const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
           tabla.insertAdjacentHTML("beforeend", `
             <tr>
-              <td>${v.razon_social_nombres}</td>
-              <td>${v.tipo_obligacion}</td>
+              <td>${escapeHtml(v.razon_social_nombres)}</td>
+              <td>${escapeHtml(v.tipo_obligacion)}</td>
               <td>${v.fecha_vencimiento}</td>
-              <td><span class="tag ${tag}">${v.estado}</span></td>
+              <td><span class="tag ${tag}">${escapeHtml(v.estado)}</span></td>
             </tr>
           `);
         });
@@ -78,8 +78,8 @@
         alertas.slice(0, 6).forEach((a) => {
           tabla.insertAdjacentHTML("beforeend", `
             <tr>
-              <td>${a.razon_social_nombres}</td>
-              <td>${a.tipo_obligacion}</td>
+              <td>${escapeHtml(a.razon_social_nombres)}</td>
+              <td>${escapeHtml(a.tipo_obligacion)}</td>
               <td>${a.fecha_vencimiento}</td>
               <td>${a.dias_restantes}</td>
             </tr>
