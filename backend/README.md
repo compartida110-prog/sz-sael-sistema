@@ -111,6 +111,10 @@ el log en vez de tumbar el servidor silenciosamente.
       `/api/expedientes/:id/documentos`).
 - [x] Pruebas de integracion de vencimientos (`/api/vencimientos`), incluida la transaccion que crea
       el vencimiento junto con su alerta, y su reversion si falla la insercion.
-- [ ] Pruebas de integracion de alertas (`/api/alertas`) - siguiente paso.
-- [ ] Pruebas con una base de datos de prueba real (en vez de `pool.query` simulado) - siguiente paso.
+- [x] Pruebas de integracion de alertas (`/api/alertas`), incluido el calculo de `alerta_activa` y
+      el filtro `?activas=true`.
+- [x] Los 5 modulos de la API (auth, clientes, expedientes, vencimientos, alertas) tienen pruebas de
+      integracion. Backend de la Actividad 4 completo.
+- [ ] Pruebas con una base de datos de prueba real (en vez de `pool.query` simulado) - etapa siguiente
+      (Actividad 5: despliegue).
 - [ ] Pruebas manuales end-to-end con el frontend contra el backend local.
