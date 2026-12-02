@@ -1,0 +1,142 @@
+# Guia de despliegue
+
+Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAEL SAC.
+
+Esta guia describe como instalar el sistema en un servidor propio. Los pasos se basan en el codigo
+del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
+
+## 1. Requisitos del servidor
+
+- Node.js 18 o superior.
+- MySQL 8 o MariaDB.
+- Un servidor web (se usa nginx como ejemplo) para publicar el frontend y reenviar `/api` al backend.
+- Recomendado: un certificado HTTPS (por ejemplo con Let's Encrypt), porque el sistema maneja datos de clientes.
+
+## 2. Base de datos
+
+1. Crear un usuario de MySQL **propio del sistema** (no usar `root`) con permisos solo sobre la base:
+
+   ```sql
+   CREATE USER 'sz_sael'@'localhost' IDENTIFIED BY '<contrasena-segura>';
+   ```
+
+2. Cargar el script del modelo (crea la base `sz_sael_gestion`, las tablas y los 3 roles):
+
+   ```
+   mysql -u root -p < docs/modelo_base_datos.sql
+   ```
+
+3. Dar permisos al usuario del sistema:
+
+   ```sql
+   GRANT SELECT, INSERT, UPDATE, DELETE ON sz_sael_gestion.* TO 'sz_sael'@'localhost';
+   ```
+
+## 3. Backend
+
+```
+cd backend
+npm install --omit=dev
+cp .env.example .env
+```
+
+Editar `.env` con los valores reales:
+
+| Variable | Descripcion |
+|---|---|
+| `PORT` | Puerto de la API (por defecto 4000) |
+| `DB_HOST`, `DB_PORT` | Servidor y puerto de MySQL |
+| `DB_USER`, `DB_PASSWORD` | Usuario y contrasena creados en el paso 2 |
+| `DB_NAME` | `sz_sael_gestion` |
+| `JWT_SECRET` | **Cadena larga y aleatoria**. Nunca dejar el valor de ejemplo |
+| `JWT_EXPIRES_IN` | Duracion de la sesion (por defecto `8h`) |
+
+Para generar un `JWT_SECRET` seguro: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+
+### Crear el primer usuario administrador
+
+El script SQL no crea usuarios, asi que hay que crear el primero con el comando incluido
+(la contrasena se pasa por variable de entorno para que no quede en el historial):
+
+```
+NUEVO_PASSWORD='una-clave-segura-123' npm run crear-usuario -- admin "Nombre Apellido" correo@empresa.com Administrador
+```
+
+Roles disponibles: `Administrador`, `Contador`, `Asistente` (ver permisos en el Manual de usuario).
+La contrasena debe tener al menos 8 caracteres y se guarda solo como hash.
+
+### Mantener el servicio encendido
+
+Con un gestor de procesos, por ejemplo PM2:
+
+```
+npm install -g pm2
+pm2 start src/server.js --name sz-sael-api
+pm2 save
+pm2 startup
+```
+
+Verificar que responde: `curl http://localhost:4000/api/salud` debe devolver `{"estado":"ok", ...}`.
+
+## 4. Frontend y proxy (nginx)
+
+El frontend es HTML/CSS/JS estatico: se copia la carpeta `frontend/` al servidor web. Fuera de
+`localhost`, el frontend llama a la API en la **misma direccion, ruta `/api`**, por lo que nginx
+debe reenviar esa ruta al backend:
+
+```nginx
+server {
+    listen 80;
+    server_name sistema.tu-dominio.com;
+
+    root /var/www/sz-sael/frontend;
+    index index.html;
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:4000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+}
+```
+
+Si se prefiere alojar la API en otro dominio, definir `window.API_BASE_URL = "https://api.tu-dominio.com/api"`
+en un `<script>` antes de cargar `js/api.js`.
+
+## 5. Lista de verificacion de seguridad
+
+- [ ] `JWT_SECRET` aleatorio y distinto al del ejemplo.
+- [ ] El archivo `.env` no esta en el repositorio (ya esta en `.gitignore`) y solo lo puede leer el usuario del servicio.
+- [ ] La base de datos usa un usuario propio con permisos limitados, no `root`.
+- [ ] El sitio se sirve por HTTPS.
+- [ ] El puerto 4000 y el de MySQL no estan abiertos a internet (solo `localhost`; el acceso publico es por nginx).
+- [ ] Contrasenas de usuarios con al menos 8 caracteres; dar de baja a quien deje de usar el sistema.
+
+## 6. Respaldos
+
+Programar un respaldo diario de la base (por ejemplo con `cron`):
+
+```
+mysqldump -u sz_sael -p sz_sael_gestion > respaldo_$(date +%F).sql
+```
+
+Para restaurar: `mysql -u sz_sael -p sz_sael_gestion < respaldo_AAAA-MM-DD.sql`. Guardar copias fuera del servidor.
+
+## 7. Actualizar el sistema
+
+```
+git pull
+cd backend && npm install --omit=dev && pm2 restart sz-sael-api
+```
+
+El frontend se actualiza copiando de nuevo la carpeta `frontend/`. Antes de actualizar, hacer un respaldo (seccion 6).
+
+## 8. Pruebas automaticas
+
+`cd backend && npm test` ejecuta las pruebas unitarias y de integracion (no requieren MySQL).
+
+## 9. Limitaciones conocidas
+
+- Los documentos se registran solo como referencia (nombre, tipo y ruta); la subida real de archivos aun no esta implementada.
+- Las alertas se marcan como "enviadas" manualmente; no hay envio automatico de correos.
+- Los reportes se imprimen desde el navegador; no hay exportacion a PDF/Excel.

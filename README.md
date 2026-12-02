@@ -22,10 +22,11 @@ docs/      Requerimientos, diseno de base de datos, diseno UI/UX, script SQL
 | 2. Desarrollo de backend (API) y frontend (clientes, vencimientos) | Completado |
 | 3. Autenticacion, roles y sistema de alertas / documentos y reportes | Completado |
 | 4. Integracion y pruebas | En progreso |
-| 5. Despliegue, documentacion y soporte | Pendiente |
+| 5. Despliegue, documentacion y soporte | En progreso |
 
 Ver `docs/` para el detalle de requerimientos, el modelo de base de datos y el diseno de interfaz.
 Ver `backend/README.md` para instrucciones de instalacion, ejecucion de la API y el detalle de endpoints/roles.
+Ver `docs/Guia_de_Despliegue.md` (instalacion en servidor) y `docs/Manual_de_Usuario.md` (uso del sistema).
 
 ## Modulos del frontend
 
