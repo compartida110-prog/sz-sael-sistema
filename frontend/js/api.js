@@ -1,5 +1,12 @@
 // Configuracion base del cliente API
-const API_BASE_URL = window.API_BASE_URL || "http://localhost:4000/api";
+// Orden de prioridad: window.API_BASE_URL (si la pagina la define) -> desarrollo local
+// (archivo abierto directo o localhost) apunta al backend en :4000 -> en un servidor real
+// se asume el mismo origen con el proxy /api (ver docs/Guia_de_Despliegue.md).
+const API_BASE_URL = window.API_BASE_URL || (
+  ["", "localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? "http://localhost:4000/api"
+    : "/api"
+);
 
 function getToken() {
   return localStorage.getItem("sz_token");
