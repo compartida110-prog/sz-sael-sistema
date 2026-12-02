@@ -45,7 +45,9 @@ async function apiFetch(path, options = {}) {
   const resp = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   const data = await resp.json().catch(() => ({}));
 
-  if (resp.status === 401) {
+  // Un 401 con sesion iniciada significa token vencido. Sin token (por ejemplo en el login)
+  // es solo "credenciales invalidas": se deja pasar para mostrar el mensaje de la API.
+  if (resp.status === 401 && token) {
     cerrarSesion();
     throw new Error("Sesion expirada");
   }
@@ -75,4 +77,16 @@ function escapeHtml(valor) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+// Permisos por rol (espejo de las reglas del backend, solo para mostrar u ocultar botones;
+// la validacion real siempre la hace la API con el middleware `autorizar`).
+function puedeEscribir() {
+  const u = getUsuario();
+  return !!u && (u.rol === "Administrador" || u.rol === "Contador");
+}
+
+function esAdministrador() {
+  const u = getUsuario();
+  return !!u && u.rol === "Administrador";
 }

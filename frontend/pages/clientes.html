@@ -15,7 +15,7 @@
 
       <div class="searchbar">
         <input id="buscar" placeholder="Buscar por nombre, RUC o DNI...">
-        <button class="btn" onclick="abrirModal()">+ Nuevo cliente</button>
+        <button class="btn" id="btn-nuevo-cliente" onclick="abrirModal()">+ Nuevo cliente</button>
       </div>
 
       <div class="card" style="padding:0;">
@@ -67,6 +67,7 @@
   <script>
     requiereSesion();
     renderLayout("clientes.html");
+    if (!puedeEscribir()) document.getElementById("btn-nuevo-cliente").style.display = "none";
 
     let editandoId = null;
     let clientesActuales = [];
@@ -123,7 +124,7 @@
 
     function filaCliente(c) {
       const tag = c.estado === "Activo" ? "ok" : "bad";
-      const accionBaja = c.estado === "Activo"
+      const accionBaja = c.estado === "Activo" && esAdministrador()
         ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="darDeBajaPorId(${c.id_cliente})">Dar de baja</button>`
         : "";
       return `<tr>
@@ -132,7 +133,7 @@
         <td>${escapeHtml(c.numero_documento)}</td>
         <td><span class="tag ${tag}">${escapeHtml(c.estado)}</span></td>
         <td style="display:flex; gap:6px;">
-          <button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="editarClientePorId(${c.id_cliente})">Editar</button>
+          ${puedeEscribir() ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="editarClientePorId(${c.id_cliente})">Editar</button>` : ""}
           ${accionBaja}
         </td>
       </tr>`;

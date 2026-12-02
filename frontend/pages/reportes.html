@@ -76,9 +76,10 @@
 
     function filaAlerta(a) {
       const tag = a.dias_restantes < 0 ? "bad" : "warn";
-      const accion = a.estado === "Programada"
-        ? `<button class="btn ghost no-print" style="font-size:11px; padding:4px 8px;" onclick="marcarAlertaEnviada(${a.id_alerta})">Marcar enviada</button>`
-        : `<span class="tag ok">Enviada</span>`;
+      let accion;
+      if (a.estado !== "Programada") accion = `<span class="tag ok">Enviada</span>`;
+      else if (puedeEscribir()) accion = `<button class="btn ghost no-print" style="font-size:11px; padding:4px 8px;" onclick="marcarAlertaEnviada(${a.id_alerta})">Marcar enviada</button>`;
+      else accion = "";
       return `<tr>
         <td>${escapeHtml(a.razon_social_nombres)}</td>
         <td>${escapeHtml(a.tipo_obligacion)}</td>

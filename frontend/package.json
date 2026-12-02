@@ -1,0 +1,12 @@
+{
+  "name": "sz-sael-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pruebas automaticas del frontend (HTML + JS puro). La app en si no necesita build ni dependencias.",
+  "scripts": {
+    "test": "node --test --test-force-exit"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

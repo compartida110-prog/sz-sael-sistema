@@ -1,0 +1,109 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { abrirPagina, esperarHasta, filas, botonesCon } = require("./helpers");
+
+const vencimientos = [
+  { id_vencimiento: 1, razon_social_nombres: "Perez & Hijos <SAC>", tipo_obligacion: "IGV-Renta", fecha_vencimiento: "2026-12-12", estado: "Pendiente", observaciones: "<script>x</script>" },
+  { id_vencimiento: 2, razon_social_nombres: "Ana Lopez", tipo_obligacion: "PDT 621", fecha_vencimiento: "2026-11-12", estado: "Cumplido" },
+  { id_vencimiento: 3, razon_social_nombres: "Luis Diaz", tipo_obligacion: "PLAME", fecha_vencimiento: "2026-10-12", estado: "Vencido" },
+];
+const alertas = [
+  { id_alerta: 1, razon_social_nombres: "Perez & Hijos <SAC>", tipo_obligacion: "IGV-Renta", fecha_vencimiento: "2026-12-12", dias_restantes: 3, estado: "Programada" },
+  { id_alerta: 2, razon_social_nombres: "Luis Diaz", tipo_obligacion: "PLAME", fecha_vencimiento: "2026-10-12", dias_restantes: -5, estado: "Enviada" },
+];
+const rutas = {
+  "GET /vencimientos": vencimientos,
+  "GET /alertas": alertas,
+  "GET /clientes": [{ id_cliente: 1, razon_social_nombres: "Perez", numero_documento: "20602219250", estado: "Activo" }],
+};
+
+test("vencimientos: lista todo y muestra como texto los datos con HTML", async () => {
+  const p = await abrirPagina("pages/vencimientos.html", { rol: "Administrador", rutas });
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 3);
+  const fila = filas(p.document, "tabla-vencimientos")[0];
+  assert.equal(fila.children[0].textContent, "Perez & Hijos <SAC>");
+  assert.equal(fila.children[4].textContent, "<script>x</script>");
+  assert.equal(fila.querySelector("script"), null);
+});
+
+test("vencimientos: 'Marcar cumplido' solo aparece en pendientes y para quien puede escribir", async () => {
+  const admin = await abrirPagina("pages/vencimientos.html", { rol: "Administrador", rutas });
+  await esperarHasta(() => filas(admin.document, "tabla-vencimientos").length === 3);
+  assert.equal(botonesCon(admin.document, "Marcar cumplido").length, 1);
+
+  const asistente = await abrirPagina("pages/vencimientos.html", { rol: "Asistente", rutas });
+  await esperarHasta(() => filas(asistente.document, "tabla-vencimientos").length === 3);
+  assert.equal(botonesCon(asistente.document, "Marcar cumplido").length, 0);
+  assert.equal(asistente.document.getElementById("btn-nuevo-vencimiento").style.display, "none");
+});
+
+test("vencimientos: marcar cumplido envia PATCH con el estado correcto", async () => {
+  const p = await abrirPagina("pages/vencimientos.html", {
+    rol: "Contador", rutas: { ...rutas, "PATCH /vencimientos/1/estado": { mensaje: "ok" } },
+  });
+  await esperarHasta(() => botonesCon(p.document, "Marcar cumplido").length === 1);
+  botonesCon(p.document, "Marcar cumplido")[0].click();
+  await esperarHasta(() => p.llamadas.some((l) => l.metodo === "PATCH"));
+  assert.deepEqual(p.llamadas.find((l) => l.metodo === "PATCH").body, { estado: "Cumplido" });
+});
+
+test("reportes: cuenta pendientes, cumplidos y vencidos", async () => {
+  const p = await abrirPagina("pages/reportes.html", { rol: "Administrador", rutas });
+  await esperarHasta(() => p.document.getElementById("stat-total").textContent === "3");
+  assert.equal(p.document.getElementById("stat-pendiente").textContent, "1");
+  assert.equal(p.document.getElementById("stat-cumplido").textContent, "1");
+  assert.equal(p.document.getElementById("stat-vencido").textContent, "1");
+});
+
+test("reportes: el filtro de fechas se envia a la API", async () => {
+  const p = await abrirPagina("pages/reportes.html", { rol: "Administrador", rutas });
+  await esperarHasta(() => p.document.getElementById("stat-total").textContent === "3");
+  p.document.getElementById("f-desde").value = "2026-11-01";
+  p.document.getElementById("f-hasta").value = "2026-11-30";
+  p.window.generarReporte();
+  await esperarHasta(() => p.llamadas.some((l) => l.ruta === "/vencimientos?desde=2026-11-01&hasta=2026-11-30"));
+});
+
+test("reportes: 'Marcar enviada' solo para quien puede escribir; las ya enviadas muestran la etiqueta", async () => {
+  const contador = await abrirPagina("pages/reportes.html", { rol: "Contador", rutas });
+  await esperarHasta(() => filas(contador.document, "tabla-alertas").length === 2);
+  assert.equal(botonesCon(contador.document, "Marcar enviada").length, 1);
+
+  const asistente = await abrirPagina("pages/reportes.html", { rol: "Asistente", rutas });
+  await esperarHasta(() => filas(asistente.document, "tabla-alertas").length === 2);
+  assert.equal(botonesCon(asistente.document, "Marcar enviada").length, 0);
+  assert.match(filas(asistente.document, "tabla-alertas")[1].textContent, /Enviada/);
+});
+
+test("dashboard: muestra el resumen de alertas y los proximos vencimientos", async () => {
+  const p = await abrirPagina("pages/dashboard.html", {
+    rol: "Asistente", rutas: { ...rutas, "GET /alertas": alertas },
+  });
+  await esperarHasta(() => p.document.querySelectorAll("#stat-row-alertas .stat-card").length === 3);
+  const nums = [...p.document.querySelectorAll("#stat-row-alertas .num")].map((n) => n.textContent);
+  assert.deepEqual(nums, ["2", "1", "1"]); // activas, por vencer, ya vencidas
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 3);
+});
+
+test("login: credenciales incorrectas muestran el mensaje de la API", async () => {
+  const p = await abrirPagina("index.html", {
+    rutas: { "POST /auth/login": { __status: 401, cuerpo: { mensaje: "Credenciales invalidas" } } },
+  });
+  p.document.getElementById("usuario").value = "admin";
+  p.document.getElementById("password").value = "mala";
+  p.document.getElementById("form-login").dispatchEvent(new p.window.Event("submit", { cancelable: true }));
+  await esperarHasta(() => p.document.getElementById("error-msg").textContent !== "");
+  assert.equal(p.document.getElementById("error-msg").textContent, "Credenciales invalidas");
+  assert.equal(p.window.localStorage.getItem("sz_token"), null);
+});
+
+test("login: credenciales correctas guardan la sesion", async () => {
+  const p = await abrirPagina("index.html", {
+    rutas: { "POST /auth/login": { token: "abc", usuario: { nombres_apellidos: "Luis", rol: "Administrador" } } },
+  });
+  p.document.getElementById("usuario").value = "admin";
+  p.document.getElementById("password").value = "buena";
+  p.document.getElementById("form-login").dispatchEvent(new p.window.Event("submit", { cancelable: true }));
+  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === "abc");
+  assert.equal(JSON.parse(p.window.localStorage.getItem("sz_usuario")).rol, "Administrador");
+});

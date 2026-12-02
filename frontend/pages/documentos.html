@@ -103,6 +103,10 @@
   <script>
     requiereSesion();
     renderLayout("documentos.html");
+    if (!puedeEscribir()) {
+      document.getElementById("btn-nuevo-expediente").style.display = "none";
+      document.getElementById("btn-nuevo-documento").style.display = "none";
+    }
 
     let clienteActual = null;
     let expedienteActual = null;

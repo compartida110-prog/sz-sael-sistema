@@ -14,7 +14,7 @@
       <div class="subtitle">Vencimientos y alertas programadas por cliente</div>
 
       <div class="filterbar">
-        <button class="btn" onclick="abrirModal()">+ Nuevo vencimiento</button>
+        <button class="btn" id="btn-nuevo-vencimiento" onclick="abrirModal()">+ Nuevo vencimiento</button>
       </div>
 
       <div class="card" style="padding:0;">
@@ -65,6 +65,7 @@
   <script>
     requiereSesion();
     renderLayout("vencimientos.html");
+    if (!puedeEscribir()) document.getElementById("btn-nuevo-vencimiento").style.display = "none";
 
     function abrirModal() { document.getElementById("modal-bg").classList.add("open"); }
     function cerrarModal() { document.getElementById("modal-bg").classList.remove("open"); }
@@ -98,7 +99,7 @@
 
     function filaVencimiento(v) {
       const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
-      const accion = v.estado === "Pendiente"
+      const accion = v.estado === "Pendiente" && puedeEscribir()
         ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="marcarCumplido(${v.id_vencimiento})">Marcar cumplido</button>`
         : "";
       return `<tr>

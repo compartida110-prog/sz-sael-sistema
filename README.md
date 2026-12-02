@@ -39,6 +39,12 @@ Ver `docs/Guia_de_Despliegue.md` (instalacion en servidor) y `docs/Manual_de_Usu
 | `pages/vencimientos.html` | Calendario tributario: registro y cambio de estado | Rodrigo |
 | `pages/reportes.html` | Reportes de vencimientos, alertas activas y marcado como enviada, con impresion | Rodrigo |
 
+## Pruebas
+
+- Backend: `cd backend && npm test` (unitarias y de integracion, sin necesidad de MySQL).
+- Frontend: `cd frontend && npm install && npm test`. Abre cada pagina en un navegador simulado (jsdom)
+  con un servidor de datos falso y comprueba tablas, formularios, permisos por rol y el inicio de sesion.
+
 ## Como ejecutar
 
 1. Base de datos: ejecutar `docs/modelo_base_datos.sql` en MySQL/MariaDB.
