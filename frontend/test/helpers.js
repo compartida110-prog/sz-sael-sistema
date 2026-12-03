@@ -61,9 +61,7 @@ function comoServidorBitacora(params, filas) {
   let r = [...filas];
   const buscar = (params.get("buscar") || "").toLowerCase();
   if (buscar) {
-    r = r.filter((f) =>
-      `${f.accion} ${f.entidad_afectada} ${f.nombres_apellidos} ${f.usuario}`.toLowerCase().includes(buscar),
-    );
+    r = r.filter((f) => `${f.accion} ${f.entidad_afectada} ${f.nombres_apellidos} ${f.usuario}`.toLowerCase().includes(buscar));
   }
   if (params.get("id_usuario")) r = r.filter((f) => String(f.id_usuario) === params.get("id_usuario"));
   if (params.get("entidad")) r = r.filter((f) => String(f.entidad_afectada).startsWith(`${params.get("entidad")}:`));

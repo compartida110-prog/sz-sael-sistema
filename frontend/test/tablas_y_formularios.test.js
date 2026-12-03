@@ -436,7 +436,18 @@ test("las obligaciones del calendario y el CSV tambien salen con tilde", async (
 });
 
 test("titulares: en todas las pantallas el acento en cursiva va en la ultima palabra o frase", async () => {
-  for (const pagina of ["dashboard", "clientes", "cliente", "documentos", "vencimientos", "cronograma", "reportes", "usuarios", "bitacora", "cuenta"]) {
+  for (const pagina of [
+    "dashboard",
+    "clientes",
+    "cliente",
+    "documentos",
+    "vencimientos",
+    "cronograma",
+    "reportes",
+    "usuarios",
+    "bitacora",
+    "cuenta",
+  ]) {
     const p = await abrirPagina(`pages/${pagina}.html`, { rol: "Administrador", rutas: {} });
     const h1 = p.document.querySelector("h1");
     const acento = h1.querySelector(".acento");

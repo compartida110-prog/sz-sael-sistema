@@ -117,7 +117,9 @@ function pintarRegistros(total) {
       "bitacora",
       "vacio",
       hayFiltroActivo() ? "No hay registros con esos filtros" : "Aún no hay acciones registradas",
-      hayFiltroActivo() ? "Pruebe con otra persona, otro tipo o un rango de fechas más amplio." : "Aquí aparecerá cada ingreso y cada cambio que se haga en el sistema.",
+      hayFiltroActivo()
+        ? "Pruebe con otra persona, otro tipo o un rango de fechas más amplio."
+        : "Aquí aparecerá cada ingreso y cada cambio que se haga en el sistema.",
     );
     return;
   }
@@ -193,7 +195,10 @@ document.getElementById("btn-exportar").addEventListener("click", async (e) => {
       { titulo: "Acción", valor: (r) => textoVisible(r.accion) },
       { titulo: "Persona", valor: (r) => r.nombres_apellidos },
       { titulo: "Usuario", valor: (r) => r.usuario },
-      { titulo: "Sobre", valor: (r) => `${describirEntidad(r.entidad_afectada).etiqueta} ${describirEntidad(r.entidad_afectada).detalle}`.trim() },
+      {
+        titulo: "Sobre",
+        valor: (r) => `${describirEntidad(r.entidad_afectada).etiqueta} ${describirEntidad(r.entidad_afectada).detalle}`.trim(),
+      },
     ],
     todos,
   );

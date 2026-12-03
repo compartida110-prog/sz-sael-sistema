@@ -8,10 +8,42 @@ const personas = [
   { id_usuario: 2, nombres_apellidos: "Maria <b>Quispe</b>", usuario: "mquispe", rol: "Contador" },
 ];
 const registros = [
-  { id_bitacora: 1, fecha_hora: "2026-12-01 08:00:00", accion: "Inicio de sesion", entidad_afectada: "usuario:prueba", id_usuario: 1, usuario: "prueba", nombres_apellidos: "Usuario de Prueba" },
-  { id_bitacora: 2, fecha_hora: "2026-12-02 10:30:15", accion: "Registro de cliente", entidad_afectada: "cliente:12", id_usuario: 2, usuario: "mquispe", nombres_apellidos: "Maria <b>Quispe</b>" },
-  { id_bitacora: 3, fecha_hora: "2026-12-03 09:15:02", accion: "Rol de usuario cambiado", entidad_afectada: "usuario:mquispe Asistente->Contador", id_usuario: 1, usuario: "prueba", nombres_apellidos: "Usuario de Prueba" },
-  { id_bitacora: 4, fecha_hora: "2026-12-03 11:00:00", accion: "Generacion de 3 vencimientos del cronograma", entidad_afectada: "cronograma:2026-11", id_usuario: 2, usuario: "mquispe", nombres_apellidos: "Maria <b>Quispe</b>" },
+  {
+    id_bitacora: 1,
+    fecha_hora: "2026-12-01 08:00:00",
+    accion: "Inicio de sesion",
+    entidad_afectada: "usuario:prueba",
+    id_usuario: 1,
+    usuario: "prueba",
+    nombres_apellidos: "Usuario de Prueba",
+  },
+  {
+    id_bitacora: 2,
+    fecha_hora: "2026-12-02 10:30:15",
+    accion: "Registro de cliente",
+    entidad_afectada: "cliente:12",
+    id_usuario: 2,
+    usuario: "mquispe",
+    nombres_apellidos: "Maria <b>Quispe</b>",
+  },
+  {
+    id_bitacora: 3,
+    fecha_hora: "2026-12-03 09:15:02",
+    accion: "Rol de usuario cambiado",
+    entidad_afectada: "usuario:mquispe Asistente->Contador",
+    id_usuario: 1,
+    usuario: "prueba",
+    nombres_apellidos: "Usuario de Prueba",
+  },
+  {
+    id_bitacora: 4,
+    fecha_hora: "2026-12-03 11:00:00",
+    accion: "Generacion de 3 vencimientos del cronograma",
+    entidad_afectada: "cronograma:2026-11",
+    id_usuario: 2,
+    usuario: "mquispe",
+    nombres_apellidos: "Maria <b>Quispe</b>",
+  },
 ];
 
 async function abrirBitacora(rol = "Administrador", extra = {}) {
@@ -29,7 +61,12 @@ const cambiar = (p, id, valor) => {
   el.dispatchEvent(new p.window.Event(el.tagName === "SELECT" || el.type === "date" ? "change" : "input", { bubbles: true }));
 };
 const consultaDe = (p, ruta = "/bitacora?") =>
-  new URLSearchParams(p.llamadas.filter((l) => l.ruta.startsWith(ruta)).at(-1).ruta.split("?")[1]);
+  new URLSearchParams(
+    p.llamadas
+      .filter((l) => l.ruta.startsWith(ruta))
+      .at(-1)
+      .ruta.split("?")[1],
+  );
 
 test("menu: Bitacora solo la ve el Administrador", async () => {
   for (const [rol, ve] of [
@@ -98,7 +135,9 @@ test("bitacora: persona, tipo, fechas y busqueda se piden al servidor y vuelven 
   await esperarHasta(() => filas(p.document, "tabla-bitacora").length === 1);
   const c = consultaDe(p);
   assert.deepEqual([c.get("buscar"), c.get("pagina"), c.get("id_usuario"), c.get("desde")], ["rol", "1", null, null]);
-  const rango = p.llamadas.map((l) => new URLSearchParams(l.ruta.split("?")[1] || "")).find((q) => q.get("desde") === "2026-12-02" && q.get("hasta") === "2026-12-02");
+  const rango = p.llamadas
+    .map((l) => new URLSearchParams(l.ruta.split("?")[1] || ""))
+    .find((q) => q.get("desde") === "2026-12-02" && q.get("hasta") === "2026-12-02");
   assert.ok(rango, "se pidio el dia completo con desde y hasta");
 });
 
@@ -143,7 +182,10 @@ test("bitacora: con muchas filas pide la pagina elegida y exportar trae todas la
     usuario: "prueba",
     nombres_apellidos: "Usuario de Prueba",
   }));
-  const p = await abrirPagina("pages/bitacora.html", { rol: "Administrador", rutas: { "GET /bitacora": muchos, "GET /usuarios": personas } });
+  const p = await abrirPagina("pages/bitacora.html", {
+    rol: "Administrador",
+    rutas: { "GET /bitacora": muchos, "GET /usuarios": personas },
+  });
   await esperarHasta(() => filas(p.document, "tabla-bitacora").length === 25);
   assert.match(texto(p.document.getElementById("paginador-bitacora")), /Mostrando 1[–-]25 de 130 registros/);
   const descargas = [];

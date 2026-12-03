@@ -7,7 +7,12 @@ const rutas = {
   "GET /clientes": [{ id_cliente: 1, razon_social_nombres: "Juan Perez", numero_documento: "75490717", estado: "Activo" }],
   "GET /clientes/1/expedientes": [{ id_expediente: 7, nombre: NOMBRE_EXP, estado: "Abierto" }],
   "GET /expedientes/7/documentos": [
-    { id_documento: 1, nombre_archivo: "<img src=x onerror=alert(1)>.pdf", tipo_documento: "Declaracion", fecha_subida: "2026-11-10T10:00:00Z" },
+    {
+      id_documento: 1,
+      nombre_archivo: "<img src=x onerror=alert(1)>.pdf",
+      tipo_documento: "Declaracion",
+      fecha_subida: "2026-11-10T10:00:00Z",
+    },
   ],
 };
 
