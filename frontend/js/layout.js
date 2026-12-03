@@ -6,6 +6,7 @@ const NAVEGACION = [
   ["clientes.html", "Clientes", "clientes"],
   ["documentos.html", "Expedientes y documentos", "expedientes"],
   ["vencimientos.html", "Calendario tributario", "calendario"],
+  ["cronograma.html", "Cronograma de obligaciones", "cronograma"],
   ["reportes.html", "Reportes", "reportes"],
 ];
 

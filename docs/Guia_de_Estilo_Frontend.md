@@ -21,6 +21,7 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `css/base.css` | Reinicio, titulos, foco, enlace "Saltar al contenido", movimiento reducido |
 | `css/componentes.css` | Botones, campos, tarjetas, tablas, insignias, dialogos, avisos, barra lateral y superior |
 | `css/paginas.css` | Disposicion del acceso y de la pagina 404 |
+| `js/paginas/cronograma.js` | Pantalla del cronograma de obligaciones: filas de fechas dinamicas, lectura de digitos (`5`, `2, 3`, `4-6`), simulacion y generacion |
 | `js/marca.js` | Nombre del producto, del estudio y logotipo (SVG) |
 | `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, tildes de datos antiguos (`textoVisible`), delegacion de eventos |
 | `js/tablas.js` | Orden por urgencia, orden elegible (lista y encabezados), plazos y exportacion a CSV |
@@ -71,11 +72,14 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Dialogo | `abrirDialogo(id)` / `cerrarDialogo(id)` | Atrapa el foco, cierra con Escape, inerte el fondo y devuelve el foco |
 | Confirmacion | `await confirmar({ titulo, mensaje, confirmar, peligro, disparador })` | Reemplaza a `confirm()`; devuelve `true` o `false`. El foco inicial va en *Cancelar*. `peligro` usa el boton rojo |
 | Error por campo | `validarFormulario(form, reglas)`, `marcarCampo(id, mensaje)`, `limpiarErroresDeCampos(form)` | Formularios con `novalidate`; el mensaje (`.campo__error`) sale bajo el campo con `aria-invalid` y `aria-describedby`, y el foco va al primero |
+| Filas repetibles | `.fechas-digitos` con `.fila-fecha` (digitos + fecha + *Quitar*) | Formulario del cronograma. Cada campo lleva `aria-label` con el numero de fila (se renumeran al quitar), maximo 10 filas y *Quitar* oculto si queda una |
 | Orden de tabla | `activarOrden({ select, tabla, opciones, inicial, alCambiar })` | Lista *Ordenar por* + encabezados `th[data-orden]` convertidos en botones con `aria-sort` |
 | Exportar | `exportarCsv(nombre, columnas, filas)` | CSV con BOM UTF-8 para Excel; neutraliza celdas que empiezan con `= + - @` |
 | Tabla apilada | `.tabla` en pantallas de hasta 40rem | Cada fila es una tarjeta; las etiquetas salen de `data-etiqueta` (`etiquetarCeldas` en `reemplazarFilas`) |
 | Aviso | `mostrarAviso(texto, "exito" / "error" / "info")` | Reemplaza a `alert()`; los errores se leen de inmediato |
 | Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |
+
+El error de un campo se quita solo cuando la persona lo corrige (escuchador `input` global en `ui.js`); los demas siguen marcados hasta que se reenvie el formulario.
 
 Los datos de usuario **siempre** pasan por `escapeHtml` o `textContent`; ningun script ni manejador va dentro del HTML.
 

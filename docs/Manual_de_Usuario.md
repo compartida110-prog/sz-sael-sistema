@@ -20,6 +20,7 @@ Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAE
 | Crear expedientes y registrar documentos | Si | Si | No |
 | Registrar vencimientos y cambiar su estado | Si | Si | No |
 | Marcar alertas como enviadas | Si | Si | No |
+| Cargar el cronograma y generar vencimientos | Si | Si | No |
 
 Si se intenta una accion sin permiso, el sistema muestra "No tiene permisos para esta accion".
 
@@ -62,14 +63,33 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 - **Marcar cumplido**: disponible en los vencimientos pendientes y tambien en los **vencidos** (una obligacion presentada con retraso se deja registrada como cumplida).
 - **Estados**: *Pendiente* (en ambar) aun no llega su fecha; *Vencido* (en rojo) paso la fecha sin cumplirse; *Cumplido* (en verde) ya se atendio. Cada estado lleva siempre su texto, no solo el color.
 
-## 7. Reportes
+## 7. Cronograma de obligaciones
+
+Sirve para no registrar los vencimientos de cada cliente uno por uno. SUNAT fija cada mes una fecha segun el **ultimo digito del RUC**; el contador la carga una sola vez y el sistema crea el vencimiento (con su alerta) de todos los clientes.
+
+1. Elegir el **periodo tributario** (por defecto, el mes anterior). Se listan las fechas ya cargadas para ese mes.
+2. **Cargar fechas**: escribir la obligacion (por ejemplo *Declaracion mensual IGV-Renta*) y, en cada fila, los digitos y la fecha. Los digitos se escriben como `5`, `2, 3`, `2 y 3` o un rango `4-6`; cada digito va en una sola fila, y se pueden agregar hasta 10 filas. La fecha no puede ser anterior al periodo. Si una fecha estaba mal, se vuelve a cargar y reemplaza la anterior.
+3. **Generar vencimientos**: indicar los *dias antes* de la alerta (por defecto 5) y pulsar el boton. Antes de crear nada, el sistema muestra un resumen (cuantos vencimientos, para cuantos clientes) y pide confirmacion. Los vencimientos aparecen en el [Calendario tributario](#6-calendario-tributario) con la observacion *Periodo MM/AAAA (cronograma), RUC termina en D*.
+4. **Quitar** borra una fila del cronograma (con confirmacion).
+
+Reglas que conviene conocer:
+
+- Solo reciben vencimientos los **clientes juridicos activos con RUC de 11 digitos**. Las personas naturales (DNI) y los clientes dados de baja se omiten.
+- Se puede generar mas de una vez: lo que ya existe (mismo cliente, obligacion y fecha) **no se duplica**. Sirve para completar el cronograma a medias o para clientes nuevos.
+- Si algun digito no tiene fecha ese mes, el resumen avisa que clientes quedan sin vencimiento.
+- Los vencimientos ya generados **no cambian** si despues se corrige una fecha del cronograma: se editan en el Calendario o se quitan y se generan de nuevo.
+- Solo Administrador y Contador cargan y generan; el Asistente solo consulta.
+
+Las fechas del cronograma las ingresa el estudio; el sistema no las trae de SUNAT, asi que conviene copiarlas del cronograma oficial vigente.
+
+## 8. Reportes
 
 - Elegir un rango **Desde / Hasta** y pulsar *Filtrar* para ver el total de vencimientos y cuantos estan pendientes, cumplidos y vencidos.
 - La tabla de **alertas activas** muestra los vencimientos que ya entraron en su ventana de aviso; con *Marcar enviada* se registra que el cliente ya fue avisado y la alerta sale de esa lista (y deja de contarse en el Panel).
 - La tabla del periodo tambien va por urgencia, se puede reordenar y se descarga con *Exportar CSV*.
 - *Imprimir reporte* abre la impresion del navegador (los botones de accion no se imprimen). Desde ahi tambien se puede guardar como PDF.
 
-## 8. Problemas frecuentes
+## 9. Problemas frecuentes
 
 | Situacion | Que hacer |
 |---|---|
@@ -80,12 +100,12 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 | "Ya existe un cliente con ese numero de documento" | El cliente ya esta registrado; buscarlo en la lista. |
 | Aparece "No tiene permisos para esta accion" al guardar o dar de baja | Su rol no permite esa operacion (ver tabla de roles); pedir el cambio de rol o la gestion al administrador. |
 
-## 9. Soporte
+## 10. Soporte
 
 Para crear usuarios, restablecer accesos o reportar fallas, contactar al equipo desarrollador:
 Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Charca (frontend y diseno).
 
-## 10. Uso con teclado y en el celular
+## 11. Uso con teclado y en el celular
 
 - La primera tecla **Tab** de cada pantalla ofrece *Saltar al contenido*. Los dialogos se cierran con **Esc** y devuelven el foco al boton que los abrio.
 - En el celular el menu lateral se abre con el boton de la barra superior y cada fila de las tablas se muestra como una **tarjeta** (nombre arriba, cada dato con su etiqueta y los botones al pie), de modo que el estado y las acciones se ven sin desplazar de lado.
@@ -100,3 +120,4 @@ Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba
 [clientes vistos por un Asistente, sin botones de edicion](capturas/08_clientes_asistente.png) y, en el celular,
 [panel principal](capturas/09_dashboard_movil.png), [menu](capturas/10_menu_movil.png), [clientes](capturas/11_clientes_movil.png) y [calendario](capturas/14_vencimientos_movil.png) (cada fila como tarjeta).
 Tambien: [errores junto a cada campo del formulario](capturas/12_errores_por_campo.png) y [confirmacion al reactivar un cliente](capturas/13_confirmar_reactivar.png).
+Cronograma de obligaciones: [pantalla con fechas cargadas](capturas/15_cronograma.png), [cargar fechas](capturas/16_cargar_fechas.png), [errores al cargar](capturas/19_cronograma_errores.png), [confirmar la generacion](capturas/17_generar_vencimientos.png) y [vista en el celular](capturas/18_cronograma_movil.png).

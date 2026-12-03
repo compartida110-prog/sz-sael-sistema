@@ -32,7 +32,8 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Envio real de alertas (correo o WhatsApp) | Hoy una alerta solo se "marca como enviada"; nadie recibe el aviso | Alto |
 | Gestion de usuarios desde el sistema (alta, baja, cambio de rol) | Hoy se hace con el script `crear-usuario` o directamente en la base | Medio |
 | Consulta de la bitacora de acciones en pantalla | Se registra, pero solo se ve entrando a la base | Bajo |
-| Vencimientos recurrentes (mensual, anual) generados automaticamente | Hoy cada vencimiento se registra uno por uno | Medio |
+| Generar el cronograma sin intervencion (tarea programada cada mes) y traer las fechas oficiales de SUNAT | Hoy el contador carga las fechas del mes y pulsa *Generar vencimientos*; los vencimientos ya generados no se actualizan si despues cambia una fecha | Medio |
+| Vencimientos recurrentes de otras periodicidades (anuales, trimestrales) y de personas naturales | El cronograma cubre las obligaciones mensuales de clientes juridicos con RUC de 11 digitos | Medio |
 
 ## Calidad y operacion
 

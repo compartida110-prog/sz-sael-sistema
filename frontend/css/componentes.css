@@ -1064,3 +1064,57 @@ th[aria-sort="descending"] {
     min-width: 0;
   }
 }
+
+/* ---------- Cronograma de obligaciones ---------- */
+.modal--ancho {
+  width: min(36rem, 100%);
+}
+.herramientas .campo--dias {
+  min-width: 0;
+  width: 9rem;
+}
+@media (max-width: 640px) {
+  /* En movil los dos botones van uno bajo otro, a todo el ancho, en vez de uno a cada lado. */
+  .herramientas:has(.campo--dias) .espaciador {
+    display: none;
+  }
+  .herramientas:has(.campo--dias) .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+.fechas-digitos {
+  margin: 0 0 var(--espacio-4);
+  padding: 0;
+  border: 0;
+}
+.fechas-digitos legend {
+  padding: 0;
+  margin-bottom: var(--espacio-2);
+  font-weight: 600;
+  color: var(--color-tinta);
+}
+.fila-fecha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  gap: var(--espacio-3);
+  align-items: start;
+  margin-bottom: var(--espacio-3);
+}
+.fila-fecha .campo {
+  margin-bottom: 0;
+}
+.fila-fecha [data-quitar-fila] {
+  align-self: start;
+  margin-top: 0.15rem;
+}
+@media (max-width: 40rem) {
+  .fila-fecha {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .fila-fecha [data-quitar-fila] {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0;
+  }
+}

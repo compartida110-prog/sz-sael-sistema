@@ -256,6 +256,21 @@ test("cliente nuevo: un documento repetido (409) se marca en el campo del docume
   assert.ok(p.document.getElementById("modal-bg").classList.contains("open"));
 });
 
+test("cliente nuevo: el error de un campo desaparece al corregirlo, sin tocar los demas", async () => {
+  const p = await abrirClientes("Administrador");
+  llenarCliente(p, { nombre: "", documento: "1" });
+  enviarCliente(p);
+  assert.ok(errorDe(p, "razon_social_nombres") && errorDe(p, "numero_documento"));
+  const campo = p.document.getElementById("numero_documento");
+  campo.value = "12345678";
+  campo.dispatchEvent(new p.window.Event("input", { bubbles: true }));
+  assert.equal(errorDe(p, "numero_documento"), undefined);
+  assert.equal(campo.getAttribute("aria-invalid"), null);
+  assert.doesNotMatch(campo.getAttribute("aria-describedby") || "", /error-campo-/);
+  assert.match(campo.getAttribute("aria-describedby"), /ayuda-documento/, "conserva la ayuda original");
+  assert.ok(errorDe(p, "razon_social_nombres"), "el otro campo sigue marcado hasta que se corrija");
+});
+
 test("cliente nuevo: al reabrir el formulario no quedan errores de la vez anterior", async () => {
   const p = await abrirClientes("Administrador");
   llenarCliente(p, { documento: "1" });
@@ -398,7 +413,7 @@ test("las obligaciones del calendario y el CSV tambien salen con tilde", async (
 });
 
 test("titulares: en todas las pantallas el acento en cursiva va en la ultima palabra o frase", async () => {
-  for (const pagina of ["dashboard", "clientes", "documentos", "vencimientos", "reportes"]) {
+  for (const pagina of ["dashboard", "clientes", "documentos", "vencimientos", "cronograma", "reportes"]) {
     const p = await abrirPagina(`pages/${pagina}.html`, { rol: "Administrador", rutas: {} });
     const h1 = p.document.querySelector("h1");
     const acento = h1.querySelector(".acento");

@@ -6,8 +6,8 @@ pueden repetir en cualquier momento (ver `docs/Guia_de_Estilo_Frontend.md`).
 ## 1. Axe-core (`npm run auditar`)
 
 Reglas WCAG 2.0/2.1/2.2 A y AA más buenas prácticas, con el navegador Edge controlado por Playwright. Se auditan
-las 7 pantallas (acceso, 404, panel, clientes, documentos, vencimientos, reportes) en escritorio (1440 px) y móvil
-(390 px), los tres diálogos abiertos y el menú móvil abierto: **21 estados, 0 violaciones** (ninguna seria o crítica,
+las 8 pantallas (acceso, 404, panel, clientes, documentos, vencimientos, cronograma, reportes) en escritorio (1440 px) y móvil
+(390 px), los tres diálogos abiertos y el menú móvil abierto: **25 estados, 0 violaciones** (ninguna seria o crítica,
 tampoco menores). Además la misma corrida verifica que la consola no tenga errores ni avisos (incluidas violaciones de
 la CSP) y que no haya peticiones a otros hosts.
 
@@ -89,3 +89,13 @@ cuadro de confirmación propio y mensajes de error junto a cada campo, se repiti
   el CSV descargado trae BOM y una fila por vencimiento visible; el filtro *Próximos 7 días* y el orden por *Cliente* funcionan;
   el formulario de clientes marca DNI y correo inválidos junto a su campo, un documento repetido (409 real) se marca en el campo
   del documento, y dar de baja y reactivar un cliente (ambos con confirmación) deja los datos como estaban.
+
+## 7. Tercera ronda: cronograma de obligaciones
+
+Con la pantalla nueva (fechas por último dígito del RUC, formulario de filas repetibles y confirmación antes de generar) se repitió todo contra la pila real:
+
+- **Pruebas automáticas:** 102 del frontend (jsdom) y 222 del backend, todas correctas.
+- **Axe:** 25 estados (8 pantallas en escritorio y móvil, cuatro diálogos y menú móvil), 0 violaciones; consola limpia y sin peticiones externas. Además se auditaron con datos reales el formulario con errores, el formulario completo, la tabla cargada, el cuadro de confirmación y la vista móvil: sin hallazgos.
+- **Lighthouse:** accesibilidad 100 y buenas prácticas 100 en las 14 combinaciones pantalla/tamaño.
+- **Recorrido real** como Administrador: se cargaron fechas por la interfaz (obligaciones con filas `0-1`, `2 y 3`, `4-9`), se generaron 6 vencimientos para 3 clientes con su alerta, un segundo *Generar* no creó nada, los vencimientos aparecieron en el Calendario con su observación, se quitó una fila con confirmación y al terminar los datos de prueba se borraron.
+- **Mejora hallada en la ronda:** el mensaje de error de un campo seguía visible después de corregirlo; ahora desaparece al escribir. En el móvil, los dos botones de la barra del cronograma quedaban uno a cada lado; ahora van uno bajo otro a todo el ancho.

@@ -347,6 +347,18 @@ function limpiarErroresDeCampos(formulario) {
   });
 }
 
+// El error de un campo se quita en cuanto la persona lo corrige: dejarlo visible contradice lo que acaba de hacer.
+document.addEventListener("input", (e) => {
+  const campo = e.target;
+  if (!campo || !campo.hasAttribute || !campo.hasAttribute("aria-invalid")) return;
+  const aviso = campo.id ? document.getElementById(`error-campo-${campo.id}`) : null;
+  if (aviso) aviso.remove();
+  campo.removeAttribute("aria-invalid");
+  const ids = (campo.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && !id.startsWith("error-campo-"));
+  if (ids.length) campo.setAttribute("aria-describedby", ids.join(" "));
+  else campo.removeAttribute("aria-describedby");
+});
+
 // Revisa los campos obligatorios y las reglas propias { idCampo: (valor) => "mensaje" | "" }.
 // Devuelve true si todo esta bien; si no, marca los errores y enfoca el primero.
 function validarFormulario(formulario, reglas = {}) {

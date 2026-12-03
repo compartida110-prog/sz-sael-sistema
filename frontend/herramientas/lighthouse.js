@@ -18,6 +18,7 @@ const PAGINAS = [
   "pages/clientes.html",
   "pages/documentos.html",
   "pages/vencimientos.html",
+  "pages/cronograma.html",
   "pages/reportes.html",
 ];
 

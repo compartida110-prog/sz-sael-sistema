@@ -120,6 +120,23 @@ CREATE TABLE bitacora (
 );
 
 -- -------------------------------------------------------------------------
+-- Tabla: cronograma_obligaciones
+-- Fechas de vencimiento de cada obligacion mensual segun el ultimo digito del RUC (cronograma de la SUNAT).
+-- Sirve para generar los vencimientos de todos los clientes juridicos de una sola vez.
+-- Bases creadas con versiones anteriores de este script: ver docs/migraciones/002_cronograma_obligaciones.sql
+-- -------------------------------------------------------------------------
+CREATE TABLE cronograma_obligaciones (
+  id_cronograma     INT AUTO_INCREMENT PRIMARY KEY,
+  obligacion        VARCHAR(100) NOT NULL,
+  periodo           DATE NOT NULL COMMENT 'Primer dia del mes del periodo tributario',
+  ultimo_digito     TINYINT UNSIGNED NOT NULL,
+  fecha_vencimiento DATE NOT NULL,
+  CONSTRAINT uq_cronograma UNIQUE (obligacion, periodo, ultimo_digito),
+  CONSTRAINT ck_cronograma_digito CHECK (ultimo_digito BETWEEN 0 AND 9),
+  INDEX idx_cronograma_periodo (periodo)
+);
+
+-- -------------------------------------------------------------------------
 -- Índices adicionales recomendados
 -- -------------------------------------------------------------------------
 -- (clientes.numero_documento ya tiene indice por su restriccion UNIQUE; no se crea un segundo indice.

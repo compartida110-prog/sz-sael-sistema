@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1e8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Cronograma de obligaciones - SZ SAEL</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <div class="cabecera-pagina">
+        <h1>Cronograma de <span class="acento">obligaciones</span></h1>
+        <p class="subtitle">Fechas de vencimiento según el último dígito del RUC. Se cargan una vez al mes y de ahí se generan los vencimientos de todos los clientes.</p>
+      </div>
+
+      <div class="herramientas">
+        <div class="campo">
+          <label for="f-periodo">Período tributario</label>
+          <input type="month" id="f-periodo" placeholder="AAAA-MM">
+        </div>
+        <div class="campo campo--dias">
+          <label for="f-dias">Alerta (días antes)</label>
+          <input type="number" id="f-dias" min="0" max="365" value="5" inputmode="numeric">
+        </div>
+        <div class="espaciador"></div>
+        <button type="button" class="btn btn--secundario" id="btn-cargar"><span data-icono="mas" aria-hidden="true"></span>Cargar fechas</button>
+        <button type="button" class="btn" id="btn-generar">Generar vencimientos</button>
+      </div>
+
+      <section class="card" aria-labelledby="titulo-cronograma">
+        <div class="card__cabecera"><h2 class="card__titulo" id="titulo-cronograma">Fechas del período</h2></div>
+        <p class="card__nota">
+          Cada cliente jurídico activo recibe la fecha que corresponde al último dígito de su RUC (11 dígitos). Los vencimientos generados
+          aparecen en el <a href="vencimientos.html">Calendario tributario</a>.
+        </p>
+        <div id="estado-cronograma" class="estado-lista" hidden></div>
+        <div id="lista-cronograma" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla del cronograma" hidden>
+          <table class="tabla" id="tabla-cronograma">
+            <caption class="solo-lectores">Fechas del cronograma del período seleccionado</caption>
+            <thead>
+              <tr>
+                <th scope="col">Obligación</th><th scope="col">Último dígito del RUC</th><th scope="col">Vence</th>
+                <th scope="col"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal modal--ancho" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cronograma">
+      <h2 class="modal__titulo" id="titulo-modal-cronograma">Cargar fechas del cronograma</h2>
+      <form id="form-cronograma" aria-describedby="error-cronograma" novalidate>
+        <div class="campo">
+          <label for="cr_obligacion">Obligación</label>
+          <input id="cr_obligacion" required maxlength="100" list="obligaciones-comunes" placeholder="Ej. Declaración mensual IGV-Renta" autocomplete="off">
+          <datalist id="obligaciones-comunes">
+            <option value="Declaración mensual IGV-Renta"></option>
+            <option value="Planilla electrónica (PLAME)"></option>
+            <option value="Libros electrónicos"></option>
+          </datalist>
+        </div>
+        <div class="campo">
+          <label for="cr_periodo">Período tributario</label>
+          <input type="month" id="cr_periodo" required placeholder="AAAA-MM">
+        </div>
+
+        <fieldset class="fechas-digitos">
+          <legend>Fecha de vencimiento según el último dígito del RUC</legend>
+          <p class="campo__ayuda" id="ayuda-digitos">Escriba uno (5), varios (2, 3) o un rango (4-6). Cada dígito va en una sola fila.</p>
+          <div id="filas-fechas"></div>
+          <button type="button" class="btn btn--secundario btn--sm" id="btn-agregar-fila"><span data-icono="mas" aria-hidden="true"></span>Agregar otra fecha</button>
+        </fieldset>
+
+        <div class="error-msg" id="error-cronograma" role="alert"></div>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
+          <button type="submit" class="btn" id="btn-guardar-cronograma">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/tablas.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/cronograma.js"></script>
+</body>
+</html>

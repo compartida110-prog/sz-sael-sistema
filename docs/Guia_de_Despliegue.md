@@ -43,7 +43,7 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > `CREATE USER` y `GRANT` de arriba se pueden escribir directamente en la consola `mysql -u root -p` o en Workbench.
 
 > **Base creada con una version anterior del script:** revise la carpeta `docs/migraciones/`. Cada archivo explica cuando
-> hace falta (por ejemplo, `001_quitar_indice_duplicado.sql` elimina un indice repetido de `clientes`). Una base nueva no necesita ninguna.
+> hace falta (por ejemplo, `001_quitar_indice_duplicado.sql` elimina un indice repetido de `clientes`, y `002_cronograma_obligaciones.sql` crea la tabla del cronograma de obligaciones, necesaria para la pantalla *Cronograma de obligaciones*). Una base nueva no necesita ninguna.
 
 ## 3. Backend
 

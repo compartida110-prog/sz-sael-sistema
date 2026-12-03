@@ -55,6 +55,10 @@ local y simulando la base de datos (mock de `pool.query`). No requieren una cone
 | GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=) | Cualquier usuario autenticado |
 | POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) | Administrador, Contador |
 | PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento | Administrador, Contador |
+| GET | /api/cronograma | Fechas del cronograma de obligaciones (?periodo=AAAA-MM) | Cualquier usuario autenticado |
+| POST | /api/cronograma | Cargar o corregir fechas por ultimo digito del RUC (`{obligacion, periodo, fechas}`) | Administrador, Contador |
+| DELETE | /api/cronograma | Quitar una fila (?obligacion=&periodo=&fecha=) | Administrador, Contador |
+| POST | /api/cronograma/generar | Generar vencimientos y alertas de un periodo para los clientes juridicos activos (`{periodo, dias_anticipacion?, simular?}`; `simular` solo cuenta) | Administrador, Contador |
 | GET | /api/alertas | Listar alertas (?estado=&activas=true) | Cualquier usuario autenticado |
 | PATCH | /api/alertas/:id/enviar | Marcar una alerta como enviada | Administrador, Contador |
 

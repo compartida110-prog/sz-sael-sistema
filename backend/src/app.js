@@ -8,6 +8,7 @@ const clientesRoutes = require("./routes/clientesRoutes");
 const expedientesRoutes = require("./routes/expedientesRoutes");
 const vencimientosRoutes = require("./routes/vencimientosRoutes");
 const alertasRoutes = require("./routes/alertasRoutes");
+const cronogramaRoutes = require("./routes/cronogramaRoutes");
 const { validarEntrada } = require("./middleware/validarEntrada");
 const pool = require("./config/db");
 const { origenesPermitidos } = require("./config/cors");
@@ -53,6 +54,7 @@ app.use("/api/clientes", clientesRoutes);
 app.use("/api/expedientes", expedientesRoutes);
 app.use("/api/vencimientos", vencimientosRoutes);
 app.use("/api/alertas", alertasRoutes);
+app.use("/api/cronograma", cronogramaRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ mensaje: "Recurso no encontrado" });

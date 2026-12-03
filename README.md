@@ -38,6 +38,7 @@ Ver `docs/Trabajo_futuro.md` para las mejoras pendientes.
 | `pages/clientes.html` | Listado, busqueda, registro, edicion y baja de clientes | Rodrigo |
 | `pages/documentos.html` | Expedientes y documentos por cliente | Rodrigo |
 | `pages/vencimientos.html` | Calendario tributario: registro y cambio de estado | Rodrigo |
+| `pages/cronograma.html` | Cronograma de obligaciones por ultimo digito del RUC y generacion de vencimientos para todos los clientes | Rodrigo |
 | `pages/reportes.html` | Reportes de vencimientos, alertas activas y marcado como enviada, con impresion | Rodrigo |
 
 ## Pruebas

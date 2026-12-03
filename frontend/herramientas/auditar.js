@@ -10,12 +10,20 @@ const FRONT = process.env.FRONT_URL || "http://localhost:5500";
 const USUARIO = process.env.AUDIT_USUARIO;
 const CLAVE = process.env.AUDIT_CLAVE;
 const HOSTS_PERMITIDOS = new Set([new URL(FRONT).host, "localhost:4000"]);
-const PAGINAS = ["pages/dashboard.html", "pages/clientes.html", "pages/documentos.html", "pages/vencimientos.html", "pages/reportes.html"];
+const PAGINAS = [
+  "pages/dashboard.html",
+  "pages/clientes.html",
+  "pages/documentos.html",
+  "pages/vencimientos.html",
+  "pages/cronograma.html",
+  "pages/reportes.html",
+];
 // [pagina, boton que abre un modal]
 const MODALES = [
   ["pages/clientes.html", "#btn-nuevo-cliente"],
   ["pages/documentos.html", null], // requiere elegir cliente y expediente primero (se hace en el codigo)
   ["pages/vencimientos.html", "#btn-nuevo-vencimiento"],
+  ["pages/cronograma.html", "#btn-cargar"],
 ];
 const VIEWPORTS = [
   { nombre: "escritorio", width: 1440, height: 900 },
