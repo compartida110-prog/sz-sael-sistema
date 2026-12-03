@@ -60,6 +60,19 @@ test("GET /api/alertas", async (t) => {
     assert.equal(data[0].alerta_activa, false);
   });
 
+  await t.test("marca alerta_activa=false si el vencimiento ya esta Cumplido, aunque este dentro de la ventana", async (t) => {
+    t.mock.method(pool, "query", async () => [[
+      filaAlerta({ id_alerta: 1, dias_restantes: -20, dias_anticipacion: 5, estado_vencimiento: "Cumplido" }),
+      filaAlerta({ id_alerta: 2, dias_restantes: -3, dias_anticipacion: 5, estado_vencimiento: "Vencido" }),
+    ]]);
+    const resp = await fetch(`${baseUrl}/api/alertas?activas=true`, {
+      headers: { Authorization: `Bearer ${tokenPara("Asistente")}` },
+    });
+    assert.equal(resp.status, 200);
+    const data = await resp.json();
+    assert.deepEqual(data.map((a) => a.id_alerta), [2]); // el vencido sigue activo; el cumplido no
+  });
+
   await t.test("?activas=true deja solo las alertas activas", async (t) => {
     t.mock.method(pool, "query", async () => [[
       filaAlerta({ id_alerta: 1, dias_restantes: 3, dias_anticipacion: 5 }),

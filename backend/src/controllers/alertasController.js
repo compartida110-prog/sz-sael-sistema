@@ -23,7 +23,8 @@ async function listarAlertas(req, res) {
 
     const resultado = rows.map((r) => ({
       ...r,
-      alerta_activa: r.dias_restantes <= r.dias_anticipacion,
+      // Un vencimiento ya cumplido no necesita aviso, aunque este dentro de su ventana.
+      alerta_activa: r.estado_vencimiento !== "Cumplido" && r.dias_restantes <= r.dias_anticipacion,
     }));
 
     const filtrado = activas === "true" ? resultado.filter((r) => r.alerta_activa) : resultado;

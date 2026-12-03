@@ -4,6 +4,7 @@
   "private": true,
   "description": "Pruebas automaticas del frontend (HTML + JS puro). La app en si no necesita build ni dependencias.",
   "scripts": {
+    "start": "node servir.js",
     "test": "node --test --test-force-exit"
   },
   "devDependencies": {

@@ -32,6 +32,16 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
    GRANT SELECT, INSERT, UPDATE, DELETE ON sz_sael_gestion.* TO 'sz_sael'@'localhost';
    ```
 
+> **En Windows:** `mysql.exe` normalmente no esta en el PATH y PowerShell no acepta `<` para leer archivos.
+> Ejecute el comando asi (ajuste la version de MySQL en la ruta si es distinta):
+>
+> ```
+> cmd /c '"C:\Program Files\MySQL\MySQL Server 9.7\bin\mysql.exe" -u root -p < docs\modelo_base_datos.sql'
+> ```
+>
+> Tambien sirve abrir MySQL Workbench y ejecutar el archivo con *File > Open SQL Script*. Los comandos
+> `CREATE USER` y `GRANT` de arriba se pueden escribir directamente en la consola `mysql -u root -p` o en Workbench.
+
 ## 3. Backend
 
 ```
@@ -46,7 +56,7 @@ Editar `.env` con los valores reales:
 |---|---|
 | `PORT` | Puerto de la API (por defecto 4000) |
 | `DB_HOST`, `DB_PORT` | Servidor y puerto de MySQL |
-| `DB_USER`, `DB_PASSWORD` | Usuario y contrasena creados en el paso 2 |
+| `DB_USER`, `DB_PASSWORD` | Usuario `sz_sael` y la contrasena creados en el paso 2. **No dejar `root`**: el backend no debe conectarse con la cuenta administradora de MySQL |
 | `DB_NAME` | `sz_sael_gestion` |
 | `JWT_SECRET` | **Cadena larga y aleatoria**. Nunca dejar el valor de ejemplo |
 | `JWT_EXPIRES_IN` | Duracion de la sesion (por defecto `8h`) |
@@ -62,6 +72,12 @@ El script SQL no crea usuarios, asi que hay que crear el primero con el comando 
 NUEVO_PASSWORD='una-clave-segura-123' npm run crear-usuario -- admin "Nombre Apellido" correo@empresa.com Administrador
 ```
 
+Ese formato es para Linux/macOS o Git Bash. En **PowerShell de Windows** la variable se define aparte:
+
+```
+$env:NUEVO_PASSWORD='una-clave-segura-123'; npm run crear-usuario -- admin "Nombre Apellido" correo@empresa.com Administrador; Remove-Item Env:NUEVO_PASSWORD
+```
+
 Roles disponibles: `Administrador`, `Contador`, `Asistente` (ver permisos en el Manual de usuario).
 La contrasena debe tener al menos 8 caracteres y se guarda solo como hash.
 
@@ -75,6 +91,8 @@ las fechas se calculan a partir del dia en que se cargan). Debe hacerse **despue
 ```
 mysql -u root -p < docs/datos_de_prueba.sql
 ```
+
+(En Windows/PowerShell use `cmd /c` como se explica en la seccion 2. El script tambien se puede cargar con el usuario `sz_sael`: `mysql -u sz_sael -p < docs/datos_de_prueba.sql`.)
 
 Para tener un usuario de cada rol (cambie la clave por una suya):
 
@@ -125,6 +143,18 @@ server {
 
 Si se prefiere alojar la API en otro dominio, definir `window.API_BASE_URL = "https://api.tu-dominio.com/api"`
 en un `<script>` antes de cargar `js/api.js`.
+
+### Probar el frontend en la propia PC (sin nginx)
+
+Con el backend encendido (`cd backend && npm start`), en otra terminal:
+
+```
+cd frontend
+npm start
+```
+
+Abrir `http://localhost:5500`. Este servidor es solo para pruebas; en un servidor real se usa nginx como se muestra arriba.
+En `localhost` el frontend llama a la API en `http://localhost:4000/api` automaticamente.
 
 ## 5. Lista de verificacion de seguridad
 

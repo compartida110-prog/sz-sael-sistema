@@ -22,15 +22,25 @@ function getUsuario() {
   return raw ? JSON.parse(raw) : null;
 }
 
+// La pantalla de ingreso (index.html) esta en la raiz del frontend y las demas en /pages/,
+// asi que desde /pages/ hay que subir un nivel o la redireccion da 404.
+function rutaDeIngreso(pathname) {
+  return /\/pages\/[^/]*$/.test(pathname) ? "../index.html" : "index.html";
+}
+
+function irAIngreso() {
+  window.location.href = rutaDeIngreso(window.location.pathname);
+}
+
 function cerrarSesion() {
   localStorage.removeItem("sz_token");
   localStorage.removeItem("sz_usuario");
-  window.location.href = "index.html";
+  irAIngreso();
 }
 
 function requiereSesion() {
   if (!getToken()) {
-    window.location.href = "index.html";
+    irAIngreso();
   }
 }
 
