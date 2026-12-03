@@ -3,7 +3,7 @@
 API REST desarrollada en Node.js + Express + MySQL para GRUPO S & Z SAEL SAC.
 
 ## Requisitos
-- Node.js 18+
+- Node.js 20+
 - MySQL 8 / MariaDB
 
 ## Instalacion

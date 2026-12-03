@@ -27,6 +27,7 @@ docs/      Requerimientos, diseno de base de datos, diseno UI/UX, script SQL
 Ver `docs/` para el detalle de requerimientos, el modelo de base de datos y el diseno de interfaz.
 Ver `backend/README.md` para instrucciones de instalacion, ejecucion de la API y el detalle de endpoints/roles.
 Ver `docs/Guia_de_Despliegue.md` (instalacion en servidor) y `docs/Manual_de_Usuario.md` (uso del sistema).
+Ver `docs/Trabajo_futuro.md` para las mejoras pendientes.
 
 ## Modulos del frontend
 

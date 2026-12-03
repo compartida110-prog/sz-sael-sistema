@@ -7,7 +7,7 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 
 ## 1. Requisitos del servidor
 
-- Node.js 18 o superior.
+- Node.js 20 o superior (se recomienda la version LTS actual, 22). Node 18 ya no tiene soporte.
 - MySQL 8 o MariaDB.
 - Un servidor web (se usa nginx como ejemplo) para publicar el frontend y reenviar `/api` al backend.
 - Recomendado: un certificado HTTPS (por ejemplo con Let's Encrypt), porque el sistema maneja datos de clientes.
@@ -42,6 +42,9 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > Tambien sirve abrir MySQL Workbench y ejecutar el archivo con *File > Open SQL Script*. Los comandos
 > `CREATE USER` y `GRANT` de arriba se pueden escribir directamente en la consola `mysql -u root -p` o en Workbench.
 
+> **Base creada con una version anterior del script:** revise la carpeta `docs/migraciones/`. Cada archivo explica cuando
+> hace falta (por ejemplo, `001_quitar_indice_duplicado.sql` elimina un indice repetido de `clientes`). Una base nueva no necesita ninguna.
+
 ## 3. Backend
 
 ```
@@ -60,6 +63,12 @@ Editar `.env` con los valores reales:
 | `DB_NAME` | `sz_sael_gestion` |
 | `JWT_SECRET` | **Cadena larga y aleatoria**. Nunca dejar el valor de ejemplo |
 | `JWT_EXPIRES_IN` | Duracion de la sesion (por defecto `8h`) |
+| `CORS_ORIGIN` | Origenes del frontend que pueden llamar a la API desde el navegador, separados por comas y sin `/` final (por ejemplo `https://sistema.tu-dominio.com`). **Nunca `*`**. Si no se define, solo se acepta `http://localhost:8080` y `http://127.0.0.1:8080`. **No hace falta** si nginx publica el frontend y `/api` en el mismo dominio (como en el paso 4). Para probar en la PC con `npm start` del frontend, usar `http://localhost:5500` |
+| `LOGIN_MAX_INTENTOS` | Intentos de inicio de sesion **fallidos** permitidos por direccion IP en cada ventana (por defecto `10`). Pasado el limite la API responde 429 |
+| `LOGIN_VENTANA_MIN` | Duracion de esa ventana en minutos (por defecto `15`) |
+| `TRUST_PROXY` | Numero de proxies de confianza delante de la API. **Con nginx poner `1`**; sin proxy dejarlo sin definir. Sin esto, el limite de intentos veria siempre la IP de nginx y todos los usuarios compartirian el mismo cupo |
+
+**El `JWT_SECRET` debe ser propio de este servidor**: generado aqui, distinto al de cualquier otro entorno y distinto al del ejemplo. El backend **no arranca** si falta, si conserva el valor de ejemplo o si tiene menos de 16 caracteres (tampoco arranca en produccion con `DB_USER=root` o sin `DB_PASSWORD`); el mensaje de error indica que variable corregir.
 
 Para generar un `JWT_SECRET` seguro: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 
@@ -117,7 +126,16 @@ pm2 save
 pm2 startup
 ```
 
-Verificar que responde: `curl http://localhost:4000/api/salud` debe devolver `{"estado":"ok", ...}`.
+Verificar que responde: `curl http://localhost:4000/api/salud` debe devolver `{"estado":"ok", ...}`. Si MySQL no responde, devuelve `503` con `"bd":"sin conexion"`.
+
+Para una revision rapida de todo el recorrido (login, clientes, vencimientos, alertas) con la API encendida, y **solo en una base de prueba**:
+
+```
+cd backend
+SMOKE_USUARIO=admin SMOKE_PASSWORD="<clave>" npm run prueba-humo
+```
+
+Cada paso muestra `OK` o `FALLO`. La clave se lee de la variable de entorno y no se guarda.
 
 ## 4. Frontend y proxy (nginx)
 
@@ -137,6 +155,7 @@ server {
         proxy_pass http://127.0.0.1:4000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 ```
@@ -158,7 +177,9 @@ En `localhost` el frontend llama a la API en `http://localhost:4000/api` automat
 
 ## 5. Lista de verificacion de seguridad
 
-- [ ] `JWT_SECRET` aleatorio y distinto al del ejemplo.
+- [ ] `JWT_SECRET` aleatorio, generado en este servidor y distinto al del ejemplo y al de cualquier otro entorno.
+- [ ] `TRUST_PROXY=1` definido si hay nginx delante (para que el limite de intentos de login funcione por usuario y no por proxy).
+- [ ] `CORS_ORIGIN` lista solo los dominios reales del frontend (sin `*`), o no se define si todo va por el mismo dominio.
 - [ ] El archivo `.env` no esta en el repositorio (ya esta en `.gitignore`) y solo lo puede leer el usuario del servicio.
 - [ ] La base de datos usa un usuario propio con permisos limitados, no `root`.
 - [ ] El sitio se sirve por HTTPS.
