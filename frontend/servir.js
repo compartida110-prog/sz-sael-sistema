@@ -14,6 +14,8 @@ const TIPOS = {
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
 };
 
 http
@@ -27,8 +29,11 @@ http
     }
     fs.readFile(archivo, (err, datos) => {
       if (err) {
-        res.writeHead(404);
-        return res.end("No encontrado");
+        // Pagina 404 con el mismo diseno del sistema (en nginx: error_page 404 /404.html; ver la guia de despliegue)
+        return fs.readFile(path.join(RAIZ, "404.html"), (e404, pagina) => {
+          res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+          res.end(e404 ? "No encontrado" : pagina);
+        });
       }
       res.writeHead(200, { "Content-Type": TIPOS[path.extname(archivo)] || "application/octet-stream" });
       res.end(datos);

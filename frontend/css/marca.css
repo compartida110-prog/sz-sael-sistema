@@ -1,0 +1,22 @@
+/* =========================================================================
+   MARCA (lo unico que cambia entre un cliente y otro, junto con js/marca.js)
+   -------------------------------------------------------------------------
+   Para vender el sistema a otro estudio basta con editar:
+     1. este archivo (colores de marca)
+     2. js/marca.js (nombre del producto, del estudio y logotipo)
+     3. favicon.svg (icono de la pestana)
+   Los demas estilos usan solo estas variables a traves de css/tokens.css.
+   Todo texto pequeno debe seguir cumpliendo contraste AA (4.5:1):
+   despues de cambiar colores ejecute  npm run contraste  (carpeta frontend/).
+   ========================================================================= */
+:root {
+  /* Color principal: botones, titulos, barra activa, logotipo */
+  --marca-primario: #1b3a3a;
+  --marca-primario-hover: #112828;
+  --marca-sobre-primario: #fcfbf6; /* texto sobre el color principal */
+
+  /* Acento: salvia. El "claro" es para decoracion y texto grande; el "texto" para texto pequeno */
+  --marca-acento: #5f7f62;
+  --marca-acento-texto: #3f5f44;
+  --marca-acento-suave: #e6ece2; /* fondo tenue del acento */
+}

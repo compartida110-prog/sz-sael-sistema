@@ -1,0 +1,94 @@
+/* =========================================================================
+   BASE: reinicio, tipografia, foco visible y utilidades minimas
+   Requiere css/tokens.css
+   ========================================================================= */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--fuente-ui);
+  font-size: var(--texto-base);
+  line-height: var(--interlineado);
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-weight: 500;
+  line-height: var(--interlineado-titulo);
+  color: var(--color-tinta);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--texto-3xl); }
+h2 { font-size: var(--texto-xl); }
+h3 { font-size: var(--texto-lg); }
+
+p { margin: 0; text-wrap: pretty; }
+
+/* Palabra de acento en los titulos: cursiva serif en salvia (solo en titulos, nunca en texto corrido) */
+.acento {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-acento);
+}
+
+a { color: inherit; text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; max-width: 100%; }
+table { border-collapse: collapse; }
+
+/* Foco siempre visible y consistente (nunca se quita sin reemplazo) */
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+  border-radius: var(--radio-sm);
+}
+
+/* Enlace para saltar la navegacion (primer elemento tabulable de cada pagina) */
+.saltar {
+  position: absolute;
+  left: var(--espacio-4);
+  top: -4rem;
+  z-index: 100;
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+  border-radius: var(--radio-md);
+  text-decoration: none;
+  transition: top var(--dur-normal) var(--ease);
+}
+.saltar:focus { top: var(--espacio-3); }
+
+/* Solo para lectores de pantalla */
+.solo-lectores {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] { display: none !important; }
+
+/* Respeta la preferencia del sistema: sin animaciones ni desplazamientos suaves */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
