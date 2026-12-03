@@ -4,6 +4,10 @@ document.getElementById("nombre-producto").textContent = MARCA.producto;
 document.getElementById("nombre-estudio").textContent = MARCA.estudio;
 document.title = MARCA.titulo("Iniciar sesion");
 
+// Aviso que deja api.js cuando la sesion expiro o el usuario ya no esta activo
+const avisoDeSesion = tomarAvisoDeSesion();
+if (avisoDeSesion) mostrarAviso(avisoDeSesion, "info", 12000);
+
 document.getElementById("form-login").addEventListener("submit", async (e) => {
   e.preventDefault();
   const usuario = document.getElementById("usuario").value.trim();

@@ -26,10 +26,12 @@ test("vencimientos: lista todo y muestra como texto los datos con HTML", async (
   assert.equal(fila.querySelector("script"), null);
 });
 
-test("vencimientos: 'Marcar cumplido' solo aparece en pendientes y para quien puede escribir", async () => {
+// Un vencimiento "Vencido" (pendiente con la fecha ya pasada) tambien se puede cumplir: el contador
+// presenta la declaracion tarde y debe poder dejarla registrada. Por eso son 2 botones: Pendiente y Vencido.
+test("vencimientos: 'Marcar cumplido' aparece en pendientes y vencidos, y solo para quien puede escribir", async () => {
   const admin = await abrirPagina("pages/vencimientos.html", { rol: "Administrador", rutas });
   await esperarHasta(() => filas(admin.document, "tabla-vencimientos").length === 3);
-  assert.equal(botonesCon(admin.document, "Marcar cumplido").length, 1);
+  assert.equal(botonesCon(admin.document, "Marcar cumplido").length, 2);
 
   const asistente = await abrirPagina("pages/vencimientos.html", { rol: "Asistente", rutas });
   await esperarHasta(() => filas(asistente.document, "tabla-vencimientos").length === 3);
@@ -41,7 +43,7 @@ test("vencimientos: marcar cumplido envia PATCH con el estado correcto", async (
   const p = await abrirPagina("pages/vencimientos.html", {
     rol: "Contador", rutas: { ...rutas, "PATCH /vencimientos/1/estado": { mensaje: "ok" } },
   });
-  await esperarHasta(() => botonesCon(p.document, "Marcar cumplido").length === 1);
+  await esperarHasta(() => botonesCon(p.document, "Marcar cumplido").length === 2);
   botonesCon(p.document, "Marcar cumplido")[0].click();
   await esperarHasta(() => p.llamadas.some((l) => l.metodo === "PATCH"));
   assert.deepEqual(p.llamadas.find((l) => l.metodo === "PATCH").body, { estado: "Cumplido" });
@@ -93,7 +95,7 @@ test("login: credenciales incorrectas muestran el mensaje de la API", async () =
   p.document.getElementById("password").value = "mala";
   p.document.getElementById("form-login").dispatchEvent(new p.window.Event("submit", { cancelable: true }));
   await esperarHasta(() => p.document.getElementById("error-msg").textContent !== "");
-  assert.equal(p.document.getElementById("error-msg").textContent, "Credenciales invalidas");
+  assert.equal(p.document.getElementById("error-msg").textContent, "Credenciales inválidas");
   assert.equal(p.window.localStorage.getItem("sz_token"), null);
 });
 

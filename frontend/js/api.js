@@ -44,6 +44,32 @@ function requiereSesion() {
   }
 }
 
+// Error de la API con el codigo HTTP en .status (para que cada pantalla decida que mostrar).
+function errorApi(mensaje, status) {
+  const err = new Error(mensaje);
+  err.status = status;
+  return err;
+}
+
+// Una sesion que el servidor ya no acepta (token vencido o usuario dado de baja): se limpia, se deja un
+// aviso para la pantalla de ingreso (sessionStorage, solo dura esta pestana) y se vuelve a ella.
+function expirarSesion(mensaje) {
+  localStorage.removeItem("sz_token");
+  localStorage.removeItem("sz_usuario");
+  try { sessionStorage.setItem("sz_aviso", mensaje); } catch (e) { /* sin almacenamiento: se omite el aviso */ }
+  irAIngreso();
+}
+
+// Devuelve (y borra) el aviso que dejo expirarSesion, o "" si no hay.
+function tomarAvisoDeSesion() {
+  let mensaje = "";
+  try {
+    mensaje = sessionStorage.getItem("sz_aviso") || "";
+    sessionStorage.removeItem("sz_aviso");
+  } catch (e) { /* ignorado */ }
+  return mensaje;
+}
+
 async function apiFetch(path, options = {}) {
   const token = getToken();
   const headers = Object.assign(
@@ -52,19 +78,31 @@ async function apiFetch(path, options = {}) {
     options.headers || {}
   );
 
-  const resp = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  let resp;
+  try {
+    resp = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  } catch (e) {
+    throw errorApi("No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.", 0);
+  }
   const data = await resp.json().catch(() => ({}));
 
-  // Un 401 con sesion iniciada significa token vencido. Sin token (por ejemplo en el login)
-  // es solo "credenciales invalidas": se deja pasar para mostrar el mensaje de la API.
-  if (resp.status === 401 && token) {
-    cerrarSesion();
-    throw new Error("Sesion expirada");
+  if (resp.ok) return data;
+
+  // 401 con sesion iniciada: el token ya no vale (vencio o el usuario fue dado de baja) -> volver al ingreso.
+  // 401 sin token (el login): credenciales incorrectas; el mensaje de la API es siempre el mismo a proposito.
+  if (resp.status === 401) {
+    if (token) {
+      const baja = /activo/i.test(data.mensaje || "");
+      expirarSesion(baja ? "Su usuario ya no está activo. Consulte con el administrador del estudio." : "Su sesión expiró. Inicie sesión de nuevo.");
+      throw errorApi("Sesión expirada", 401);
+    }
+    throw errorApi("Credenciales inválidas", 401);
   }
-  if (!resp.ok) {
-    throw new Error(data.mensaje || "Error en la solicitud");
-  }
-  return data;
+  // 429: limite de intentos del login (y de la API en general)
+  if (resp.status === 429) throw errorApi("Demasiados intentos, intente más tarde", 429);
+  // 400 y 403/404/409: el mensaje que explica la API (se muestra junto al formulario o en un aviso)
+  if (resp.status >= 500) throw errorApi(data.mensaje || "El servidor tuvo un problema. Intente de nuevo en unos minutos.", resp.status);
+  throw errorApi(data.mensaje || "No se pudo completar la solicitud.", resp.status);
 }
 
 async function login(usuario, password) {

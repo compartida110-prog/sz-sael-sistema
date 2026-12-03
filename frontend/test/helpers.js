@@ -31,6 +31,7 @@ function backendFalso(rutas) {
       return { status: 404, ok: false, json: async () => ({ mensaje: "Recurso no encontrado" }) };
     }
     const data = typeof handler === "function" ? handler(opts) : handler;
+    if (data && data.__red) throw new TypeError("Failed to fetch"); // servidor inalcanzable
     if (data && data.__status) {
       return { status: data.__status, ok: data.__status < 400, json: async () => data.cuerpo };
     }
@@ -47,7 +48,7 @@ function inlinearScripts(html, archivoHtml) {
   });
 }
 
-async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuario } = {}) {
+async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuario, avisoSesion } = {}) {
   const archivoHtml = path.join(RAIZ, archivo);
   const html = inlinearScripts(fs.readFileSync(archivoHtml, "utf8"), archivoHtml);
   const { fetchFalso, llamadas } = backendFalso(rutas);
@@ -61,6 +62,7 @@ async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuari
       window.fetch = fetchFalso;
       window.alert = (m) => alertas.push(m);
       window.confirm = (m) => { confirmaciones.push(m); return true; };
+      if (avisoSesion) window.sessionStorage.setItem("sz_aviso", avisoSesion);
       if (!sinSesion && rol) {
         window.localStorage.setItem("sz_token", "token-de-prueba");
         window.localStorage.setItem("sz_usuario", JSON.stringify(usuario || usuarioDe(rol)));

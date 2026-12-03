@@ -34,7 +34,7 @@ async function marcarCumplido(id) {
 }
 
 function filaVencimiento(v) {
-  const accion = v.estado === "Pendiente" && puedeEscribir()
+  const accion = v.estado !== "Cumplido" && puedeEscribir()
     ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="cumplir" data-id="${Number(v.id_vencimiento)}">Marcar cumplido</button>`
     : "";
   return `<tr>
