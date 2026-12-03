@@ -73,3 +73,12 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 
 Para crear usuarios, restablecer accesos o reportar fallas, contactar al equipo desarrollador:
 Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Charca (frontend y diseno).
+
+## Anexo: capturas de pantalla
+
+Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba.sql`):
+[ingreso](capturas/01_login.png), [panel principal](capturas/02_dashboard.png),
+[clientes](capturas/03_clientes.png), [nuevo cliente](capturas/04_nuevo_cliente.png),
+[expedientes y documentos](capturas/05_expedientes_documentos.png),
+[calendario de vencimientos](capturas/06_vencimientos.png) y
+[clientes vistos por un Asistente, sin botones de edicion](capturas/08_clientes_asistente.png).

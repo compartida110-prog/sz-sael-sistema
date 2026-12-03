@@ -68,7 +68,7 @@ La contrasena debe tener al menos 8 caracteres y se guarda solo como hash.
 ### Probar el sistema con datos de ejemplo (solo en equipos de prueba)
 
 Para ver el sistema funcionando sin informacion real, cargue los datos ficticios de
-`docs/datos_de_prueba.sql` (6 clientes, 4 expedientes, 3 documentos, 8 vencimientos y sus alertas;
+`docs/datos_de_prueba.sql` (6 clientes, 4 expedientes, 3 documentos, 7 vencimientos y 7 alertas;
 las fechas se calculan a partir del dia en que se cargan). Debe hacerse **despues** de cargar
 `modelo_base_datos.sql` y de crear al menos un usuario, y sobre una base recien creada:
 
