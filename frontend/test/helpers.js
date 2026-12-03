@@ -47,7 +47,7 @@ function inlinearScripts(html, archivoHtml) {
   });
 }
 
-async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuario, avisoSesion } = {}) {
+async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuario, avisoSesion, consulta = "" } = {}) {
   const archivoHtml = path.join(RAIZ, archivo);
   const html = inlinearScripts(fs.readFileSync(archivoHtml, "utf8"), archivoHtml);
   const { fetchFalso, llamadas } = backendFalso(rutas);
@@ -55,7 +55,7 @@ async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuari
   const confirmaciones = [];
 
   const dom = new JSDOM(html, {
-    url: `http://localhost/${archivo}`,
+    url: `http://localhost/${archivo}${consulta}`,
     runScripts: "dangerously",
     beforeParse(window) {
       window.fetch = fetchFalso;
@@ -83,7 +83,9 @@ async function esperarHasta(condicion, { intentos = 100, ms = 10 } = {}) {
   throw new Error("La condicion esperada no se cumplio a tiempo");
 }
 
-const filas = (document, idTabla) => [...document.querySelectorAll(`#${idTabla} tr`)].slice(1); // sin el encabezado
+// Filas de datos: sin el encabezado ni los encabezados de grupo ("Vencidos", "Próximos 7 días"...)
+const filas = (document, idTabla) =>
+  [...document.querySelectorAll(`#${idTabla} tr`)].slice(1).filter((tr) => !tr.classList.contains("fila-grupo"));
 
 const botonesCon = (document, texto) => [...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === texto);
 

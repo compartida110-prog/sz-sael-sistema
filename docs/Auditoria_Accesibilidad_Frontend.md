@@ -6,8 +6,8 @@ pueden repetir en cualquier momento (ver `docs/Guia_de_Estilo_Frontend.md`).
 ## 1. Axe-core (`npm run auditar`)
 
 Reglas WCAG 2.0/2.1/2.2 A y AA más buenas prácticas, con el navegador Edge controlado por Playwright. Se auditan
-las 8 pantallas (acceso, 404, panel, clientes, documentos, vencimientos, cronograma, reportes) en escritorio (1440 px) y móvil
-(390 px), los tres diálogos abiertos y el menú móvil abierto: **25 estados, 0 violaciones** (ninguna seria o crítica,
+las 9 pantallas (acceso, 404, panel, clientes, ficha del cliente, documentos, vencimientos, cronograma, reportes) en escritorio (1440 px) y móvil
+(390 px), los tres diálogos abiertos y el menú móvil abierto: **31 estados** (con las vistas Semana y Mes del calendario), **0 violaciones** (ninguna seria o crítica,
 tampoco menores). Además la misma corrida verifica que la consola no tenga errores ni avisos (incluidas violaciones de
 la CSP) y que no haya peticiones a otros hosts.
 
@@ -99,3 +99,13 @@ Con la pantalla nueva (fechas por último dígito del RUC, formulario de filas r
 - **Lighthouse:** accesibilidad 100 y buenas prácticas 100 en las 14 combinaciones pantalla/tamaño.
 - **Recorrido real** como Administrador: se cargaron fechas por la interfaz (obligaciones con filas `0-1`, `2 y 3`, `4-9`), se generaron 6 vencimientos para 3 clientes con su alerta, un segundo *Generar* no creó nada, los vencimientos aparecieron en el Calendario con su observación, se quitó una fila con confirmación y al terminar los datos de prueba se borraron.
 - **Mejora hallada en la ronda:** el mensaje de error de un campo seguía visible después de corregirlo; ahora desaparece al escribir. En el móvil, los dos botones de la barra del cronograma quedaban uno a cada lado; ahora van uno bajo otro a todo el ancho.
+
+## 8. Cuarta ronda: calendario por vistas y ficha del cliente
+
+Con la lista por bloques de plazo, las vistas Semana y Mes del calendario y la ficha del cliente:
+
+- **Pruebas automáticas:** 129 del frontend (jsdom) y 224 del backend, todas correctas.
+- **Axe:** 31 estados (9 pantallas en escritorio y móvil, las vistas Semana y Mes, cuatro diálogos y menú móvil), 0 violaciones; consola limpia y sin peticiones externas.
+- **Lighthouse:** accesibilidad 100 y buenas prácticas 100 en las 16 combinaciones pantalla/tamaño.
+- **Hallazgo real de axe:** en el móvil, el número de vencimientos que se dibujaba dentro de cada día no formaba parte del nombre accesible del botón (`label-content-name-mismatch`, grave). Ahora ese número se dibuja con `::after` a partir de `data-total`, y el nombre accesible lo dice completo ("jueves 3 de diciembre, 2 vencimientos").
+- **Recorrido real** como Administrador: la lista se parte en *Vencidos*, *Próximos 7 días*, *Resto de este mes*, *Más adelante* y *Cumplidos*; en la vista Mes se elige un día con Enter, aparecen sus vencimientos, la flecha derecha mueve el foco al día siguiente y el nombre del cliente abre su ficha con datos, vencimientos, expedientes y documentos reales. Solo lectura: no se cambió ningún dato.

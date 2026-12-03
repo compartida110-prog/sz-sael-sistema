@@ -37,7 +37,8 @@ Ver `docs/Trabajo_futuro.md` para las mejoras pendientes.
 | `pages/dashboard.html` | Panel principal, proximos vencimientos y alertas activas | Rodrigo |
 | `pages/clientes.html` | Listado, busqueda, registro, edicion y baja de clientes | Rodrigo |
 | `pages/documentos.html` | Expedientes y documentos por cliente | Rodrigo |
-| `pages/vencimientos.html` | Calendario tributario: registro y cambio de estado | Rodrigo |
+| `pages/vencimientos.html` | Calendario tributario: lista por bloques de plazo, vistas Semana y Mes, registro y cambio de estado | Rodrigo |
+| `pages/cliente.html` | Ficha del cliente: datos, vencimientos, expedientes y documentos juntos | Rodrigo |
 | `pages/cronograma.html` | Cronograma de obligaciones por ultimo digito del RUC y generacion de vencimientos para todos los clientes | Rodrigo |
 | `pages/reportes.html` | Reportes de vencimientos, alertas activas y marcado como enviada, con impresion | Rodrigo |
 

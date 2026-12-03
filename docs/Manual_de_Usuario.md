@@ -44,6 +44,11 @@ las alertas activas con sus dias restantes y los proximos vencimientos, **lo mas
 
 ## 5. Expedientes y documentos
 
+### 5.1 Ficha del cliente
+
+Al pulsar el nombre de un cliente (en *Clientes* o en el *Calendario tributario*) se abre su **ficha**: sus datos, cuatro cifras (pendientes, vencidos, cumplidos y expedientes), todos sus vencimientos (lo mas urgente primero, con *Marcar cumplido* para quien puede editar), sus expedientes con la cantidad de documentos y todos sus documentos juntos, indicando de que expediente es cada uno. *Volver a Clientes* regresa a la lista. Es solo de consulta: para editar los datos del cliente se usa la lista de Clientes.
+
+
 1. Elegir un cliente en la lista desplegable: se muestran sus expedientes.
 2. Con *+ Nuevo expediente* se crea uno (nombre obligatorio, descripcion opcional).
 3. Al hacer clic en un expediente se muestran sus documentos; con *+ Registrar documento* se agrega uno indicando nombre del archivo,
@@ -53,9 +58,14 @@ las alertas activas con sus dias restantes y los proximos vencimientos, **lo mas
 
 ## 6. Calendario tributario
 
-Lista todos los vencimientos con cliente, obligacion, fecha, estado y observaciones. Bajo cada fecha se lee el plazo (*Faltan 3 dias*, *Vence hoy*, *Hace 5 dias*).
+Lista todos los vencimientos con cliente, obligacion, fecha, estado y observaciones. Bajo cada fecha se lee el plazo (*Faltan 3 dias*, *Vence hoy*, *Hace 5 dias*). El nombre del cliente abre su [ficha](#51-ficha-del-cliente).
 
-- **Orden**: por defecto lo mas urgente primero (lo vencido mas atrasado arriba, luego lo pendiente mas cercano y al final lo cumplido). Se puede cambiar con *Ordenar por* o con un clic en los encabezados *Cliente*, *Obligacion* y *Vence*.
+Hay tres **vistas**, que se eligen con los botones *Lista*, *Semana* y *Mes*:
+
+- **Lista**: la tabla de siempre. Con el orden por urgencia (el de partida) se divide en bloques con su encabezado y cantidad: *Vencidos*, *Vencen hoy*, *Proximos 7 dias*, *Resto de este mes*, *Mas adelante* y *Cumplidos*.
+- **Semana** y **Mes**: un calendario de lunes a domingo. Cada dia muestra sus vencimientos (en el celular, solo cuantos hay) con el color de su estado: ambar pendiente, rojo vencido y verde cumplido; si en un dia hay de ambos, manda el peor. *Anterior*, *Hoy* y *Siguiente* mueven el calendario. Al elegir un dia (clic, o Enter) sus vencimientos aparecen bajo el calendario, con *Marcar cumplido* para quien puede editar. Con el teclado, las flechas pasan de un dia a otro (izquierda y derecha un dia, arriba y abajo una semana) y cruzan al mes o la semana vecina. En estas vistas solo se usa el filtro de *Estado*.
+
+- **Orden** (vista Lista): por defecto lo mas urgente primero (lo vencido mas atrasado arriba, luego lo pendiente mas cercano y al final lo cumplido). Se puede cambiar con *Ordenar por* o con un clic en los encabezados *Cliente*, *Obligacion* y *Vence*.
 - **Plazo**: filtra por los proximos 7 dias, este mes o el proximo mes (se combina con el filtro de estado).
 - **Exportar CSV**: descarga la lista tal como se ve.
 - **Nuevo vencimiento**: elegir cliente (solo activos), escribir la obligacion, la fecha y los **dias de anticipacion** de la alerta
@@ -120,4 +130,5 @@ Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba
 [clientes vistos por un Asistente, sin botones de edicion](capturas/08_clientes_asistente.png) y, en el celular,
 [panel principal](capturas/09_dashboard_movil.png), [menu](capturas/10_menu_movil.png), [clientes](capturas/11_clientes_movil.png) y [calendario](capturas/14_vencimientos_movil.png) (cada fila como tarjeta).
 Tambien: [errores junto a cada campo del formulario](capturas/12_errores_por_campo.png) y [confirmacion al reactivar un cliente](capturas/13_confirmar_reactivar.png).
+Calendario: [lista por bloques de plazo](capturas/06_vencimientos.png), [vista semana](capturas/20_calendario_semana.png), [vista mes](capturas/21_calendario_mes.png) y [mes en el celular](capturas/22_calendario_mes_movil.png). Ficha del cliente: [escritorio](capturas/23_ficha_cliente.png) y [celular](capturas/24_ficha_cliente_movil.png).
 Cronograma de obligaciones: [pantalla con fechas cargadas](capturas/15_cronograma.png), [cargar fechas](capturas/16_cargar_fechas.png), [errores al cargar](capturas/19_cronograma_errores.png), [confirmar la generacion](capturas/17_generar_vencimientos.png) y [vista en el celular](capturas/18_cronograma_movil.png).

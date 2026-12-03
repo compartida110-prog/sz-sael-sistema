@@ -20,6 +20,7 @@ const PAGINAS = [
   "pages/vencimientos.html",
   "pages/cronograma.html",
   "pages/reportes.html",
+  "pages/cliente.html", // la ficha: se le agrega ?id= del primer cliente al iniciar sesion
 ];
 
 function rutaDelNavegador() {
@@ -56,11 +57,12 @@ function rutaDelNavegador() {
     await pagina.fill("#password", CLAVE);
     await pagina.click("#btn-login");
     await pagina.waitForURL("**/dashboard.html");
+    const idCliente = await pagina.evaluate(async () => (await apiFetch("/clientes"))[0].id_cliente);
     await pagina.close();
 
     for (const ruta of PAGINAS) {
       // index.html se mide sin sesion: con sesion tambien funciona, pero asi es como la ve quien llega por primera vez
-      const url = `${FRONT}/${ruta}`;
+      const url = `${FRONT}/${ruta}${ruta === "pages/cliente.html" ? `?id=${idCliente}` : ""}`;
       for (const [nombre, formFactor] of [
         ["escritorio", "desktop"],
         ["movil", "mobile"],

@@ -1,0 +1,510 @@
+// Calendario tributario (lista agrupada por plazo, vistas Semana y Mes) y ficha del cliente.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { abrirPagina, esperarHasta, filas } = require("./helpers");
+
+// Fecha "YYYY-MM-DD" a N dias de hoy (calendario local, igual que el frontend).
+function enDias(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+const HOY = enDias(0);
+const primeroDelMesSiguiente = (() => {
+  const d = new Date();
+  const t = d.getFullYear() * 12 + d.getMonth() + 1;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}-01`;
+})();
+
+const ev = (p, codigo) => JSON.parse(JSON.stringify(p.window.eval(codigo))); // evita arreglos de otro "realm" de jsdom
+const clic = (p, el) => el.dispatchEvent(new p.window.MouseEvent("click", { bubbles: true }));
+const tecla = (p, el, key) => el.dispatchEvent(new p.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+const botonVista = (p, vista) => p.document.querySelector(`[data-vista="${vista}"]`);
+const celdaDia = (p, dia) => p.document.querySelector(`#tabla-calendario [data-dia="${dia}"]`);
+
+// ---------- Lista agrupada por plazo ----------
+const venc = [
+  {
+    id_vencimiento: 1,
+    id_cliente: 1,
+    razon_social_nombres: "Zeta SAC",
+    tipo_obligacion: "IGV",
+    fecha_vencimiento: enDias(10),
+    estado: "Pendiente",
+  },
+  {
+    id_vencimiento: 2,
+    id_cliente: 2,
+    razon_social_nombres: "Beta SAC",
+    tipo_obligacion: "PLAME",
+    fecha_vencimiento: enDias(2),
+    estado: "Pendiente",
+  },
+  {
+    id_vencimiento: 3,
+    id_cliente: 3,
+    razon_social_nombres: "Alfa SAC",
+    tipo_obligacion: "Renta",
+    fecha_vencimiento: enDias(-4),
+    estado: "Vencido",
+  },
+  {
+    id_vencimiento: 4,
+    id_cliente: 4,
+    razon_social_nombres: "Gama SAC",
+    tipo_obligacion: "IGV",
+    fecha_vencimiento: enDias(-20),
+    estado: "Cumplido",
+  },
+  {
+    id_vencimiento: 5,
+    id_cliente: 5,
+    razon_social_nombres: "Delta SAC",
+    tipo_obligacion: "Renta",
+    fecha_vencimiento: enDias(-30),
+    estado: "Vencido",
+  },
+  {
+    id_vencimiento: 6,
+    id_cliente: 6,
+    razon_social_nombres: "Hoy SAC",
+    tipo_obligacion: "Libros",
+    fecha_vencimiento: HOY,
+    estado: "Pendiente",
+  },
+];
+
+async function abrirLista(rol = "Administrador", datos = venc) {
+  const p = await abrirPagina("pages/vencimientos.html", { rol, rutas: { "GET /vencimientos": datos, "GET /clientes": [] } });
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === datos.length);
+  return p;
+}
+
+test("lista: por urgencia se parte en bloques con su encabezado y cantidad", async () => {
+  const p = await abrirLista();
+  const encabezados = [...p.document.querySelectorAll("#tabla-vencimientos .fila-grupo th")].map((th) =>
+    th.textContent.replace(/\s+/g, " ").trim(),
+  );
+  const resto = enDias(10).slice(0, 7) === HOY.slice(0, 7) ? "Resto de este mes" : "Más adelante";
+  assert.deepEqual(encabezados, ["Vencidos (2)", "Vencen hoy (1)", "Próximos 7 días (1)", `${resto} (1)`, "Cumplidos (1)"]);
+  // cada encabezado esta justo antes de sus filas
+  const orden = [...p.document.querySelectorAll("#tabla-vencimientos tbody tr")].map((tr) =>
+    tr.classList.contains("fila-grupo") ? `# ${tr.textContent.replace(/\s+/g, " ").trim()}` : tr.children[0].textContent.trim(),
+  );
+  assert.deepEqual(orden.slice(0, 4), ["# Vencidos (2)", "Delta SAC", "Alfa SAC", "# Vencen hoy (1)"]);
+});
+
+test("lista: los encabezados de grupo no cuentan como datos ni se etiquetan, y desaparecen con otro orden", async () => {
+  const p = await abrirLista();
+  assert.equal(filas(p.document, "tabla-vencimientos").length, venc.length);
+  assert.equal(p.document.querySelector("#tabla-vencimientos .fila-grupo th").dataset.etiqueta, undefined);
+  const lista = p.document.getElementById("orden");
+  lista.value = "cliente-asc";
+  lista.dispatchEvent(new p.window.Event("change"));
+  assert.equal(p.document.querySelectorAll("#tabla-vencimientos .fila-grupo").length, 0);
+  assert.equal(filas(p.document, "tabla-vencimientos").length, venc.length);
+});
+
+test("lista: el nombre del cliente lleva a su ficha", async () => {
+  const p = await abrirLista();
+  const enlace = filas(p.document, "tabla-vencimientos")[0].querySelector("a.enlace-cliente");
+  assert.equal(enlace.getAttribute("href"), "cliente.html?id=5");
+  assert.equal(enlace.textContent, "Delta SAC");
+});
+
+// ---------- Aritmetica de fechas ----------
+test("calendario: el mes se dibuja de lunes a domingo y se puede mover por mes y por semana", async () => {
+  const p = await abrirLista();
+  // 1 de diciembre de 2026 es martes: la rejilla empieza el lunes 30 de noviembre y termina el domingo 3 de enero
+  assert.deepEqual(ev(p, "rangoDeVista('mes', '2026-12-15')"), { desde: "2026-11-30", hasta: "2027-01-03" });
+  assert.deepEqual(ev(p, "rangoDeVista('semana', '2026-12-03')"), { desde: "2026-11-30", hasta: "2026-12-06" });
+  assert.equal(ev(p, "diasDelRango(rangoDeVista('mes', '2026-12-15')).length"), 35);
+  assert.equal(ev(p, "moverAncla('mes', '2026-12-15', 1)"), "2027-01-01");
+  assert.equal(ev(p, "moverAncla('mes', '2026-01-20', -1)"), "2025-12-01");
+  assert.equal(ev(p, "moverAncla('semana', '2026-12-30', 1)"), "2027-01-06");
+  assert.equal(ev(p, "tituloDeVista('mes', '2026-12-15')"), "diciembre de 2026");
+  assert.equal(ev(p, "tituloDeVista('semana', '2026-12-03')"), "30 nov – 6 dic 2026");
+  assert.equal(ev(p, "tituloDeVista('semana', '2026-12-30')"), "28 dic 2026 – 3 ene 2027");
+  assert.equal(ev(p, "etiquetaDeDia('2026-12-15')"), "martes 15 de diciembre");
+  assert.equal(ev(p, "etiquetaDeDia('2028-02-29')"), "martes 29 de febrero"); // año bisiesto
+});
+
+// ---------- Vista Mes ----------
+const delDia = [
+  {
+    id_vencimiento: 1,
+    id_cliente: 1,
+    razon_social_nombres: "Hoy SAC",
+    tipo_obligacion: "IGV",
+    fecha_vencimiento: HOY,
+    estado: "Pendiente",
+  },
+  {
+    id_vencimiento: 2,
+    id_cliente: 2,
+    razon_social_nombres: "Hoy Dos SAC",
+    tipo_obligacion: "Renta",
+    fecha_vencimiento: HOY,
+    estado: "Cumplido",
+  },
+  {
+    id_vencimiento: 3,
+    id_cliente: 3,
+    razon_social_nombres: "Futuro SAC",
+    tipo_obligacion: "PLAME",
+    fecha_vencimiento: primeroDelMesSiguiente,
+    estado: "Pendiente",
+  },
+];
+
+async function abrirMes(rol = "Administrador") {
+  const p = await abrirLista(rol, delDia);
+  clic(p, botonVista(p, "mes"));
+  return p;
+}
+
+test("mes: cambia de vista, oculta lo propio de la lista y deja elegido el dia de hoy con su detalle", async () => {
+  const p = await abrirMes();
+  assert.equal(botonVista(p, "mes").getAttribute("aria-pressed"), "true");
+  assert.equal(botonVista(p, "lista").getAttribute("aria-pressed"), "false");
+  assert.equal(p.document.getElementById("seccion-lista").hidden, true);
+  assert.equal(p.document.getElementById("seccion-calendario").hidden, false);
+  assert.ok(
+    [...p.document.querySelectorAll("[data-solo-lista]")].every((e) => e.hidden),
+    "Plazo y Ordenar solo van con la lista",
+  );
+  assert.equal(p.document.getElementById("btn-exportar").hidden, true);
+  assert.match(p.document.getElementById("titulo-calendario").textContent, /^[a-zñé]+ de \d{4}$/);
+
+  const hoy = celdaDia(p, HOY);
+  assert.equal(hoy.getAttribute("aria-pressed"), "true");
+  assert.match(hoy.getAttribute("aria-label"), /\(hoy\), 2 vencimientos$/);
+  assert.match(p.document.getElementById("titulo-detalle-dia").textContent, /^Vencimientos del /);
+  const items = [...p.document.querySelectorAll("#detalle-dia .lista-venc__item")];
+  assert.equal(items.length, 2);
+  assert.match(items[0].textContent, /Hoy SAC/, "lo pendiente va antes que lo cumplido");
+  assert.match(items[1].textContent, /Cumplido/);
+  assert.equal(items[0].querySelector("a").getAttribute("href"), "cliente.html?id=1");
+});
+
+test("mes: cada dia anuncia cuantos vencimientos tiene; los nombres de la rejilla no se leen dos veces", async () => {
+  const p = await abrirMes();
+  const celda = celdaDia(p, HOY).closest("td");
+  assert.ok(celda.classList.contains("cal-dia--hoy"));
+  assert.ok(celda.classList.contains("cal-dia--pendiente"), "manda el peor estado del dia");
+  const lista = celda.querySelector(".cal-lista");
+  assert.equal(lista.getAttribute("aria-hidden"), "true");
+  assert.equal(lista.querySelectorAll(".cal-chip").length, 2);
+  const total = p.document.querySelectorAll("#tabla-calendario td").length;
+  assert.ok(total >= 28 && total % 7 === 0, `la rejilla tiene semanas completas (${total} celdas)`);
+  assert.equal(p.document.querySelectorAll('#tabla-calendario button[tabindex="0"]').length, 1, "un solo dia entra en el orden del Tab");
+});
+
+test("mes: Siguiente muestra el mes que viene, se elige un dia y se marca cumplido desde su detalle", async () => {
+  const p = await abrirMes();
+  p.document.getElementById("cal-siguiente").click();
+  const dia = celdaDia(p, primeroDelMesSiguiente);
+  assert.match(dia.getAttribute("aria-label"), /1 vencimiento$/);
+  assert.equal(p.document.querySelector("#detalle-dia .lista-venc__item"), null, "hoy ya no esta a la vista: se limpia el dia elegido");
+  assert.match(p.document.getElementById("detalle-dia").textContent, /Elija un día/);
+  clic(p, dia);
+  assert.equal(celdaDia(p, primeroDelMesSiguiente).getAttribute("aria-pressed"), "true");
+  assert.equal(p.document.activeElement.dataset.dia, primeroDelMesSiguiente, "el foco se queda en el dia elegido");
+  assert.match(p.document.getElementById("detalle-dia").textContent, /Futuro SAC/);
+  const boton = [...p.document.querySelectorAll("#detalle-dia button")].find((b) => b.textContent === "Marcar cumplido");
+  assert.ok(boton);
+  boton.click();
+  await esperarHasta(() => p.llamadas.some((l) => l.metodo === "PATCH"));
+  const patch = p.llamadas.find((l) => l.metodo === "PATCH");
+  assert.equal(patch.ruta, "/vencimientos/3/estado");
+  assert.deepEqual(patch.body, { estado: "Cumplido" });
+});
+
+test("mes: Hoy vuelve al mes actual y elige el dia de hoy; Anterior retrocede", async () => {
+  const p = await abrirMes();
+  const titulo = p.document.getElementById("titulo-calendario");
+  const actual = titulo.textContent;
+  p.document.getElementById("cal-anterior").click();
+  assert.notEqual(titulo.textContent, actual);
+  p.document.getElementById("cal-hoy").click();
+  assert.equal(titulo.textContent, actual);
+  assert.equal(celdaDia(p, HOY).getAttribute("aria-pressed"), "true");
+});
+
+test("mes: un Asistente ve el detalle sin el boton de marcar cumplido", async () => {
+  const p = await abrirMes("Asistente");
+  assert.equal(p.document.querySelectorAll("#detalle-dia .lista-venc__item").length, 2);
+  assert.ok(![...p.document.querySelectorAll("#detalle-dia button")].some((b) => b.textContent === "Marcar cumplido"));
+});
+
+test("mes: el filtro de estado vuelve a pedir los datos y se queda en el calendario", async () => {
+  const p = await abrirMes();
+  const lista = p.document.getElementById("f-estado");
+  lista.value = "Vencido";
+  lista.dispatchEvent(new p.window.Event("change"));
+  await esperarHasta(() => p.llamadas.some((l) => l.ruta === "/vencimientos?estado=Vencido"));
+  assert.equal(p.document.getElementById("seccion-calendario").hidden, false);
+});
+
+test("mes: con las flechas se pasa de un dia a otro, una semana arriba o abajo", async () => {
+  const p = await abrirMes();
+  const hoy = celdaDia(p, HOY);
+  hoy.focus();
+  tecla(p, hoy, "ArrowRight");
+  const manana = p.window.eval(`sumarDias("${HOY}", 1)`);
+  if (celdaDia(p, manana)) {
+    assert.equal(p.document.activeElement.dataset.dia, manana);
+    assert.equal(celdaDia(p, manana).tabIndex, 0);
+    assert.equal(celdaDia(p, HOY).tabIndex, -1);
+  }
+  tecla(p, p.document.activeElement, "ArrowUp");
+  assert.ok(p.document.activeElement.dataset.dia < manana, "arriba es una semana antes");
+});
+
+// ---------- Vista Semana ----------
+test("semana: una sola fila de siete dias; Siguiente avanza una semana y las flechas cruzan de semana", async () => {
+  const p = await abrirLista("Administrador", delDia);
+  clic(p, botonVista(p, "semana"));
+  assert.equal(p.document.querySelectorAll("#tabla-calendario tbody tr").length, 1);
+  assert.equal(p.document.querySelectorAll("#tabla-calendario tbody td").length, 7);
+  assert.ok(p.document.getElementById("tabla-calendario").classList.contains("calendario--semana"));
+  assert.ok(celdaDia(p, HOY), "la semana incluye hoy");
+  const titulo = p.document.getElementById("titulo-calendario");
+  const semana = titulo.textContent;
+  assert.match(semana, /^\d+ [a-z]+( \d{4})? – \d+ [a-z]+ \d{4}$/);
+  const domingo = [...p.document.querySelectorAll("#tabla-calendario [data-dia]")].pop();
+  domingo.focus();
+  tecla(p, domingo, "ArrowRight");
+  assert.notEqual(titulo.textContent, semana, "pasa a la semana siguiente");
+  const lunes = p.window.eval(`sumarDias("${domingo.dataset.dia}", 1)`);
+  assert.equal(p.document.activeElement.dataset.dia, lunes);
+  p.document.getElementById("cal-hoy").click();
+  assert.equal(titulo.textContent, semana);
+});
+
+test("semana: al volver a la lista se muestran de nuevo el plazo, el orden y el detalle desaparece", async () => {
+  const p = await abrirLista("Administrador", delDia);
+  clic(p, botonVista(p, "semana"));
+  clic(p, botonVista(p, "lista"));
+  assert.equal(p.document.getElementById("seccion-lista").hidden, false);
+  assert.equal(p.document.getElementById("seccion-calendario").hidden, true);
+  assert.equal(p.document.getElementById("seccion-detalle").hidden, true);
+  assert.ok([...p.document.querySelectorAll("[data-solo-lista]")].every((e) => !e.hidden));
+  assert.equal(p.document.getElementById("btn-exportar").hidden, false);
+});
+
+test("calendario: los datos con HTML se muestran como texto en la rejilla y en el detalle", async () => {
+  const mal = [
+    {
+      id_vencimiento: 9,
+      id_cliente: 9,
+      razon_social_nombres: "<img src=x onerror=alert(1)>",
+      tipo_obligacion: "<b>IGV</b>",
+      fecha_vencimiento: HOY,
+      estado: "Pendiente",
+    },
+  ];
+  const p = await abrirLista("Administrador", mal);
+  clic(p, botonVista(p, "mes"));
+  assert.equal(p.document.querySelectorAll("#tabla-calendario img, #detalle-dia img, #detalle-dia b").length, 0);
+  assert.match(p.document.querySelector(".cal-chip").textContent, /<img src=x onerror=alert\(1\)>/);
+  assert.equal(p.alertas.length, 0);
+});
+
+// ---------- Ficha del cliente ----------
+const cliente = {
+  id_cliente: 7,
+  tipo_cliente: "Juridica",
+  razon_social_nombres: "Comercial Andina SAC",
+  numero_documento: "20602219250",
+  telefono: "987654321",
+  correo: "contacto@andina.pe",
+  direccion: null,
+  estado: "Activo",
+};
+const vencDelCliente = [
+  {
+    id_vencimiento: 21,
+    id_cliente: 7,
+    razon_social_nombres: "Comercial Andina SAC",
+    tipo_obligacion: "IGV",
+    fecha_vencimiento: enDias(6),
+    estado: "Pendiente",
+    observaciones: "Periodo 11/2026 (cronograma)",
+  },
+  {
+    id_vencimiento: 22,
+    id_cliente: 7,
+    razon_social_nombres: "Comercial Andina SAC",
+    tipo_obligacion: "Renta",
+    fecha_vencimiento: enDias(-3),
+    estado: "Vencido",
+  },
+  {
+    id_vencimiento: 23,
+    id_cliente: 7,
+    razon_social_nombres: "Comercial Andina SAC",
+    tipo_obligacion: "PLAME",
+    fecha_vencimiento: enDias(-20),
+    estado: "Cumplido",
+  },
+];
+const expedientes = [
+  { id_expediente: 1, id_cliente: 7, nombre: "Declaraciones 2026", estado: "Abierto", fecha_creacion: "2026-01-10T10:00:00.000Z" },
+  { id_expediente: 2, id_cliente: 7, nombre: "Contratos", estado: "Cerrado", fecha_creacion: "2025-06-02T10:00:00.000Z" },
+];
+const rutasFicha = {
+  "GET /clientes/7": cliente,
+  "GET /vencimientos?id_cliente=7": vencDelCliente,
+  "GET /clientes/7/expedientes": expedientes,
+  "GET /expedientes/1/documentos": [
+    { id_documento: 1, nombre_archivo: "igv_nov.pdf", tipo_documento: "Declaracion", fecha_subida: "2026-12-01T10:00:00.000Z" },
+    { id_documento: 2, nombre_archivo: "planilla.xlsx", tipo_documento: "Otro", fecha_subida: "2026-11-20T10:00:00.000Z" },
+  ],
+  "GET /expedientes/2/documentos": [],
+};
+
+async function abrirFicha({ rol = "Administrador", rutas = rutasFicha, consulta = "?id=7" } = {}) {
+  const p = await abrirPagina("pages/cliente.html", { rol, rutas, consulta });
+  return p;
+}
+const textoDe = (p, id) => p.document.getElementById(id).textContent.replace(/\s+/g, " ").trim();
+
+test("ficha: muestra los datos del cliente y las cifras de sus vencimientos", async () => {
+  const p = await abrirFicha();
+  await esperarHasta(() => filas(p.document, "tabla-ficha-venc").length === 3);
+  assert.equal(textoDe(p, "ficha-nombre"), "Comercial Andina SAC");
+  assert.match(textoDe(p, "ficha-estado"), /Activo/);
+  const datos = [...p.document.querySelectorAll("#ficha-datos > div")].map(
+    (d) => `${d.querySelector("dt").textContent}: ${d.querySelector("dd").textContent}`,
+  );
+  assert.deepEqual(datos, [
+    "Tipo de cliente: Persona jurídica",
+    "RUC: 20602219250",
+    "Teléfono: 987654321",
+    "Correo: contacto@andina.pe",
+    "Dirección: No registrado",
+  ]);
+  await esperarHasta(
+    () => /Expedientes/.test(textoDe(p, "ficha-cifras")) && p.document.querySelectorAll("#ficha-cifras .num")[3].textContent === "2",
+  );
+  const cifras = [...p.document.querySelectorAll("#ficha-cifras .stat-card")].map(
+    (c) => `${c.querySelector(".label").textContent}:${c.querySelector(".num").textContent}`,
+  );
+  assert.deepEqual(cifras, ["Pendientes:1", "Vencidos:1", "Cumplidos:1", "Expedientes:2"]);
+  assert.match(p.document.title, /Ficha de Comercial Andina SAC/);
+  assert.equal(p.document.querySelector("#sidebar a.active").getAttribute("href"), "clientes.html", "el menu sigue en Clientes");
+});
+
+test("ficha: pide solo los vencimientos de ese cliente y los ordena por urgencia", async () => {
+  const p = await abrirFicha();
+  await esperarHasta(() => filas(p.document, "tabla-ficha-venc").length === 3);
+  assert.ok(p.llamadas.some((l) => l.ruta === "/vencimientos?id_cliente=7"));
+  assert.deepEqual(
+    filas(p.document, "tabla-ficha-venc").map((f) => f.children[0].textContent),
+    ["Renta", "IGV", "PLAME"],
+  );
+  assert.match(filas(p.document, "tabla-ficha-venc")[1].textContent, /Periodo 11\/2026 \(cronograma\)/);
+});
+
+test("ficha: lista los expedientes con su cantidad de documentos y todos los documentos juntos", async () => {
+  const p = await abrirFicha();
+  await esperarHasta(() => filas(p.document, "tabla-ficha-doc").length === 2);
+  const exp = filas(p.document, "tabla-ficha-exp").map((f) => [...f.cells].map((c) => c.textContent.trim()).slice(0, 3));
+  assert.deepEqual(exp, [
+    ["Declaraciones 2026", "Abierto", "2"],
+    ["Contratos", "Cerrado", "0"],
+  ]);
+  const docs = filas(p.document, "tabla-ficha-doc").map((f) => [...f.cells].map((c) => c.textContent.trim()).slice(0, 3));
+  assert.deepEqual(docs, [
+    ["igv_nov.pdf", "Declaración", "Declaraciones 2026"],
+    ["planilla.xlsx", "Otro", "Declaraciones 2026"],
+  ]);
+});
+
+test("ficha: un cliente sin vencimientos, expedientes ni documentos lo explica en cada bloque", async () => {
+  const p = await abrirFicha({
+    rutas: { "GET /clientes/7": cliente, "GET /vencimientos?id_cliente=7": [], "GET /clientes/7/expedientes": [] },
+  });
+  await esperarHasta(() => !p.document.getElementById("estado-ficha-doc").hidden);
+  assert.match(textoDe(p, "estado-ficha-venc"), /no tiene vencimientos/);
+  assert.match(textoDe(p, "estado-ficha-exp"), /no tiene expedientes/);
+  assert.match(textoDe(p, "estado-ficha-doc"), /no tiene documentos/);
+});
+
+test("ficha: si falla la lectura de documentos de un expediente se avisa y el resto sigue a la vista", async () => {
+  const rutas = { ...rutasFicha, "GET /expedientes/2/documentos": { __status: 500, cuerpo: { mensaje: "Error" } } };
+  const p = await abrirFicha({ rutas });
+  await esperarHasta(() => filas(p.document, "tabla-ficha-doc").length === 2);
+  assert.equal(filas(p.document, "tabla-ficha-exp")[1].cells[2].textContent.trim(), "—");
+  assert.match(p.document.querySelector(".aviso").textContent, /No se pudieron leer los documentos/);
+});
+
+test("ficha: 'Marcar cumplido' actualiza la tabla y las cifras", async () => {
+  const vivos = vencDelCliente.map((v) => ({ ...v }));
+  const rutas = {
+    ...rutasFicha,
+    "GET /vencimientos?id_cliente=7": () => vivos.map((v) => ({ ...v })),
+    "PATCH /vencimientos/22/estado": () => {
+      vivos.find((v) => v.id_vencimiento === 22).estado = "Cumplido";
+      return { mensaje: "ok" };
+    },
+  };
+  const p = await abrirFicha({ rutas });
+  await esperarHasta(() => filas(p.document, "tabla-ficha-venc").length === 3);
+  const boton = [...filas(p.document, "tabla-ficha-venc")[0].querySelectorAll("button")].find((b) => b.textContent === "Marcar cumplido");
+  boton.click();
+  await esperarHasta(() => p.llamadas.some((l) => l.metodo === "PATCH"));
+  await esperarHasta(() => p.document.querySelectorAll("#ficha-cifras .num")[1].textContent === "0");
+  assert.equal(p.document.querySelectorAll("#ficha-cifras .num")[2].textContent, "2");
+});
+
+test("ficha: un Asistente la ve sin botones de accion", async () => {
+  const p = await abrirFicha({ rol: "Asistente" });
+  await esperarHasta(() => filas(p.document, "tabla-ficha-venc").length === 3);
+  assert.equal(p.document.querySelectorAll("#tabla-ficha-venc button").length, 0);
+});
+
+test("ficha: un cliente que no existe (404) muestra el motivo y no pide nada mas", async () => {
+  const p = await abrirFicha({ rutas: { "GET /clientes/7": { __status: 404, cuerpo: { mensaje: "Cliente no encontrado" } } } });
+  await esperarHasta(() => !p.document.getElementById("estado-ficha").hidden && /No se encontró/.test(textoDe(p, "estado-ficha")));
+  assert.equal(p.document.getElementById("lista-ficha").hidden, true);
+  assert.ok(!p.llamadas.some((l) => /vencimientos|expedientes/.test(l.ruta)));
+});
+
+test("ficha: sin id o con un id que no es numero no consulta nada", async () => {
+  for (const consulta of ["", "?id=abc", "?id=-1", "?id=7;drop"]) {
+    const p = await abrirFicha({ consulta });
+    assert.match(textoDe(p, "estado-ficha"), /No se indicó qué cliente abrir/, consulta);
+    assert.equal(p.llamadas.length, 0, consulta);
+  }
+});
+
+test("ficha: los datos con HTML se muestran como texto", async () => {
+  const mal = { ...cliente, razon_social_nombres: "<img src=x onerror=alert(1)>", correo: "<b>x</b>@a.pe" };
+  const p = await abrirFicha({ rutas: { ...rutasFicha, "GET /clientes/7": mal } });
+  await esperarHasta(() => /onerror/.test(textoDe(p, "ficha-nombre")));
+  assert.equal(p.document.querySelectorAll("#lista-ficha img, #ficha-datos b").length, 0);
+  assert.equal(p.alertas.length, 0);
+});
+
+test("clientes: el nombre de cada cliente lleva a su ficha", async () => {
+  const p = await abrirPagina("pages/clientes.html", {
+    rol: "Administrador",
+    rutas: {
+      "GET /clientes": [
+        {
+          id_cliente: 7,
+          tipo_cliente: "Juridica",
+          razon_social_nombres: "Comercial Andina SAC",
+          numero_documento: "20602219250",
+          estado: "Activo",
+        },
+      ],
+    },
+  });
+  await esperarHasta(() => filas(p.document, "tabla-clientes").length === 1);
+  const enlace = filas(p.document, "tabla-clientes")[0].querySelector("a.enlace-cliente");
+  assert.equal(enlace.getAttribute("href"), "cliente.html?id=7");
+  assert.equal(enlace.textContent, "Comercial Andina SAC");
+});

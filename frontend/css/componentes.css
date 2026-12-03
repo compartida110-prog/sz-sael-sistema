@@ -1118,3 +1118,294 @@ th[aria-sort="descending"] {
     margin-top: 0;
   }
 }
+
+/* ---------- Calendario tributario: vistas, grupos por plazo y ficha del cliente ---------- */
+.segmentado {
+  display: inline-flex;
+  overflow: hidden;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde-campo);
+  border-radius: var(--radio-sm);
+}
+.segmentado__op {
+  min-height: calc(var(--objetivo-tactil) - 2px);
+  padding: 0 var(--espacio-4);
+  background: transparent;
+  color: var(--color-texto);
+  border: 0;
+  border-right: 1px solid var(--color-borde-campo);
+  font-size: var(--texto-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.segmentado__op:last-child {
+  border-right: 0;
+}
+.segmentado__op:hover {
+  background: var(--color-superficie-2);
+}
+.segmentado__op[aria-pressed="true"] {
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+}
+.segmentado__op:focus-visible {
+  outline-offset: -4px;
+}
+
+.campo .segmentado {
+  justify-self: start;
+}
+.enlace-cliente {
+  font-weight: inherit;
+}
+.texto-suave {
+  color: var(--color-texto-suave);
+}
+.enlace-cliente:hover {
+  color: var(--color-primario-hover);
+}
+
+.tabla tbody tr.fila-grupo,
+.tabla tbody tr.fila-grupo:hover {
+  background: var(--color-superficie-2);
+}
+.fila-grupo th {
+  padding: var(--espacio-2) var(--espacio-4);
+  text-align: left;
+  font-size: var(--texto-sm);
+  font-weight: 700;
+  color: var(--color-tinta);
+}
+.fila-grupo__n {
+  margin-left: var(--espacio-2);
+  font-weight: 500;
+  color: var(--color-texto-suave);
+}
+
+.cal-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding: var(--espacio-4) var(--espacio-5);
+  border-bottom: 1px solid var(--color-linea);
+}
+.cal-barra__titulo {
+  font-family: var(--fuente-titulo);
+  font-size: var(--texto-xl);
+  font-weight: 400;
+  color: var(--color-tinta);
+}
+.cal-barra__titulo::first-letter {
+  text-transform: uppercase;
+}
+.cal-barra__botones {
+  display: flex;
+  gap: var(--espacio-2);
+}
+.calendario {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.calendario th {
+  padding: var(--espacio-2);
+  background: var(--color-superficie-2);
+  border-bottom: 1px solid var(--color-linea);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+.calendario td {
+  height: 7.5rem;
+  padding: 0;
+  vertical-align: top;
+  border: 1px solid var(--color-linea);
+}
+.calendario--semana td {
+  height: 13rem;
+}
+.cal-dia--fuera {
+  background: var(--color-superficie-2);
+}
+.cal-dia--sel {
+  background: var(--color-info-fondo);
+  box-shadow: inset 0 0 0 2px var(--color-primario);
+}
+.cal-dia__boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--espacio-1) var(--espacio-2);
+  background: transparent;
+  color: var(--color-texto);
+  border: 0;
+  cursor: pointer;
+}
+.cal-dia__boton:focus-visible {
+  outline-offset: -3px;
+}
+.cal-dia__num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  font-size: var(--texto-sm);
+  font-weight: 600;
+}
+.cal-dia--fuera .cal-dia__num {
+  color: var(--color-texto-suave);
+}
+.cal-dia--hoy .cal-dia__num {
+  background: var(--color-primario);
+  color: var(--color-sobre-primario);
+}
+.cal-lista {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 var(--espacio-1) var(--espacio-2);
+  list-style: none;
+}
+.cal-chip {
+  overflow: hidden;
+  padding: 1px 6px;
+  border-left: 3px solid;
+  border-radius: 3px;
+  font-size: var(--texto-xs);
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cal-chip__oblig {
+  opacity: 0.85;
+}
+.cal-chip--pendiente,
+.cal-dia--pendiente .cal-dia__boton::after {
+  background: var(--color-ambar-fondo);
+  color: var(--color-ambar-texto);
+  border-color: var(--color-ambar-punto);
+}
+.cal-chip--vencido,
+.cal-dia--vencido .cal-dia__boton::after {
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+.cal-chip--cumplido,
+.cal-dia--cumplido .cal-dia__boton::after {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito);
+  border-color: var(--color-exito);
+}
+.cal-mas {
+  padding-left: 6px;
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+
+.lista-venc {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista-venc__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-5);
+  border-bottom: 1px solid var(--color-linea);
+}
+.lista-venc__item:last-child {
+  border-bottom: 0;
+}
+.lista-venc__texto {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.lista-venc__obs {
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+.lista-venc__estado {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+@media (max-width: 40rem) {
+  .cal-barra {
+    padding: var(--espacio-3) var(--espacio-4);
+  }
+  .calendario td,
+  .calendario--semana td {
+    height: 3.75rem;
+  }
+  /* En el celular no caben los nombres: cada dia muestra solo su numero y cuantos vencimientos tiene */
+  .cal-lista {
+    display: none;
+  }
+  .cal-dia__boton {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    height: 100%;
+    padding: var(--espacio-1);
+  }
+  .cal-dia__boton[data-total]::after {
+    content: attr(data-total);
+    display: inline-block;
+    min-width: 1.4rem;
+    padding: 0 6px;
+    border-radius: var(--radio-pill);
+    font-size: var(--texto-xs);
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .lista-venc__item {
+    grid-template-columns: 1fr;
+    gap: var(--espacio-2);
+    padding: var(--espacio-3) var(--espacio-4);
+  }
+  .lista-venc__estado {
+    grid-auto-flow: column;
+    justify-content: start;
+    justify-items: start;
+    align-items: center;
+    gap: var(--espacio-3);
+  }
+  .tabla tbody tr.fila-grupo {
+    padding: 0;
+  }
+  .tabla tbody tr.fila-grupo th {
+    display: block;
+    padding: var(--espacio-2) var(--espacio-4);
+  }
+}
+
+.ficha-volver {
+  display: inline-block;
+  margin-bottom: var(--espacio-3);
+  font-size: var(--texto-sm);
+}
+.ficha-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--espacio-4) var(--espacio-5);
+  margin: 0;
+  padding: var(--espacio-5);
+}
+.ficha-datos dt {
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+}
+.ficha-datos dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}

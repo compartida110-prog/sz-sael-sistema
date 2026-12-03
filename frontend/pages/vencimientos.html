@@ -26,6 +26,14 @@
 
       <div class="herramientas">
         <div class="campo">
+          <span class="etiqueta" id="etiqueta-vista">Vista</span>
+          <div class="segmentado" role="group" aria-labelledby="etiqueta-vista">
+            <button type="button" class="segmentado__op" data-vista="lista" aria-pressed="true">Lista</button>
+            <button type="button" class="segmentado__op" data-vista="semana" aria-pressed="false">Semana</button>
+            <button type="button" class="segmentado__op" data-vista="mes" aria-pressed="false">Mes</button>
+          </div>
+        </div>
+        <div class="campo">
           <label for="f-estado">Estado</label>
           <select id="f-estado">
             <option value="">Todos</option>
@@ -34,7 +42,7 @@
             <option value="Cumplido">Cumplidos</option>
           </select>
         </div>
-        <div class="campo">
+        <div class="campo" data-solo-lista>
           <label for="f-periodo">Plazo</label>
           <select id="f-periodo">
             <option value="">Todos</option>
@@ -43,7 +51,7 @@
             <option value="mes-siguiente">Próximo mes</option>
           </select>
         </div>
-        <div class="campo campo--orden">
+        <div class="campo campo--orden" data-solo-lista>
           <label for="orden">Ordenar por</label>
           <select id="orden"></select>
         </div>
@@ -52,7 +60,27 @@
         <button type="button" class="btn" id="btn-nuevo-vencimiento"><span data-icono="mas" aria-hidden="true"></span>Nuevo vencimiento</button>
       </div>
 
-      <section class="card" aria-label="Lista de vencimientos">
+      <section class="card" aria-label="Calendario de vencimientos" id="seccion-calendario" hidden>
+        <div class="cal-barra">
+          <h2 class="cal-barra__titulo" id="titulo-calendario" aria-live="polite"></h2>
+          <div class="cal-barra__botones">
+            <button type="button" class="btn btn--secundario btn--sm" id="cal-anterior">Anterior</button>
+            <button type="button" class="btn btn--secundario btn--sm" id="cal-hoy">Hoy</button>
+            <button type="button" class="btn btn--secundario btn--sm" id="cal-siguiente">Siguiente</button>
+          </div>
+        </div>
+        <div id="estado-calendario" class="estado-lista" hidden></div>
+        <div class="tabla-contenedor" id="lista-calendario">
+          <table class="calendario" id="tabla-calendario"></table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="titulo-detalle-dia" id="seccion-detalle" hidden>
+        <div class="card__cabecera"><h2 class="card__titulo" id="titulo-detalle-dia" tabindex="-1">Vencimientos del día</h2></div>
+        <div id="detalle-dia"></div>
+      </section>
+
+      <section class="card" aria-label="Lista de vencimientos" id="seccion-lista">
         <div id="estado-vencimientos" class="estado-lista" hidden></div>
         <div id="lista-vencimientos" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de vencimientos" hidden>
           <table class="tabla" id="tabla-vencimientos">
@@ -112,6 +140,7 @@
   <script src="../js/api.js"></script>
   <script src="../js/ui.js"></script>
   <script src="../js/tablas.js"></script>
+  <script src="../js/calendario.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/paginas/vencimientos.js"></script>
 </body>

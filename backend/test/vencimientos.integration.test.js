@@ -46,6 +46,28 @@ test("GET /api/vencimientos", async (t) => {
     const data = await resp.json();
     assert.equal(data[0].tipo_obligacion, "IGV");
   });
+
+  await t.test("?id_cliente= filtra por cliente con parametro (ficha del cliente)", async (t) => {
+    const consulta = t.mock.method(pool, "query", async () => [[]]);
+    const resp = await fetch(`${baseUrl}/api/vencimientos?id_cliente=7&estado=Pendiente`, {
+      headers: { Authorization: `Bearer ${tokenPara("Asistente")}` },
+    });
+    assert.equal(resp.status, 200);
+    const [sql, params] = consulta.mock.calls[0].arguments;
+    assert.match(sql, /v\.id_cliente = \?/);
+    assert.deepEqual(params, ["Pendiente", 7]);
+  });
+
+  await t.test("?id_cliente= invalido -> 400 y no consulta la base", async (t) => {
+    const consulta = t.mock.method(pool, "query", async () => [[]]);
+    for (const valor of ["abc", "0", "-3", "1.5"]) {
+      const resp = await fetch(`${baseUrl}/api/vencimientos?id_cliente=${valor}`, {
+        headers: { Authorization: `Bearer ${tokenPara("Asistente")}` },
+      });
+      assert.equal(resp.status, 400, `id_cliente=${valor}`);
+    }
+    assert.equal(consulta.mock.callCount(), 0);
+  });
 });
 
 test("POST /api/vencimientos", async (t) => {

@@ -35,6 +35,36 @@ async function marcarCumplido(id) {
   }
 }
 
+// El nombre del cliente lleva a su ficha
+function enlaceCliente(v) {
+  return `<a class="enlace-cliente" href="cliente.html?id=${Number(v.id_cliente)}">${escapeHtml(textoVisible(v.razon_social_nombres))}</a>`;
+}
+
+function filaGrupo(grupo, cantidad) {
+  return `<tr class="fila-grupo"><th scope="colgroup" colspan="6">${escapeHtml(grupo.titulo)} <span class="fila-grupo__n">(${cantidad})</span></th></tr>`;
+}
+
+// Con el orden por urgencia, la lista se parte en bloques con su encabezado (Vencidos, Vencen hoy, Próximos 7 días...).
+function filasConGrupos(visibles) {
+  if (orden.actual().id !== "urgencia") return visibles.map(filaVencimiento);
+  const filas = [];
+  let anterior = null;
+  visibles.forEach((v) => {
+    const id = grupoDePlazo(v);
+    if (id !== anterior) {
+      filas.push(
+        filaGrupo(
+          GRUPOS_PLAZO.find((g) => g.id === id),
+          visibles.filter((x) => grupoDePlazo(x) === id).length,
+        ),
+      );
+      anterior = id;
+    }
+    filas.push(filaVencimiento(v));
+  });
+  return filas;
+}
+
 function filaVencimiento(v) {
   const accion =
     v.estado !== "Cumplido" && puedeEscribir()
@@ -42,7 +72,7 @@ function filaVencimiento(v) {
       : "";
   const plazo = v.estado === "Cumplido" ? "" : textoPlazo(v); // el estado ya dice "Cumplido"
   return `<tr>
-    <td class="celda-principal">${escapeHtml(textoVisible(v.razon_social_nombres))}</td>
+    <td class="celda-principal">${enlaceCliente(v)}</td>
     <td>${escapeHtml(textoVisible(v.tipo_obligacion))}</td>
     <td class="fecha"><span class="fecha__valor">${escapeHtml(formatearFecha(v.fecha_vencimiento))}${plazo ? `<span class="fecha__plazo">${escapeHtml(plazo)}</span>` : ""}</span></td>
     <td>${insignia(v.estado)}</td>
@@ -114,6 +144,7 @@ function dentroDelPeriodo(v, periodo) {
 let visiblesActuales = [];
 
 function pintar() {
+  if (vista !== "lista") return pintarCalendario();
   const estado = document.getElementById("f-estado").value;
   const periodo = document.getElementById("f-periodo").value;
   const visibles = orden.aplicar(vencimientosActuales.filter((v) => dentroDelPeriodo(v, periodo)));
@@ -129,7 +160,7 @@ function pintar() {
     );
     return;
   }
-  reemplazarFilas("tabla-vencimientos", visibles.map(filaVencimiento));
+  reemplazarFilas("tabla-vencimientos", filasConGrupos(visibles));
   estadoLista("vencimientos", null);
 }
 
@@ -140,11 +171,122 @@ async function cargar() {
     vencimientosActuales = await apiFetch(estado ? `/vencimientos?estado=${encodeURIComponent(estado)}` : "/vencimientos");
     pintar();
   } catch (err) {
-    mostrarErrorLista("vencimientos", err);
+    mostrarErrorLista(vista === "lista" ? "vencimientos" : "calendario", err);
   }
 }
 
 delegarAcciones(document.getElementById("tabla-vencimientos"), {
+  cumplir: (id) => marcarCumplido(id),
+});
+
+// ---------- Vistas Semana y Mes ----------
+let vista = "lista";
+let ancla = hoyIso(); // un dia cualquiera de la semana o del mes que se muestra
+let seleccion = null; // dia elegido (su detalle sale bajo el calendario)
+
+function itemDetalle(v) {
+  const accion =
+    v.estado !== "Cumplido" && puedeEscribir()
+      ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="cumplir" data-id="${Number(v.id_vencimiento)}">Marcar cumplido</button>`
+      : "";
+  const plazo = v.estado === "Cumplido" ? "" : textoPlazo(v);
+  return `<li class="lista-venc__item">
+    <div class="lista-venc__texto">
+      <strong>${enlaceCliente(v)}</strong>
+      <span>${escapeHtml(textoVisible(v.tipo_obligacion))}</span>
+      ${v.observaciones ? `<span class="lista-venc__obs">${escapeHtml(v.observaciones)}</span>` : ""}
+    </div>
+    <div class="lista-venc__estado">${insignia(v.estado)}${plazo ? `<span class="fecha__plazo">${escapeHtml(plazo)}</span>` : ""}</div>
+    <div class="lista-venc__accion">${accion}</div>
+  </li>`;
+}
+
+function pintarDetalle(porDia) {
+  const titulo = document.getElementById("titulo-detalle-dia");
+  const cuerpo = document.getElementById("detalle-dia");
+  if (!seleccion) {
+    titulo.textContent = "Vencimientos del día";
+    cuerpo.innerHTML = '<p class="card__nota">Elija un día del calendario para ver sus vencimientos.</p>';
+    return;
+  }
+  const lista = [...(porDia.get(seleccion) || [])].sort(compararUrgencia);
+  titulo.textContent = `Vencimientos del ${etiquetaDeDia(seleccion)}`;
+  cuerpo.innerHTML = lista.length
+    ? `<ul class="lista-venc">${lista.map(itemDetalle).join("")}</ul>`
+    : '<p class="card__nota">No hay vencimientos ese día.</p>';
+}
+
+function pintarCalendario(enfocar) {
+  document.getElementById("btn-exportar").hidden = true;
+  const porDia = agruparPorDia(vencimientosActuales);
+  document.getElementById("titulo-calendario").textContent = tituloDeVista(vista, ancla);
+  document.getElementById("tabla-calendario").className = `calendario calendario--${vista}`;
+  document.getElementById("tabla-calendario").innerHTML = htmlCalendario({ vista, ancla, porDia, seleccion, hoy: hoyIso() });
+  estadoLista("calendario", null);
+  pintarDetalle(porDia);
+  if (enfocar) {
+    const boton = document.querySelector(`#tabla-calendario [data-dia="${enfocar}"]`);
+    if (boton) boton.focus();
+  }
+}
+
+function cambiarVista(nueva) {
+  vista = nueva;
+  const enLista = nueva === "lista";
+  document.querySelectorAll("[data-vista]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vista === nueva)));
+  document.querySelectorAll("[data-solo-lista]").forEach((e) => (e.hidden = !enLista));
+  document.getElementById("seccion-lista").hidden = !enLista;
+  document.getElementById("seccion-calendario").hidden = enLista;
+  document.getElementById("seccion-detalle").hidden = enLista;
+  if (!enLista) {
+    const { desde, hasta } = rangoDeVista(nueva, ancla);
+    const hoy = hoyIso();
+    seleccion = seleccion && seleccion >= desde && seleccion <= hasta ? seleccion : hoy >= desde && hoy <= hasta ? hoy : null;
+  }
+  pintar();
+}
+
+function moverCalendario(nuevaAncla) {
+  ancla = nuevaAncla;
+  const { desde, hasta } = rangoDeVista(vista, ancla);
+  if (seleccion && (seleccion < desde || seleccion > hasta)) seleccion = null;
+  pintarCalendario();
+}
+
+document.querySelectorAll("[data-vista]").forEach((b) => b.addEventListener("click", () => cambiarVista(b.dataset.vista)));
+document.getElementById("cal-anterior").addEventListener("click", () => moverCalendario(moverAncla(vista, ancla, -1)));
+document.getElementById("cal-siguiente").addEventListener("click", () => moverCalendario(moverAncla(vista, ancla, 1)));
+document.getElementById("cal-hoy").addEventListener("click", () => {
+  seleccion = hoyIso();
+  ancla = seleccion;
+  pintarCalendario(seleccion);
+});
+document.getElementById("tabla-calendario").addEventListener("click", (e) => {
+  const boton = e.target.closest("[data-dia]");
+  if (!boton) return;
+  seleccion = boton.dataset.dia;
+  pintarCalendario(seleccion);
+});
+// Flechas entre dias: izquierda y derecha mueven un dia; arriba y abajo, una semana. Fuera de la rejilla cambia de semana o mes.
+document.getElementById("tabla-calendario").addEventListener("keydown", (e) => {
+  const boton = e.target.closest("[data-dia]");
+  const paso = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+  if (!boton || paso === undefined) return;
+  e.preventDefault();
+  const destino = sumarDias(boton.dataset.dia, paso);
+  const vecino = document.querySelector(`#tabla-calendario [data-dia="${destino}"]`);
+  if (vecino) {
+    boton.tabIndex = -1;
+    vecino.tabIndex = 0;
+    vecino.focus();
+  } else {
+    ancla = destino;
+    pintarCalendario();
+    const nuevo = document.querySelector(`#tabla-calendario [data-dia="${destino}"]`);
+    if (nuevo) nuevo.focus();
+  }
+});
+delegarAcciones(document.getElementById("detalle-dia"), {
   cumplir: (id) => marcarCumplido(id),
 });
 

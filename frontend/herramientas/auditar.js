@@ -97,6 +97,21 @@ async function auditarAxe(pagina, etiqueta, extra = {}) {
       await auditarAxe(pagina, `${ruta.replace("pages/", "").replace(".html", "")} (${vp.nombre})`);
     }
 
+    // Vistas Semana y Mes del calendario (con el dia de hoy elegido) y la ficha de un cliente
+    await pagina.goto(`${FRONT}/pages/vencimientos.html`);
+    await pagina.waitForLoadState("networkidle");
+    for (const vista of ["semana", "mes"]) {
+      await pagina.click(`[data-vista="${vista}"]`);
+      await pagina.waitForTimeout(250);
+      await auditarAxe(pagina, `calendario ${vista} (${vp.nombre})`);
+    }
+    const idCliente = await pagina.evaluate(async () => (await apiFetch("/clientes"))[0].id_cliente);
+    await pagina.goto(`${FRONT}/pages/cliente.html?id=${idCliente}`);
+    await pagina.waitForSelector("#lista-ficha:not([hidden])");
+    await pagina.waitForLoadState("networkidle");
+    await pagina.waitForTimeout(250);
+    await auditarAxe(pagina, `ficha del cliente (${vp.nombre})`);
+
     // Modales abiertos
     for (const [ruta, boton] of MODALES) {
       await pagina.goto(`${FRONT}/${ruta}`);

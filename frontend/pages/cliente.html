@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1e8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Ficha del cliente - SZ SAEL</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <a class="ficha-volver" href="clientes.html">Volver a Clientes</a>
+      <div class="cabecera-pagina">
+        <h1>Ficha del <span class="acento">cliente</span></h1>
+        <p class="subtitle">Datos, vencimientos, expedientes y documentos de un cliente en un solo lugar.</p>
+      </div>
+
+      <div id="estado-ficha" class="estado-lista" hidden></div>
+      <div id="lista-ficha" hidden>
+        <section class="card" aria-labelledby="ficha-nombre">
+          <div class="card__cabecera">
+            <h2 class="card__titulo" id="ficha-nombre"></h2>
+            <span id="ficha-estado"></span>
+          </div>
+          <dl class="ficha-datos" id="ficha-datos"></dl>
+        </section>
+
+        <div class="stat-row" id="ficha-cifras"></div>
+
+        <section class="card" aria-labelledby="titulo-ficha-venc">
+          <div class="card__cabecera"><h2 class="card__titulo" id="titulo-ficha-venc">Vencimientos</h2></div>
+          <div id="estado-ficha-venc" class="estado-lista" hidden></div>
+          <div id="lista-ficha-venc" class="tabla-contenedor" role="region" tabindex="0" aria-label="Vencimientos del cliente" hidden>
+            <table class="tabla" id="tabla-ficha-venc">
+              <caption class="solo-lectores">Vencimientos del cliente</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Obligación</th><th scope="col">Vence</th><th scope="col">Estado</th><th scope="col">Observaciones</th>
+                  <th scope="col"><span class="solo-lectores">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-ficha-exp">
+          <div class="card__cabecera"><h2 class="card__titulo" id="titulo-ficha-exp">Expedientes</h2></div>
+          <div id="estado-ficha-exp" class="estado-lista" hidden></div>
+          <div id="lista-ficha-exp" class="tabla-contenedor" role="region" tabindex="0" aria-label="Expedientes del cliente" hidden>
+            <table class="tabla" id="tabla-ficha-exp">
+              <caption class="solo-lectores">Expedientes del cliente</caption>
+              <thead>
+                <tr><th scope="col">Expediente</th><th scope="col">Estado</th><th scope="col">Documentos</th><th scope="col">Creado</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-ficha-doc">
+          <div class="card__cabecera"><h2 class="card__titulo" id="titulo-ficha-doc">Documentos</h2></div>
+          <div id="estado-ficha-doc" class="estado-lista" hidden></div>
+          <div id="lista-ficha-doc" class="tabla-contenedor" role="region" tabindex="0" aria-label="Documentos del cliente" hidden>
+            <table class="tabla" id="tabla-ficha-doc">
+              <caption class="solo-lectores">Documentos del cliente</caption>
+              <thead>
+                <tr><th scope="col">Archivo</th><th scope="col">Tipo</th><th scope="col">Expediente</th><th scope="col">Registrado</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/tablas.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/cliente.js"></script>
+</body>
+</html>

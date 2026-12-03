@@ -7,15 +7,16 @@ const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
 const MAX = { tipo_obligacion: 100, observaciones: 255 };
 const ESTADOS_VENCIMIENTO = ["Pendiente", "Cumplido", "Vencido"];
 
-// GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&estado=Pendiente|Cumplido|Vencido
+// GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&estado=Pendiente|Cumplido|Vencido&id_cliente=N
 // El campo "estado" de la respuesta es el calculado: un Pendiente con fecha anterior a hoy se muestra "Vencido"
 // (ver utils/estadosVencimiento.js). El filtro ?estado usa ese mismo estado calculado.
 async function listarVencimientos(req, res) {
-  const { desde, hasta, estado } = req.query;
+  const { desde, hasta, estado, id_cliente } = req.query;
   const error = primerError(
     validarFecha(desde, "desde", { obligatorio: false }),
     validarFecha(hasta, "hasta", { obligatorio: false }),
-    validarEnum(estado, "estado", ESTADOS_VENCIMIENTO, { obligatorio: false })
+    validarEnum(estado, "estado", ESTADOS_VENCIMIENTO, { obligatorio: false }),
+    validarEntero(id_cliente, "id_cliente", { obligatorio: false })
   );
   if (error) return res.status(400).json({ mensaje: error });
   try {
@@ -30,6 +31,7 @@ async function listarVencimientos(req, res) {
     if (desde) { condiciones.push("v.fecha_vencimiento >= ?"); params.push(desde); }
     if (hasta) { condiciones.push("v.fecha_vencimiento <= ?"); params.push(hasta); }
     if (estado) { condiciones.push(`${estadoCalculadoSql("v")} = ?`); params.push(estado); }
+    if (id_cliente) { condiciones.push("v.id_cliente = ?"); params.push(aEntero(id_cliente)); }
     if (condiciones.length) sql += " WHERE " + condiciones.join(" AND ");
     sql += " ORDER BY v.fecha_vencimiento ASC";
 

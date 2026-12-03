@@ -94,7 +94,7 @@ function filaCliente(c) {
       : "",
   ].join("");
   return `<tr>
-    <td class="celda-principal">${escapeHtml(textoVisible(c.razon_social_nombres))}</td>
+    <td class="celda-principal"><a class="enlace-cliente" href="cliente.html?id=${Number(c.id_cliente)}">${escapeHtml(textoVisible(c.razon_social_nombres))}</a></td>
     <td>${c.tipo_cliente === "Juridica" ? "Jurídica" : "Natural"}</td>
     <td class="fecha">${escapeHtml(c.numero_documento)}</td>
     <td>${insignia(c.estado)}</td>

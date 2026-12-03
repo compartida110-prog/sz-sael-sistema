@@ -221,7 +221,7 @@ function reemplazarFilas(idTabla, filasHtml) {
 function etiquetarCeldas(tabla) {
   if (!tabla.tHead || !tabla.tHead.rows[0]) return;
   const nombres = [...tabla.tHead.rows[0].cells].map((th) => th.textContent.trim());
-  tabla.querySelectorAll("tbody tr").forEach((tr) => {
+  tabla.querySelectorAll("tbody tr:not(.fila-grupo)").forEach((tr) => {
     [...tr.cells].forEach((td, i) => {
       if (nombres[i] && !td.classList.contains("acciones")) td.dataset.etiqueta = nombres[i];
     });

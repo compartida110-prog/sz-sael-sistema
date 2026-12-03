@@ -56,6 +56,22 @@ async function abrirNavegador() {
       await pagina.screenshot({ path: path.join(SALIDA, `${nombre}-${t.nombre}.png`), fullPage: true });
       console.log(`captura ${nombre}-${t.nombre}.png`);
     }
+    // Vistas Semana y Mes del calendario y ficha del primer cliente
+    await pagina.goto(`${FRONT}/pages/vencimientos.html`);
+    await pagina.waitForLoadState("networkidle");
+    for (const vista of ["semana", "mes"]) {
+      await pagina.click(`[data-vista="${vista}"]`);
+      await pagina.waitForTimeout(300);
+      await pagina.screenshot({ path: path.join(SALIDA, `calendario-${vista}-${t.nombre}.png`), fullPage: true });
+      console.log(`captura calendario-${vista}-${t.nombre}.png`);
+    }
+    const idCliente = await pagina.evaluate(async () => (await apiFetch("/clientes"))[0].id_cliente);
+    await pagina.goto(`${FRONT}/pages/cliente.html?id=${idCliente}`);
+    await pagina.waitForSelector("#lista-ficha:not([hidden])");
+    await pagina.waitForLoadState("networkidle");
+    await pagina.waitForTimeout(300);
+    await pagina.screenshot({ path: path.join(SALIDA, `ficha-${t.nombre}.png`), fullPage: true });
+    console.log(`captura ficha-${t.nombre}.png`);
     await contexto.close();
   }
   await navegador.close();

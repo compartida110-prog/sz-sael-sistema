@@ -21,10 +21,12 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `css/base.css` | Reinicio, titulos, foco, enlace "Saltar al contenido", movimiento reducido |
 | `css/componentes.css` | Botones, campos, tarjetas, tablas, insignias, dialogos, avisos, barra lateral y superior |
 | `css/paginas.css` | Disposicion del acceso y de la pagina 404 |
+| `js/paginas/cliente.js` | Ficha del cliente (`cliente.html?id=N`): datos, cifras, vencimientos, expedientes y documentos |
 | `js/paginas/cronograma.js` | Pantalla del cronograma de obligaciones: filas de fechas dinamicas, lectura de digitos (`5`, `2, 3`, `4-6`), simulacion y generacion |
 | `js/marca.js` | Nombre del producto, del estudio y logotipo (SVG) |
 | `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, tildes de datos antiguos (`textoVisible`), delegacion de eventos |
 | `js/tablas.js` | Orden por urgencia, orden elegible (lista y encabezados), plazos y exportacion a CSV |
+| `js/calendario.js` | Calendario de las vistas Semana y Mes: fechas en UTC, semanas de lunes a domingo, rango, titulo y HTML de la rejilla |
 | `js/iconos.js` | Iconos propios en SVG (`icono("mas")` o `<span data-icono="mas">`) |
 | `js/config.js` | Direccion de la API (`window.API_BASE_URL`), opcional |
 | `fonts/` | Newsreader (titulos) e Inter (interfaz) en `.woff2`, con sus licencias |
@@ -73,6 +75,9 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Confirmacion | `await confirmar({ titulo, mensaje, confirmar, peligro, disparador })` | Reemplaza a `confirm()`; devuelve `true` o `false`. El foco inicial va en *Cancelar*. `peligro` usa el boton rojo |
 | Error por campo | `validarFormulario(form, reglas)`, `marcarCampo(id, mensaje)`, `limpiarErroresDeCampos(form)` | Formularios con `novalidate`; el mensaje (`.campo__error`) sale bajo el campo con `aria-invalid` y `aria-describedby`, y el foco va al primero |
 | Filas repetibles | `.fechas-digitos` con `.fila-fecha` (digitos + fecha + *Quitar*) | Formulario del cronograma. Cada campo lleva `aria-label` con el numero de fila (se renumeran al quitar), maximo 10 filas y *Quitar* oculto si queda una |
+| Selector de vista | `.segmentado` con botones `.segmentado__op` y `aria-pressed` | Calendario: Lista / Semana / Mes. Es un grupo con etiqueta, no pestañas: cambia lo que se muestra, no navega |
+| Encabezado de grupo | `<tr class="fila-grupo"><th scope="colgroup">` dentro de `tbody` | Solo con el orden por urgencia; `filas()` de las pruebas y `etiquetarCeldas` lo ignoran |
+| Calendario | `.calendario` (`--semana` / `--mes`) con `td.cal-dia` y un boton `data-dia` por dia | El boton lleva el nombre completo (`aria-label`) y los nombres de la rejilla van `aria-hidden`; solo un dia entra en el Tab y las flechas recorren el resto. En movil el total del dia sale de `data-total` con `::after` (si fuera texto, axe pide que este en el nombre accesible) |
 | Orden de tabla | `activarOrden({ select, tabla, opciones, inicial, alCambiar })` | Lista *Ordenar por* + encabezados `th[data-orden]` convertidos en botones con `aria-sort` |
 | Exportar | `exportarCsv(nombre, columnas, filas)` | CSV con BOM UTF-8 para Excel; neutraliza celdas que empiezan con `= + - @` |
 | Tabla apilada | `.tabla` en pantallas de hasta 40rem | Cada fila es una tarjeta; las etiquetas salen de `data-etiqueta` (`etiquetarCeldas` en `reemplazarFilas`) |

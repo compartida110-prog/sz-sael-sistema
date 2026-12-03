@@ -26,6 +26,27 @@ function textoPlazo(v) {
   return dias === null ? "" : textoDias(dias);
 }
 
+// ---------- Agrupar por plazo ----------
+// Para encabezados dentro de una lista ordenada por urgencia: vencidos, hoy, proximos 7 dias, resto del mes, mas adelante y cumplidos.
+const GRUPOS_PLAZO = [
+  { id: "vencidos", titulo: "Vencidos" },
+  { id: "hoy", titulo: "Vencen hoy" },
+  { id: "semana", titulo: "Próximos 7 días" },
+  { id: "mes", titulo: "Resto de este mes" },
+  { id: "despues", titulo: "Más adelante" },
+  { id: "cumplidos", titulo: "Cumplidos" },
+];
+
+function grupoDePlazo(v) {
+  if (v.estado === "Cumplido") return "cumplidos";
+  const dias = diasHasta(v.fecha_vencimiento);
+  if (dias === null) return "despues";
+  if (v.estado === "Vencido" || dias < 0) return "vencidos";
+  if (dias === 0) return "hoy";
+  if (dias <= 7) return "semana";
+  return String(v.fecha_vencimiento).slice(0, 7) === hoyIso().slice(0, 7) ? "mes" : "despues";
+}
+
 // ---------- Orden por urgencia ----------
 // Primero lo vencido (lo mas atrasado arriba), luego lo pendiente (lo mas cercano arriba) y al final lo cumplido (lo mas reciente arriba).
 function rangoUrgencia(v) {

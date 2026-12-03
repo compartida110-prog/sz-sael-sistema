@@ -52,7 +52,7 @@ local y simulando la base de datos (mock de `pool.query`). No requieren una cone
 | POST | /api/clientes/:idCliente/expedientes | Crear expediente | Administrador, Contador |
 | GET | /api/expedientes/:id/documentos | Documentos de un expediente | Cualquier usuario autenticado |
 | POST | /api/expedientes/:id/documentos | Registrar documento (metadata) | Administrador, Contador |
-| GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=) | Cualquier usuario autenticado |
+| GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=&estado=&id_cliente=) | Cualquier usuario autenticado |
 | POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) | Administrador, Contador |
 | PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento | Administrador, Contador |
 | GET | /api/cronograma | Fechas del cronograma de obligaciones (?periodo=AAAA-MM) | Cualquier usuario autenticado |
