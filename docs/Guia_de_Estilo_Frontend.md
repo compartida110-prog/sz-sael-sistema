@@ -27,6 +27,7 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, tildes de datos antiguos (`textoVisible`), delegacion de eventos |
 | `js/tablas.js` | Orden por urgencia, orden elegible (lista y encabezados), plazos y exportacion a CSV |
 | `js/calendario.js` | Calendario de las vistas Semana y Mes: fechas en UTC, semanas de lunes a domingo, rango, titulo y HTML de la rejilla |
+| `js/paginador.js` | Control de paginas de las listas que paginan en el servidor (`crearPaginador`) y `traerTodasLasPaginas` para exportar todo |
 | `js/iconos.js` | Iconos propios en SVG (`icono("mas")` o `<span data-icono="mas">`) |
 | `js/config.js` | Direccion de la API (`window.API_BASE_URL`), opcional |
 | `fonts/` | Newsreader (titulos) e Inter (interfaz) en `.woff2`, con sus licencias |
@@ -76,10 +77,11 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Error por campo | `validarFormulario(form, reglas)`, `marcarCampo(id, mensaje)`, `limpiarErroresDeCampos(form)` | Formularios con `novalidate`; el mensaje (`.campo__error`) sale bajo el campo con `aria-invalid` y `aria-describedby`, y el foco va al primero |
 | Filas repetibles | `.fechas-digitos` con `.fila-fecha` (digitos + fecha + *Quitar*) | Formulario del cronograma. Cada campo lleva `aria-label` con el numero de fila (se renumeran al quitar), maximo 10 filas y *Quitar* oculto si queda una |
 | Selector de vista | `.segmentado` con botones `.segmentado__op` y `aria-pressed` | Calendario: Lista / Semana / Mes. Es un grupo con etiqueta, no pestañas: cambia lo que se muestra, no navega |
-| Encabezado de grupo | `<tr class="fila-grupo"><th scope="colgroup">` dentro de `tbody` | Solo con el orden por urgencia; `filas()` de las pruebas y `etiquetarCeldas` lo ignoran |
+| Encabezado de grupo | `<tr class="fila-grupo"><th scope="colgroup">` dentro de `tbody` | Solo con el orden por urgencia (la cantidad se muestra solo si la lista cabe en una pagina); `filas()` de las pruebas y `etiquetarCeldas` lo ignoran |
 | Calendario | `.calendario` (`--semana` / `--mes`) con `td.cal-dia` y un boton `data-dia` por dia | El boton lleva el nombre completo (`aria-label`) y los nombres de la rejilla van `aria-hidden`; solo un dia entra en el Tab y las flechas recorren el resto. En movil el total del dia sale de `data-total` con `::after` (si fuera texto, axe pide que este en el nombre accesible) |
-| Orden de tabla | `activarOrden({ select, tabla, opciones, inicial, alCambiar })` | Lista *Ordenar por* + encabezados `th[data-orden]` convertidos en botones con `aria-sort` |
-| Exportar | `exportarCsv(nombre, columnas, filas)` | CSV con BOM UTF-8 para Excel; neutraliza celdas que empiezan con `= + - @` |
+| Orden de tabla | `activarOrden({ select, tabla, opciones, inicial, alCambiar })` | Lista *Ordenar por* + encabezados `th[data-orden]` convertidos en botones con `aria-sort`. Las opciones sin `cmp` solo informan el `id` (`orden.actual().id`) que se envia al servidor; con `cmp`, `orden.aplicar(filas)` ordena en el navegador |
+| Paginador | `<div class="paginador" id="paginador-X" hidden>` + `crearPaginador({ contenedor, etiqueta, alCambiar })` | `pag.pagina` / `pag.limite` van a la consulta; `pag.mostrar(respuesta)` dibuja resumen, *Por pagina*, *Anterior* y *Siguiente* (region `navigation` con nombre, resumen en `role="status"`); `pag.primera()` al cambiar un filtro; `pag.ajustar(paginas)` + `pag.irA(n)` si la pagina pedida ya no existe. Se oculta con 10 filas o menos |
+| Exportar | `exportarCsv(nombre, columnas, filas)` | CSV con BOM UTF-8 para Excel; neutraliza celdas que empiezan con `= + - @`. Con listas paginadas, `traerTodasLasPaginas(ruta, params)` reune todas las filas (de a 100) antes de exportar |
 | Tabla apilada | `.tabla` en pantallas de hasta 40rem | Cada fila es una tarjeta; las etiquetas salen de `data-etiqueta` (`etiquetarCeldas` en `reemplazarFilas`) |
 | Aviso | `mostrarAviso(texto, "exito" / "error" / "info")` | Reemplaza a `alert()`; los errores se leen de inmediato |
 | Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |

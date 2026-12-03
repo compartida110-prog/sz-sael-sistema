@@ -4,6 +4,7 @@ renderLayout("vencimientos.html", "Calendario tributario");
 if (!puedeEscribir()) document.getElementById("btn-nuevo-vencimiento").style.display = "none";
 
 let vencimientosActuales = [];
+let numeroDeCarga = 0; // descarta respuestas viejas si se cambia de filtro, pagina o semana rapido
 
 async function cargarClientesEnSelect() {
   const select = document.getElementById("v_id_cliente");
@@ -40,12 +41,14 @@ function enlaceCliente(v) {
   return `<a class="enlace-cliente" href="cliente.html?id=${Number(v.id_cliente)}">${escapeHtml(textoVisible(v.razon_social_nombres))}</a>`;
 }
 
+// La cantidad solo se muestra cuando la lista cabe en una pagina: con varias, contaria solo las filas de esta pagina.
 function filaGrupo(grupo, cantidad) {
-  return `<tr class="fila-grupo"><th scope="colgroup" colspan="6">${escapeHtml(grupo.titulo)} <span class="fila-grupo__n">(${cantidad})</span></th></tr>`;
+  const n = cantidad === null ? "" : ` <span class="fila-grupo__n">(${cantidad})</span>`;
+  return `<tr class="fila-grupo"><th scope="colgroup" colspan="6">${escapeHtml(grupo.titulo)}${n}</th></tr>`;
 }
 
 // Con el orden por urgencia, la lista se parte en bloques con su encabezado (Vencidos, Vencen hoy, Próximos 7 días...).
-function filasConGrupos(visibles) {
+function filasConGrupos(visibles, conCantidad) {
   if (orden.actual().id !== "urgencia") return visibles.map(filaVencimiento);
   const filas = [];
   let anterior = null;
@@ -55,7 +58,7 @@ function filasConGrupos(visibles) {
       filas.push(
         filaGrupo(
           GRUPOS_PLAZO.find((g) => g.id === id),
-          visibles.filter((x) => grupoDePlazo(x) === id).length,
+          conCantidad ? visibles.filter((x) => grupoDePlazo(x) === id).length : null,
         ),
       );
       anterior = id;
@@ -81,77 +84,57 @@ function filaVencimiento(v) {
   </tr>`;
 }
 
-// Orden elegible: por defecto lo mas urgente primero (vencido, luego lo pendiente mas cercano y al final lo cumplido).
+// El orden, el filtro de estado y de plazo y la paginacion los resuelve el servidor (GET /vencimientos).
+// Por defecto lo mas urgente primero (vencido, luego lo pendiente mas cercano y al final lo cumplido).
 const orden = activarOrden({
   select: "orden",
   tabla: "tabla-vencimientos",
   inicial: "urgencia",
-  alCambiar: () => pintar(),
+  alCambiar: () => recargarDesdeLaPrimera(),
   opciones: [
-    { id: "urgencia", texto: "Más urgentes primero", cmp: compararUrgencia },
-    {
-      id: "vence-asc",
-      texto: "Fecha (más próxima primero)",
-      columna: "vence",
-      cmp: (a, b) => String(a.fecha_vencimiento).localeCompare(String(b.fecha_vencimiento)),
-    },
-    {
-      id: "vence-desc",
-      texto: "Fecha (más lejana primero)",
-      columna: "vence",
-      cmp: (a, b) => String(b.fecha_vencimiento).localeCompare(String(a.fecha_vencimiento)),
-    },
-    {
-      id: "cliente-asc",
-      texto: "Cliente (A–Z)",
-      columna: "cliente",
-      cmp: (a, b) => compararTexto(a.razon_social_nombres, b.razon_social_nombres),
-    },
-    {
-      id: "cliente-desc",
-      texto: "Cliente (Z–A)",
-      columna: "cliente",
-      cmp: (a, b) => compararTexto(b.razon_social_nombres, a.razon_social_nombres),
-    },
-    {
-      id: "obligacion-asc",
-      texto: "Obligación (A–Z)",
-      columna: "obligacion",
-      cmp: (a, b) => compararTexto(a.tipo_obligacion, b.tipo_obligacion),
-    },
-    {
-      id: "obligacion-desc",
-      texto: "Obligación (Z–A)",
-      columna: "obligacion",
-      cmp: (a, b) => compararTexto(b.tipo_obligacion, a.tipo_obligacion),
-    },
+    { id: "urgencia", texto: "Más urgentes primero" },
+    { id: "vence-asc", texto: "Fecha (más próxima primero)", columna: "vence" },
+    { id: "vence-desc", texto: "Fecha (más lejana primero)", columna: "vence" },
+    { id: "cliente-asc", texto: "Cliente (A–Z)", columna: "cliente" },
+    { id: "cliente-desc", texto: "Cliente (Z–A)", columna: "cliente" },
+    { id: "obligacion-asc", texto: "Obligación (A–Z)", columna: "obligacion" },
+    { id: "obligacion-desc", texto: "Obligación (Z–A)", columna: "obligacion" },
   ],
 });
 
-// Filtro por plazo, calculado en el navegador sobre la fecha de vencimiento (los cumplidos tambien se filtran por su fecha).
-function dentroDelPeriodo(v, periodo) {
-  if (!periodo) return true;
-  const dias = diasHasta(v.fecha_vencimiento);
-  if (dias === null) return false;
+const paginador = crearPaginador({ contenedor: "paginador-vencimientos", etiqueta: "vencimientos", alCambiar: () => cargar() });
+
+// El plazo se convierte en un rango de fechas (desde / hasta) para el servidor; los cumplidos tambien se filtran por su fecha.
+function rangoDePlazo(periodo) {
   const hoy = hoyIso();
-  const fecha = String(v.fecha_vencimiento).slice(0, 7);
-  if (periodo === "semana") return dias >= 0 && dias <= 7;
-  if (periodo === "mes") return fecha === hoy.slice(0, 7);
-  const [a, m] = hoy.split("-").map(Number);
-  return fecha === `${m === 12 ? a + 1 : a}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;
+  if (periodo === "semana") return { desde: hoy, hasta: sumarDias(hoy, 7) };
+  if (periodo === "mes") return { desde: primerDiaDelMes(hoy), hasta: ultimoDiaDelMes(hoy) };
+  if (periodo === "mes-siguiente") {
+    const siguiente = sumarMeses(primerDiaDelMes(hoy), 1);
+    return { desde: siguiente, hasta: ultimoDiaDelMes(siguiente) };
+  }
+  return null;
 }
 
-let visiblesActuales = [];
-
-function pintar() {
-  if (vista !== "lista") return pintarCalendario();
+// Filtros de la lista como parametros de consulta (sin pagina ni limite).
+function filtrosDeLista() {
+  const params = new URLSearchParams();
   const estado = document.getElementById("f-estado").value;
-  const periodo = document.getElementById("f-periodo").value;
-  const visibles = orden.aplicar(vencimientosActuales.filter((v) => dentroDelPeriodo(v, periodo)));
-  visiblesActuales = visibles;
-  document.getElementById("btn-exportar").hidden = visibles.length === 0;
-  if (visibles.length === 0) {
-    const hayFiltro = estado || periodo;
+  const plazo = rangoDePlazo(document.getElementById("f-periodo").value);
+  if (estado) params.set("estado", estado);
+  if (plazo) {
+    params.set("desde", plazo.desde);
+    params.set("hasta", plazo.hasta);
+  }
+  params.set("orden", orden.actual().id);
+  return params;
+}
+
+function pintarLista(r) {
+  document.getElementById("btn-exportar").hidden = r.total === 0;
+  if (vencimientosActuales.length === 0) {
+    paginador.ocultar();
+    const hayFiltro = document.getElementById("f-estado").value || document.getElementById("f-periodo").value;
     estadoLista(
       "vencimientos",
       "vacio",
@@ -160,19 +143,51 @@ function pintar() {
     );
     return;
   }
-  reemplazarFilas("tabla-vencimientos", filasConGrupos(visibles));
+  reemplazarFilas("tabla-vencimientos", filasConGrupos(vencimientosActuales, r.paginas === 1));
   estadoLista("vencimientos", null);
+  paginador.mostrar(r);
 }
 
-async function cargar() {
-  const estado = document.getElementById("f-estado").value;
-  if (vencimientosActuales.length === 0) estadoLista("vencimientos", "cargando", "Cargando vencimientos…");
+// Lista: una pagina del servidor. Semana y Mes: todos los vencimientos del rango visible (sin paginar).
+async function cargar({ enfocar } = {}) {
+  const esta = ++numeroDeCarga;
+  const enLista = vista === "lista";
+  const bloque = enLista ? "vencimientos" : "calendario";
+  if (vencimientosActuales.length === 0) estadoLista(bloque, "cargando", "Cargando vencimientos…");
   try {
-    vencimientosActuales = await apiFetch(estado ? `/vencimientos?estado=${encodeURIComponent(estado)}` : "/vencimientos");
-    pintar();
+    if (enLista) {
+      const params = filtrosDeLista();
+      params.set("pagina", paginador.pagina);
+      params.set("limite", paginador.limite);
+      const r = await apiFetch(`/vencimientos?${params}`);
+      if (esta !== numeroDeCarga) return;
+      // Si la pagina pedida ya no existe (se filtro o se marcaron cumplidos), se pide la ultima que si.
+      const ultima = r.datos.length === 0 && r.total > 0 ? paginador.ajustar(r.paginas) : null;
+      if (ultima) {
+        paginador.irA(ultima);
+        return cargar();
+      }
+      vencimientosActuales = r.datos;
+      pintarLista(r);
+    } else {
+      const { desde, hasta } = rangoDeVista(vista, ancla);
+      const params = new URLSearchParams({ desde, hasta });
+      const estado = document.getElementById("f-estado").value;
+      if (estado) params.set("estado", estado);
+      const datos = await apiFetch(`/vencimientos?${params}`);
+      if (esta !== numeroDeCarga) return;
+      vencimientosActuales = datos;
+      pintarCalendario(enfocar);
+    }
   } catch (err) {
-    mostrarErrorLista(vista === "lista" ? "vencimientos" : "calendario", err);
+    if (esta === numeroDeCarga) mostrarErrorLista(bloque, err);
   }
+}
+
+// Cambiar un filtro o el orden vuelve a la primera pagina.
+function recargarDesdeLaPrimera() {
+  paginador.primera();
+  return cargar();
 }
 
 delegarAcciones(document.getElementById("tabla-vencimientos"), {
@@ -243,14 +258,15 @@ function cambiarVista(nueva) {
     const hoy = hoyIso();
     seleccion = seleccion && seleccion >= desde && seleccion <= hasta ? seleccion : hoy >= desde && hoy <= hasta ? hoy : null;
   }
-  pintar();
+  vencimientosActuales = []; // cada vista trae sus propios datos: no se muestran los de la otra mientras carga
+  cargar();
 }
 
-function moverCalendario(nuevaAncla) {
+function moverCalendario(nuevaAncla, enfocar) {
   ancla = nuevaAncla;
   const { desde, hasta } = rangoDeVista(vista, ancla);
   if (seleccion && (seleccion < desde || seleccion > hasta)) seleccion = null;
-  pintarCalendario();
+  return cargar({ enfocar });
 }
 
 document.querySelectorAll("[data-vista]").forEach((b) => b.addEventListener("click", () => cambiarVista(b.dataset.vista)));
@@ -258,8 +274,7 @@ document.getElementById("cal-anterior").addEventListener("click", () => moverCal
 document.getElementById("cal-siguiente").addEventListener("click", () => moverCalendario(moverAncla(vista, ancla, 1)));
 document.getElementById("cal-hoy").addEventListener("click", () => {
   seleccion = hoyIso();
-  ancla = seleccion;
-  pintarCalendario(seleccion);
+  moverCalendario(seleccion, seleccion);
 });
 document.getElementById("tabla-calendario").addEventListener("click", (e) => {
   const boton = e.target.closest("[data-dia]");
@@ -280,19 +295,24 @@ document.getElementById("tabla-calendario").addEventListener("keydown", (e) => {
     vecino.tabIndex = 0;
     vecino.focus();
   } else {
-    ancla = destino;
-    pintarCalendario();
-    const nuevo = document.querySelector(`#tabla-calendario [data-dia="${destino}"]`);
-    if (nuevo) nuevo.focus();
+    moverCalendario(destino, destino); // otra semana o mes: se traen sus vencimientos y el foco pasa al dia destino
   }
 });
 delegarAcciones(document.getElementById("detalle-dia"), {
   cumplir: (id) => marcarCumplido(id),
 });
 
-document.getElementById("f-estado").addEventListener("change", cargar);
-document.getElementById("f-periodo").addEventListener("change", pintar);
-document.getElementById("btn-exportar").addEventListener("click", () => {
+document.getElementById("f-estado").addEventListener("change", recargarDesdeLaPrimera);
+document.getElementById("f-periodo").addEventListener("change", recargarDesdeLaPrimera);
+document.getElementById("btn-exportar").addEventListener("click", async (e) => {
+  // El archivo lleva todos los vencimientos que cumplen los filtros, no solo la pagina que se ve.
+  let todos;
+  try {
+    todos = await conBotonOcupado(e.currentTarget, "Exportando…", () => traerTodasLasPaginas("/vencimientos", filtrosDeLista()));
+  } catch (err) {
+    mostrarAviso(err.message, "error");
+    return;
+  }
   exportarCsv(
     "vencimientos",
     [
@@ -303,9 +323,9 @@ document.getElementById("btn-exportar").addEventListener("click", () => {
       { titulo: "Estado", valor: (v) => v.estado },
       { titulo: "Observaciones", valor: (v) => v.observaciones },
     ],
-    visiblesActuales,
+    todos,
   );
-  mostrarAviso(`Se exportaron ${visiblesActuales.length} vencimientos.`, "exito");
+  mostrarAviso(`Se exportaron ${todos.length} vencimientos.`, "exito");
 });
 document.getElementById("btn-nuevo-vencimiento").addEventListener("click", (e) => {
   document.getElementById("error-vencimiento").textContent = "";

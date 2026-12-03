@@ -43,7 +43,7 @@ local y simulando la base de datos (mock de `pool.query`). No requieren una cone
 | Metodo | Ruta | Descripcion | Roles permitidos |
 |---|---|---|---|
 | POST | /api/auth/login | Inicio de sesion (usuario y password) | Publico |
-| GET | /api/clientes | Listar clientes (?buscar=texto) | Cualquier usuario autenticado |
+| GET | /api/clientes | Listar clientes (?buscar=&estado=&orden=&pagina=&limite=, ver *Paginacion*) | Cualquier usuario autenticado |
 | POST | /api/clientes | Registrar cliente | Administrador, Contador |
 | GET | /api/clientes/:id | Obtener un cliente | Cualquier usuario autenticado |
 | PUT | /api/clientes/:id | Actualizar un cliente | Administrador, Contador |
@@ -52,7 +52,7 @@ local y simulando la base de datos (mock de `pool.query`). No requieren una cone
 | POST | /api/clientes/:idCliente/expedientes | Crear expediente | Administrador, Contador |
 | GET | /api/expedientes/:id/documentos | Documentos de un expediente | Cualquier usuario autenticado |
 | POST | /api/expedientes/:id/documentos | Registrar documento (metadata) | Administrador, Contador |
-| GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=&estado=&id_cliente=) | Cualquier usuario autenticado |
+| GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=&estado=&id_cliente=&orden=&pagina=&limite=, ver *Paginacion*) | Cualquier usuario autenticado |
 | POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) | Administrador, Contador |
 | PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento | Administrador, Contador |
 | GET | /api/cronograma | Fechas del cronograma de obligaciones (?periodo=AAAA-MM) | Cualquier usuario autenticado |
@@ -64,6 +64,23 @@ local y simulando la base de datos (mock de `pool.query`). No requieren una cone
 
 Todas las rutas, salvo `/api/auth/login` y `/api/salud`, requieren el header `Authorization: Bearer <token>`.
 Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`) segun la tabla anterior.
+
+## Paginacion y orden
+
+`GET /api/clientes` y `GET /api/vencimientos` filtran, ordenan y paginan en el servidor (`src/utils/paginacion.js`):
+
+| Parametro | Valores | Notas |
+|---|---|---|
+| `pagina` | entero >= 1 | Pagina que se pide (por defecto 1 si solo se manda `limite`) |
+| `limite` | entero de 1 a 100 | Filas por pagina (por defecto 25 si solo se manda `pagina`) |
+| `orden` | clientes: `reciente` (por defecto), `nombre-asc`, `nombre-desc`, `documento-asc`, `documento-desc`. Vencimientos: `vence-asc` (por defecto), `vence-desc`, `urgencia`, `cliente-asc`, `cliente-desc`, `obligacion-asc`, `obligacion-desc` | Siempre con la clave del registro como desempate, para que las paginas no repitan ni omitan filas |
+| `buscar` (clientes) | texto | Parte del nombre o del documento |
+| `estado` | clientes: `Activo`, `Inactivo`. Vencimientos: `Pendiente`, `Vencido`, `Cumplido` | El estado "Vencido" se calcula al leer (pendiente con fecha pasada) |
+
+- **Sin `pagina` ni `limite`** la respuesta es el arreglo de siempre (lo usan el calendario Semana/Mes, la ficha del cliente, el panel y los reportes).
+- **Con `pagina` o `limite`** la respuesta es `{ "datos": [...], "total": 134, "pagina": 2, "limite": 25, "paginas": 6 }`. Una pagina fuera de rango devuelve `datos` vacio con el `total` real.
+- Un valor invalido (`pagina=0`, `limite=101`, `orden` desconocido, `estado` desconocido) responde 400 sin tocar la base de datos.
+- `GET /api/alertas` no pagina todavia.
 
 ## Validaciones de datos
 

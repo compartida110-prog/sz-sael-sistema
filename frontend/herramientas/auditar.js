@@ -112,6 +112,58 @@ async function auditarAxe(pagina, etiqueta, extra = {}) {
     await pagina.waitForTimeout(250);
     await auditarAxe(pagina, `ficha del cliente (${vp.nombre})`);
 
+    // Control de paginas: la base de pruebas tiene pocas filas, asi que se sirve una respuesta paginada de ejemplo (60 filas)
+    // para auditar el paginador dibujado y su uso con el teclado.
+    await pagina.route(/\/api\/(clientes|vencimientos)\?.*pagina=/, async (ruta) => {
+      const url = new URL(ruta.request().url());
+      const esClientes = url.pathname.endsWith("/clientes");
+      const limite = Number(url.searchParams.get("limite") || 25);
+      const numero = Number(url.searchParams.get("pagina") || 1);
+      const filas = Array.from({ length: 60 }, (_, i) =>
+        esClientes
+          ? {
+              id_cliente: i + 1,
+              tipo_cliente: "Natural",
+              razon_social_nombres: `Cliente de ejemplo ${i + 1}`,
+              numero_documento: String(70000000 + i),
+              estado: "Activo",
+            }
+          : {
+              id_vencimiento: i + 1,
+              id_cliente: i + 1,
+              razon_social_nombres: `Cliente de ejemplo ${i + 1}`,
+              tipo_obligacion: "IGV",
+              fecha_vencimiento: `2027-0${(i % 9) + 1}-15`,
+              estado: "Pendiente",
+            },
+      );
+      await ruta.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": FRONT },
+        body: JSON.stringify({
+          datos: filas.slice((numero - 1) * limite, numero * limite),
+          total: 60,
+          pagina: numero,
+          limite,
+          paginas: Math.ceil(60 / limite),
+        }),
+      });
+    });
+    for (const [ruta, id] of [
+      ["pages/clientes.html", "paginador-clientes"],
+      ["pages/vencimientos.html", "paginador-vencimientos"],
+    ]) {
+      await pagina.goto(`${FRONT}/${ruta}`);
+      await pagina.waitForSelector(`#${id}:not([hidden])`);
+      await auditarAxe(pagina, `${ruta.replace("pages/", "").replace(".html", "")} con paginador (${vp.nombre})`);
+      await pagina.focus(`#${id} [data-paginador="siguiente"]`);
+      await pagina.keyboard.press("Enter");
+      await pagina.waitForFunction((i) => /Página 2 de 3/.test(document.getElementById(i + "-limite-pagina").textContent), id);
+      await auditarAxe(pagina, `${ruta.replace("pages/", "").replace(".html", "")} pagina 2 (${vp.nombre})`);
+    }
+    await pagina.unroute(/\/api\/(clientes|vencimientos)\?.*pagina=/);
+
     // Modales abiertos
     for (const [ruta, boton] of MODALES) {
       await pagina.goto(`${FRONT}/${ruta}`);
@@ -119,7 +171,16 @@ async function auditarAxe(pagina, etiqueta, extra = {}) {
       if (boton) {
         await pagina.click(boton);
       } else {
-        await pagina.selectOption("#select-cliente", { index: 1 });
+        // el primer cliente de la lista puede no tener expedientes: se prueba con cada uno hasta encontrar uno que si
+        const opciones = await pagina.locator("#select-cliente option").count();
+        for (let i = 1; i < opciones; i++) {
+          await pagina.selectOption("#select-cliente", { index: i });
+          const hay = await pagina
+            .waitForSelector("#tabla-expedientes tbody tr", { timeout: 2000 })
+            .then(() => true)
+            .catch(() => false);
+          if (hay) break;
+        }
         await pagina.waitForSelector("#tabla-expedientes tbody tr");
         await pagina.click("#tabla-expedientes tbody tr .enlace-fila");
         await pagina.waitForSelector("#tabla-documentos tbody tr, #estado-documentos:not([hidden])");

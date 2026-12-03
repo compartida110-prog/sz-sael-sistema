@@ -102,79 +102,86 @@ function filaCliente(c) {
   </tr>`;
 }
 
-function filtrarPorEstado(clientes) {
-  const estado = document.getElementById("f-estado").value;
-  return estado ? clientes.filter((c) => c.estado === estado) : clientes;
-}
-
-// Orden elegible: por defecto se respeta el de la API (los mas recientes primero).
+// Buscar, filtrar por estado, ordenar y paginar lo hace el servidor (GET /clientes?buscar&estado&orden&pagina&limite):
+// la pagina solo trae las filas que se ven, aunque el estudio tenga cientos de clientes.
 const orden = activarOrden({
   select: "orden",
   tabla: "tabla-clientes",
   inicial: "reciente",
-  alCambiar: () => pintarClientes(),
+  alCambiar: () => recargarDesdeLaPrimera(),
   opciones: [
     { id: "reciente", texto: "Más recientes" },
-    {
-      id: "nombre-asc",
-      texto: "Nombre (A–Z)",
-      columna: "cliente",
-      cmp: (a, b) => compararTexto(a.razon_social_nombres, b.razon_social_nombres),
-    },
-    {
-      id: "nombre-desc",
-      texto: "Nombre (Z–A)",
-      columna: "cliente",
-      cmp: (a, b) => compararTexto(b.razon_social_nombres, a.razon_social_nombres),
-    },
-    {
-      id: "documento-asc",
-      texto: "RUC / DNI (menor a mayor)",
-      columna: "documento",
-      cmp: (a, b) => compararTexto(a.numero_documento, b.numero_documento),
-    },
-    {
-      id: "documento-desc",
-      texto: "RUC / DNI (mayor a menor)",
-      columna: "documento",
-      cmp: (a, b) => compararTexto(b.numero_documento, a.numero_documento),
-    },
+    { id: "nombre-asc", texto: "Nombre (A–Z)", columna: "cliente" },
+    { id: "nombre-desc", texto: "Nombre (Z–A)", columna: "cliente" },
+    { id: "documento-asc", texto: "RUC / DNI (menor a mayor)", columna: "documento" },
+    { id: "documento-desc", texto: "RUC / DNI (mayor a menor)", columna: "documento" },
   ],
 });
 
-let visiblesActuales = [];
+const paginador = crearPaginador({ contenedor: "paginador-clientes", etiqueta: "clientes", alCambiar: () => cargarClientes() });
 
-function pintarClientes() {
-  const visibles = orden.aplicar(filtrarPorEstado(clientesActuales));
-  visiblesActuales = visibles;
-  document.getElementById("btn-exportar").hidden = visibles.length === 0;
-  if (visibles.length === 0) {
-    const hayFiltro = document.getElementById("buscar").value.trim() || document.getElementById("f-estado").value;
+// Filtros activos como parametros de la consulta (sin pagina ni limite).
+function filtrosDeClientes() {
+  const params = new URLSearchParams();
+  const buscar = document.getElementById("buscar").value.trim();
+  const estado = document.getElementById("f-estado").value;
+  if (buscar) params.set("buscar", buscar);
+  if (estado) params.set("estado", estado);
+  params.set("orden", orden.actual().id);
+  return params;
+}
+
+function hayFiltroActivo() {
+  return Boolean(document.getElementById("buscar").value.trim() || document.getElementById("f-estado").value);
+}
+
+function pintarClientes(total) {
+  document.getElementById("btn-exportar").hidden = total === 0;
+  if (clientesActuales.length === 0) {
+    paginador.ocultar();
     estadoLista(
       "clientes",
       "vacio",
-      hayFiltro ? "No se encontraron clientes" : "Aún no hay clientes registrados",
-      hayFiltro ? "Pruebe con otro nombre, documento o filtro." : puedeEscribir() ? "Registre el primero con el botón Nuevo cliente." : "",
+      hayFiltroActivo() ? "No se encontraron clientes" : "Aún no hay clientes registrados",
+      hayFiltroActivo()
+        ? "Pruebe con otro nombre, documento o filtro."
+        : puedeEscribir()
+          ? "Registre el primero con el botón Nuevo cliente."
+          : "",
     );
     return;
   }
-  reemplazarFilas("tabla-clientes", visibles.map(filaCliente));
+  reemplazarFilas("tabla-clientes", clientesActuales.map(filaCliente));
   estadoLista("clientes", null);
 }
 
 async function cargarClientes() {
-  const filtro = document.getElementById("buscar").value;
   const esta = ++numeroDeCarga;
   if (clientesActuales.length === 0) estadoLista("clientes", "cargando", "Cargando clientes…");
   try {
-    const query = filtro ? `?buscar=${encodeURIComponent(filtro)}` : "";
-    const clientes = await apiFetch(`/clientes${query}`);
+    const params = filtrosDeClientes();
+    params.set("pagina", paginador.pagina);
+    params.set("limite", paginador.limite);
+    const r = await apiFetch(`/clientes?${params}`);
     if (esta !== numeroDeCarga) return;
-    clientesActuales = clientes;
-    pintarClientes();
+    // Si tras filtrar o dar de baja la pagina pedida ya no existe, se pide la ultima que si.
+    const ultima = r.datos.length === 0 && r.total > 0 ? paginador.ajustar(r.paginas) : null;
+    if (ultima) {
+      paginador.irA(ultima);
+      return cargarClientes();
+    }
+    clientesActuales = r.datos;
+    pintarClientes(r.total);
+    if (r.total > 0) paginador.mostrar(r);
   } catch (err) {
     if (esta === numeroDeCarga) mostrarErrorLista("clientes", err);
   }
+}
+
+// Cambiar un filtro, la busqueda o el orden vuelve a la primera pagina.
+function recargarDesdeLaPrimera() {
+  paginador.primera();
+  return cargarClientes();
 }
 
 delegarAcciones(document.getElementById("tabla-clientes"), {
@@ -193,10 +200,18 @@ delegarAcciones(document.getElementById("tabla-clientes"), {
 });
 
 document.getElementById("btn-nuevo-cliente").addEventListener("click", (e) => abrirModal(e.currentTarget));
-document.getElementById("buscar").addEventListener("input", cargarClientes);
-document.getElementById("f-estado").addEventListener("change", pintarClientes);
+document.getElementById("buscar").addEventListener("input", recargarDesdeLaPrimera);
+document.getElementById("f-estado").addEventListener("change", recargarDesdeLaPrimera);
 
-document.getElementById("btn-exportar").addEventListener("click", () => {
+document.getElementById("btn-exportar").addEventListener("click", async (e) => {
+  // El archivo lleva todos los clientes que cumplen los filtros, no solo la pagina que se ve.
+  let todos;
+  try {
+    todos = await conBotonOcupado(e.currentTarget, "Exportando…", () => traerTodasLasPaginas("/clientes", filtrosDeClientes()));
+  } catch (err) {
+    mostrarAviso(err.message, "error");
+    return;
+  }
   exportarCsv(
     "clientes",
     [
@@ -208,9 +223,9 @@ document.getElementById("btn-exportar").addEventListener("click", () => {
       { titulo: "Dirección", valor: (c) => c.direccion },
       { titulo: "Estado", valor: (c) => c.estado },
     ],
-    visiblesActuales,
+    todos,
   );
-  mostrarAviso(`Se exportaron ${visiblesActuales.length} clientes.`, "exito");
+  mostrarAviso(`Se exportaron ${todos.length} clientes.`, "exito");
 });
 
 // Reglas por campo (ui.js: validarFormulario). Los mensajes salen junto al campo, no en un cuadro aparte.

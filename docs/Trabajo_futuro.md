@@ -20,7 +20,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Paginacion en los listados (`clientes`, `vencimientos`, `alertas`) | Hoy devuelven todo; con miles de filas la respuesta y la pantalla se vuelven lentas | Medio (backend y frontend) |
+| Paginacion de `alertas` (y de los reportes) | `clientes` y `vencimientos` ya paginan en el servidor; `alertas` y el reporte siguen trayendo todo, y el panel y el reporte calculan sus cifras en el navegador | Medio (backend y frontend) |
 | Indice sobre `vencimientos_tributarios(estado, fecha_vencimiento)` si crece la tabla | El estado "Vencido" se calcula al leer; con muchos datos conviene indexar | Bajo |
 | Sistema de migraciones numeradas con registro de cuales se aplicaron | Hoy las migraciones de `docs/migraciones/` se aplican a mano | Medio |
 | Respaldos automaticos probados (restauracion verificada) y copia fuera del servidor | La guia describe el respaldo, pero no hay verificacion automatica | Bajo |
@@ -54,6 +54,6 @@ campos: cuando el backend las ofrezca, la pantalla correspondiente se agrega sin
 | Pantalla de usuarios (alta, baja, cambio de rol) | `GET/POST/PATCH /api/usuarios` solo para Administrador | Sin pantalla; hoy se usa `npm run crear-usuario` |
 | Cambio de contrasena propio y obligar a cambiar la inicial | `PATCH /api/usuarios/yo/password` y un indicador `debe_cambiar_password` en la respuesta del login | Sin pantalla |
 | Sesion en cookie `HttpOnly` (reemplaza `localStorage`) | Login que fije la cookie (`SameSite`), `POST /api/auth/logout` que la borre y `GET /api/auth/yo` para conocer al usuario | `js/api.js` concentra el token (`getToken`, `setSesion`, `apiFetch`): solo hay que cambiar ese archivo |
-| Paginacion y busqueda en el servidor | Parametros `pagina`, `limite` y `q` y un total en la respuesta de `clientes`, `vencimientos` y `alertas` | Las listas ya tienen estados de carga, vacio y error; falta el control de paginas |
+| Paginacion en `alertas` | Parametros `pagina` y `limite` con total, como en `clientes` y `vencimientos` | `js/paginador.js` ya sirve para cualquier lista: basta con pasarle la respuesta del servidor |
 | Fecha de cumplimiento del vencimiento | Campo `fecha_cumplimiento` al marcar como cumplido | Hoy solo se envia `{ "estado": "Cumplido" }` |
 | Documento con archivo adjunto | Subida de archivos (ver Seguridad) y una ruta para descargarlos | Hoy solo se registra la referencia |

@@ -1409,3 +1409,46 @@ th[aria-sort="descending"] {
   margin: 2px 0 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Paginador (js/paginador.js) ---------- */
+.paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3, 12px) var(--esp-4, 16px);
+  padding: var(--esp-3, 12px) var(--esp-4, 16px);
+  border-top: 1px solid var(--borde, #ddd);
+}
+.paginador[hidden] {
+  display: none;
+}
+.paginador__resumen {
+  margin: 0;
+  font-size: 0.875rem;
+}
+.paginador__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.paginador__limite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.paginador__pagina {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .paginador {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .paginador__controles {
+    justify-content: space-between;
+  }
+}

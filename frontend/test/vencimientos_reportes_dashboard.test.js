@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { abrirPagina, esperarHasta, filas, botonesCon } = require("./helpers");
 
 const vencimientos = [
+  { id_vencimiento: 3, razon_social_nombres: "Luis Diaz", tipo_obligacion: "PLAME", fecha_vencimiento: "2026-10-12", estado: "Vencido" },
   {
     id_vencimiento: 1,
     razon_social_nombres: "Perez & Hijos <SAC>",
@@ -12,7 +13,6 @@ const vencimientos = [
     observaciones: "<script>x</script>",
   },
   { id_vencimiento: 2, razon_social_nombres: "Ana Lopez", tipo_obligacion: "PDT 621", fecha_vencimiento: "2026-11-12", estado: "Cumplido" },
-  { id_vencimiento: 3, razon_social_nombres: "Luis Diaz", tipo_obligacion: "PLAME", fecha_vencimiento: "2026-10-12", estado: "Vencido" },
 ];
 const alertas = [
   {
@@ -41,7 +41,7 @@ const rutas = {
 test("vencimientos: lista todo y muestra como texto los datos con HTML", async () => {
   const p = await abrirPagina("pages/vencimientos.html", { rol: "Administrador", rutas });
   await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 3);
-  // el orden por defecto es por urgencia: vencido, luego pendiente, al final cumplido
+  // el servidor entrega el orden por urgencia: vencido, luego pendiente, al final cumplido
   const fila = filas(p.document, "tabla-vencimientos")[1];
   assert.equal(fila.children[0].textContent, "Perez & Hijos <SAC>");
   assert.equal(fila.children[4].textContent, "<script>x</script>");

@@ -23,13 +23,30 @@ const botonVista = (p, vista) => p.document.querySelector(`[data-vista="${vista}
 const celdaDia = (p, dia) => p.document.querySelector(`#tabla-calendario [data-dia="${dia}"]`);
 
 // ---------- Lista agrupada por plazo ----------
+// Llegan en el orden por urgencia que entrega el servidor (GET /vencimientos?orden=urgencia).
 const venc = [
   {
-    id_vencimiento: 1,
-    id_cliente: 1,
-    razon_social_nombres: "Zeta SAC",
-    tipo_obligacion: "IGV",
-    fecha_vencimiento: enDias(10),
+    id_vencimiento: 5,
+    id_cliente: 5,
+    razon_social_nombres: "Delta SAC",
+    tipo_obligacion: "Renta",
+    fecha_vencimiento: enDias(-30),
+    estado: "Vencido",
+  },
+  {
+    id_vencimiento: 3,
+    id_cliente: 3,
+    razon_social_nombres: "Alfa SAC",
+    tipo_obligacion: "Renta",
+    fecha_vencimiento: enDias(-4),
+    estado: "Vencido",
+  },
+  {
+    id_vencimiento: 6,
+    id_cliente: 6,
+    razon_social_nombres: "Hoy SAC",
+    tipo_obligacion: "Libros",
+    fecha_vencimiento: HOY,
     estado: "Pendiente",
   },
   {
@@ -41,12 +58,12 @@ const venc = [
     estado: "Pendiente",
   },
   {
-    id_vencimiento: 3,
-    id_cliente: 3,
-    razon_social_nombres: "Alfa SAC",
-    tipo_obligacion: "Renta",
-    fecha_vencimiento: enDias(-4),
-    estado: "Vencido",
+    id_vencimiento: 1,
+    id_cliente: 1,
+    razon_social_nombres: "Zeta SAC",
+    tipo_obligacion: "IGV",
+    fecha_vencimiento: enDias(10),
+    estado: "Pendiente",
   },
   {
     id_vencimiento: 4,
@@ -55,22 +72,6 @@ const venc = [
     tipo_obligacion: "IGV",
     fecha_vencimiento: enDias(-20),
     estado: "Cumplido",
-  },
-  {
-    id_vencimiento: 5,
-    id_cliente: 5,
-    razon_social_nombres: "Delta SAC",
-    tipo_obligacion: "Renta",
-    fecha_vencimiento: enDias(-30),
-    estado: "Vencido",
-  },
-  {
-    id_vencimiento: 6,
-    id_cliente: 6,
-    razon_social_nombres: "Hoy SAC",
-    tipo_obligacion: "Libros",
-    fecha_vencimiento: HOY,
-    estado: "Pendiente",
   },
 ];
 
@@ -101,7 +102,7 @@ test("lista: los encabezados de grupo no cuentan como datos ni se etiquetan, y d
   const lista = p.document.getElementById("orden");
   lista.value = "cliente-asc";
   lista.dispatchEvent(new p.window.Event("change"));
-  assert.equal(p.document.querySelectorAll("#tabla-vencimientos .fila-grupo").length, 0);
+  await esperarHasta(() => p.document.querySelectorAll("#tabla-vencimientos .fila-grupo").length === 0);
   assert.equal(filas(p.document, "tabla-vencimientos").length, venc.length);
 });
 
@@ -160,6 +161,7 @@ const delDia = [
 async function abrirMes(rol = "Administrador") {
   const p = await abrirLista(rol, delDia);
   clic(p, botonVista(p, "mes"));
+  await esperarHasta(() => celdaDia(p, HOY));
   return p;
 }
 
@@ -202,7 +204,9 @@ test("mes: cada dia anuncia cuantos vencimientos tiene; los nombres de la rejill
 
 test("mes: Siguiente muestra el mes que viene, se elige un dia y se marca cumplido desde su detalle", async () => {
   const p = await abrirMes();
+  const mesActual = p.document.getElementById("titulo-calendario").textContent;
   p.document.getElementById("cal-siguiente").click();
+  await esperarHasta(() => p.document.getElementById("titulo-calendario").textContent !== mesActual);
   const dia = celdaDia(p, primeroDelMesSiguiente);
   assert.match(dia.getAttribute("aria-label"), /1 vencimiento$/);
   assert.equal(p.document.querySelector("#detalle-dia .lista-venc__item"), null, "hoy ya no esta a la vista: se limpia el dia elegido");
@@ -225,9 +229,9 @@ test("mes: Hoy vuelve al mes actual y elige el dia de hoy; Anterior retrocede", 
   const titulo = p.document.getElementById("titulo-calendario");
   const actual = titulo.textContent;
   p.document.getElementById("cal-anterior").click();
-  assert.notEqual(titulo.textContent, actual);
+  await esperarHasta(() => titulo.textContent !== actual);
   p.document.getElementById("cal-hoy").click();
-  assert.equal(titulo.textContent, actual);
+  await esperarHasta(() => titulo.textContent === actual);
   assert.equal(celdaDia(p, HOY).getAttribute("aria-pressed"), "true");
 });
 
@@ -242,7 +246,10 @@ test("mes: el filtro de estado vuelve a pedir los datos y se queda en el calenda
   const lista = p.document.getElementById("f-estado");
   lista.value = "Vencido";
   lista.dispatchEvent(new p.window.Event("change"));
-  await esperarHasta(() => p.llamadas.some((l) => l.ruta === "/vencimientos?estado=Vencido"));
+  // se piden los dias que se ven (desde / hasta) ya filtrados por estado
+  await esperarHasta(() =>
+    p.llamadas.some((l) => /^\/vencimientos\?desde=\d{4}-\d\d-\d\d&hasta=\d{4}-\d\d-\d\d&estado=Vencido$/.test(l.ruta)),
+  );
   assert.equal(p.document.getElementById("seccion-calendario").hidden, false);
 });
 
@@ -258,6 +265,8 @@ test("mes: con las flechas se pasa de un dia a otro, una semana arriba o abajo",
     assert.equal(celdaDia(p, HOY).tabIndex, -1);
   }
   tecla(p, p.document.activeElement, "ArrowUp");
+  // una semana antes puede caer en el mes anterior: se piden sus datos y el foco llega al dia destino
+  await esperarHasta(() => p.document.activeElement.dataset.dia && p.document.activeElement.dataset.dia < manana);
   assert.ok(p.document.activeElement.dataset.dia < manana, "arriba es una semana antes");
 });
 
@@ -265,6 +274,7 @@ test("mes: con las flechas se pasa de un dia a otro, una semana arriba o abajo",
 test("semana: una sola fila de siete dias; Siguiente avanza una semana y las flechas cruzan de semana", async () => {
   const p = await abrirLista("Administrador", delDia);
   clic(p, botonVista(p, "semana"));
+  await esperarHasta(() => celdaDia(p, HOY));
   assert.equal(p.document.querySelectorAll("#tabla-calendario tbody tr").length, 1);
   assert.equal(p.document.querySelectorAll("#tabla-calendario tbody td").length, 7);
   assert.ok(p.document.getElementById("tabla-calendario").classList.contains("calendario--semana"));
@@ -275,17 +285,18 @@ test("semana: una sola fila de siete dias; Siguiente avanza una semana y las fle
   const domingo = [...p.document.querySelectorAll("#tabla-calendario [data-dia]")].pop();
   domingo.focus();
   tecla(p, domingo, "ArrowRight");
-  assert.notEqual(titulo.textContent, semana, "pasa a la semana siguiente");
+  await esperarHasta(() => titulo.textContent !== semana); // pasa a la semana siguiente
   const lunes = p.window.eval(`sumarDias("${domingo.dataset.dia}", 1)`);
-  assert.equal(p.document.activeElement.dataset.dia, lunes);
+  await esperarHasta(() => p.document.activeElement.dataset.dia === lunes);
   p.document.getElementById("cal-hoy").click();
-  assert.equal(titulo.textContent, semana);
+  await esperarHasta(() => titulo.textContent === semana);
 });
 
 test("semana: al volver a la lista se muestran de nuevo el plazo, el orden y el detalle desaparece", async () => {
   const p = await abrirLista("Administrador", delDia);
   clic(p, botonVista(p, "semana"));
   clic(p, botonVista(p, "lista"));
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === delDia.length);
   assert.equal(p.document.getElementById("seccion-lista").hidden, false);
   assert.equal(p.document.getElementById("seccion-calendario").hidden, true);
   assert.equal(p.document.getElementById("seccion-detalle").hidden, true);
@@ -306,6 +317,7 @@ test("calendario: los datos con HTML se muestran como texto en la rejilla y en e
   ];
   const p = await abrirLista("Administrador", mal);
   clic(p, botonVista(p, "mes"));
+  await esperarHasta(() => p.document.querySelector(".cal-chip"));
   assert.equal(p.document.querySelectorAll("#tabla-calendario img, #detalle-dia img, #detalle-dia b").length, 0);
   assert.match(p.document.querySelector(".cal-chip").textContent, /<img src=x onerror=alert\(1\)>/);
   assert.equal(p.alertas.length, 0);

@@ -10,12 +10,13 @@ function enDias(n) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// Llegan en el orden por urgencia que entrega el servidor (orden=urgencia): vencido mas atrasado, pendiente mas cercano, cumplido.
 const vencimientos = [
-  { id_vencimiento: 1, razon_social_nombres: "Zeta SAC", tipo_obligacion: "IGV", fecha_vencimiento: enDias(10), estado: "Pendiente" },
-  { id_vencimiento: 2, razon_social_nombres: "Beta SAC", tipo_obligacion: "PLAME", fecha_vencimiento: enDias(2), estado: "Pendiente" },
-  { id_vencimiento: 3, razon_social_nombres: "Alfa SAC", tipo_obligacion: "Renta", fecha_vencimiento: enDias(-4), estado: "Vencido" },
-  { id_vencimiento: 4, razon_social_nombres: "Gama SAC", tipo_obligacion: "IGV", fecha_vencimiento: enDias(-20), estado: "Cumplido" },
   { id_vencimiento: 5, razon_social_nombres: "Delta SAC", tipo_obligacion: "Renta", fecha_vencimiento: enDias(-30), estado: "Vencido" },
+  { id_vencimiento: 3, razon_social_nombres: "Alfa SAC", tipo_obligacion: "Renta", fecha_vencimiento: enDias(-4), estado: "Vencido" },
+  { id_vencimiento: 2, razon_social_nombres: "Beta SAC", tipo_obligacion: "PLAME", fecha_vencimiento: enDias(2), estado: "Pendiente" },
+  { id_vencimiento: 1, razon_social_nombres: "Zeta SAC", tipo_obligacion: "IGV", fecha_vencimiento: enDias(10), estado: "Pendiente" },
+  { id_vencimiento: 4, razon_social_nombres: "Gama SAC", tipo_obligacion: "IGV", fecha_vencimiento: enDias(-20), estado: "Cumplido" },
 ];
 const rutasVenc = { "GET /vencimientos": vencimientos, "GET /clientes": [] };
 
@@ -33,10 +34,14 @@ function cambiar(p, id, valor) {
   el.dispatchEvent(new p.window.Event("change", { bubbles: true }));
 }
 
-test("calendario: por defecto lo vencido va primero (lo mas atrasado arriba), luego lo pendiente cercano y al final lo cumplido", async () => {
+test("calendario: por defecto pide el orden por urgencia: vencido, pendiente cercano y al final lo cumplido", async () => {
   const p = await abrirCalendario();
   assert.deepEqual(nombres(p), ["Delta SAC", "Alfa SAC", "Beta SAC", "Zeta SAC", "Gama SAC"]);
   assert.equal(p.document.getElementById("orden").value, "urgencia");
+  const consulta = new URLSearchParams(p.llamadas.find((l) => l.ruta.startsWith("/vencimientos?")).ruta.split("?")[1]);
+  assert.equal(consulta.get("orden"), "urgencia");
+  assert.equal(consulta.get("pagina"), "1");
+  assert.equal(consulta.get("limite"), "25");
 });
 
 test("calendario: cada fila muestra el plazo debajo de la fecha", async () => {
@@ -48,38 +53,48 @@ test("calendario: cada fila muestra el plazo debajo de la fecha", async () => {
 test("calendario: la lista 'Ordenar por' y los encabezados cambian el orden y anuncian aria-sort", async () => {
   const p = await abrirCalendario();
   cambiar(p, "orden", "cliente-asc");
+  await esperarHasta(() => nombres(p)[0] === "Alfa SAC");
   assert.deepEqual(nombres(p), ["Alfa SAC", "Beta SAC", "Delta SAC", "Gama SAC", "Zeta SAC"]);
+  assert.ok(
+    p.llamadas.some((l) => l.ruta.includes("orden=cliente-asc")),
+    "el orden lo resuelve el servidor",
+  );
   const thCliente = p.document.querySelector('#tabla-vencimientos th[data-orden="cliente"]');
   assert.equal(thCliente.getAttribute("aria-sort"), "ascending");
   assert.equal(p.document.querySelector('#tabla-vencimientos th[data-orden="vence"]').getAttribute("aria-sort"), "none");
 
   // un clic en el encabezado alterna ascendente/descendente
   thCliente.querySelector("button").click();
+  await esperarHasta(() => nombres(p)[0] === "Zeta SAC");
   assert.deepEqual(nombres(p), ["Zeta SAC", "Gama SAC", "Delta SAC", "Beta SAC", "Alfa SAC"]);
   assert.equal(thCliente.getAttribute("aria-sort"), "descending");
   assert.equal(p.document.getElementById("orden").value, "cliente-desc");
 
   // y un clic en otra columna la ordena de forma ascendente
   p.document.querySelector('#tabla-vencimientos th[data-orden="vence"] button').click();
+  await esperarHasta(() => nombres(p)[0] === "Delta SAC");
   assert.deepEqual(nombres(p), ["Delta SAC", "Gama SAC", "Alfa SAC", "Beta SAC", "Zeta SAC"]);
 });
 
 test("calendario: el filtro de plazo muestra solo lo que vence en los proximos 7 dias", async () => {
   const p = await abrirCalendario();
   cambiar(p, "f-periodo", "semana");
+  await esperarHasta(() => nombres(p).length === 1);
   assert.deepEqual(nombres(p), ["Beta SAC"]);
+  // el plazo viaja como rango de fechas: de hoy a dentro de 7 dias
+  assert.ok(p.llamadas.some((l) => l.ruta.includes(`desde=${enDias(0)}`) && l.ruta.includes(`hasta=${enDias(7)}`)));
   cambiar(p, "f-periodo", "");
-  assert.equal(nombres(p).length, 5);
+  await esperarHasta(() => nombres(p).length === 5);
 });
 
 test("calendario: sin coincidencias con el filtro de plazo se explica el motivo", async () => {
   const p = await abrirPagina("pages/vencimientos.html", {
     rol: "Administrador",
-    rutas: { "GET /vencimientos": [vencimientos[2]], "GET /clientes": [] },
+    rutas: { "GET /vencimientos": [vencimientos[1]], "GET /clientes": [] },
   });
   await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 1);
   cambiar(p, "f-periodo", "semana");
-  assert.match(p.document.getElementById("estado-vencimientos").textContent, /No hay vencimientos con esos filtros/);
+  await esperarHasta(() => /No hay vencimientos con esos filtros/.test(p.document.getElementById("estado-vencimientos").textContent));
   assert.equal(p.document.getElementById("btn-exportar").hidden, true);
 });
 
@@ -96,8 +111,9 @@ test("exportar: descarga un CSV con lo que se ve en pantalla, en el mismo orden"
   assert.equal(p.document.getElementById("btn-exportar").hidden, false);
   cambiar(p, "f-periodo", "mes-siguiente"); // probablemente vacio: el boton se oculta
   cambiar(p, "f-periodo", "");
+  await esperarHasta(() => nombres(p).length === 5);
   p.document.getElementById("btn-exportar").click();
-  assert.equal(descargas.length, 1);
+  await esperarHasta(() => descargas.length === 1);
   assert.match(descargas[0].nombre, /^vencimientos-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.equal(descargas[0].tipo, "text/csv;charset=utf-8");
   const lineas = descargas[0].contenido.replace(/^﻿/, "").trim().split("\r\n");
@@ -138,10 +154,16 @@ test("clientes: se pueden ordenar por nombre y exportar", async () => {
   await esperarHasta(() => filas(p.document, "tabla-clientes").length === 2);
   assert.deepEqual(nombres(p, "tabla-clientes"), ["Zeta SAC", "alberto Ruiz"], "por defecto, el orden de la API");
   cambiar(p, "orden", "nombre-asc");
+  await esperarHasta(() => nombres(p, "tabla-clientes")[0] === "alberto Ruiz");
   assert.deepEqual(nombres(p, "tabla-clientes"), ["alberto Ruiz", "Zeta SAC"], "sin distinguir mayusculas");
+  assert.ok(
+    p.llamadas.some((l) => l.ruta.includes("orden=nombre-asc")),
+    "el orden lo resuelve el servidor",
+  );
   const descargas = [];
   p.window.descargarArchivo = (nombre, contenido) => descargas.push({ nombre, contenido });
   p.document.getElementById("btn-exportar").click();
+  await esperarHasta(() => descargas.length === 1);
   assert.match(descargas[0].nombre, /^clientes-/);
   assert.match(descargas[0].contenido, /alberto Ruiz,Natural,75490717/);
 });
@@ -309,7 +331,7 @@ test("panel: resume la semana y deja los vencimientos mas urgentes arriba, sin l
 test("panel: si no vence nada se dice asi", async () => {
   const p = await abrirPagina("pages/dashboard.html", {
     rol: "Contador",
-    rutas: { "GET /vencimientos": [vencimientos[0]], "GET /alertas": [] },
+    rutas: { "GET /vencimientos": [vencimientos[3]], "GET /alertas": [] },
   });
   await esperarHasta(() => p.document.getElementById("resumen-semana").textContent !== "");
   assert.equal(p.document.getElementById("resumen-semana").textContent, "Nada vence en los próximos 7 días.");
@@ -318,7 +340,7 @@ test("panel: si no vence nada se dice asi", async () => {
 test("panel: si todo esta cumplido se muestra un estado vacio claro", async () => {
   const p = await abrirPagina("pages/dashboard.html", {
     rol: "Contador",
-    rutas: { "GET /vencimientos": [vencimientos[3]], "GET /alertas": [] },
+    rutas: { "GET /vencimientos": [vencimientos[4]], "GET /alertas": [] },
   });
   await esperarHasta(() => /No quedan vencimientos pendientes/.test(p.document.getElementById("estado-proximos").textContent));
 });
@@ -409,6 +431,7 @@ test("las obligaciones del calendario y el CSV tambien salen con tilde", async (
   const descargas = [];
   p.window.descargarArchivo = (nombre, contenido) => descargas.push(contenido);
   p.document.getElementById("btn-exportar").click();
+  await esperarHasta(() => descargas.length === 1);
   assert.match(descargas[0], /Declaración mensual IGV-Renta/);
 });
 

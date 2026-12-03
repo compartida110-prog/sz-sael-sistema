@@ -2,28 +2,48 @@ const pool = require("../config/db");
 const { validarTexto, validarEntero, validarEnum, validarFecha, leerIdParam, aEntero, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
 const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
+const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 
 // Largos maximos y valores permitidos = docs/modelo_base_datos.sql (tabla vencimientos_tributarios)
 const MAX = { tipo_obligacion: 100, observaciones: 255 };
 const ESTADOS_VENCIMIENTO = ["Pendiente", "Cumplido", "Vencido"];
 
+// Ordenes permitidos (?orden=). "urgencia": primero lo vencido (lo mas atrasado arriba), luego lo pendiente (lo mas
+// cercano arriba) y al final lo cumplido (lo mas reciente arriba), igual que las pantallas. Todos terminan en
+// id_vencimiento para que la paginacion sea estable.
+const ESTADO_V = estadoCalculadoSql("v");
+const ORDENES_VENCIMIENTOS = {
+  "vence-asc": "v.fecha_vencimiento ASC, v.id_vencimiento ASC",
+  "vence-desc": "v.fecha_vencimiento DESC, v.id_vencimiento DESC",
+  urgencia: `CASE WHEN ${ESTADO_V} = 'Cumplido' THEN 2 WHEN ${ESTADO_V} = 'Vencido' THEN 0 ELSE 1 END,
+             CASE WHEN ${ESTADO_V} = 'Cumplido' THEN -TO_DAYS(v.fecha_vencimiento) ELSE TO_DAYS(v.fecha_vencimiento) END,
+             v.id_vencimiento ASC`,
+  "cliente-asc": "c.razon_social_nombres ASC, v.fecha_vencimiento ASC, v.id_vencimiento ASC",
+  "cliente-desc": "c.razon_social_nombres DESC, v.fecha_vencimiento ASC, v.id_vencimiento ASC",
+  "obligacion-asc": "v.tipo_obligacion ASC, v.fecha_vencimiento ASC, v.id_vencimiento ASC",
+  "obligacion-desc": "v.tipo_obligacion DESC, v.fecha_vencimiento ASC, v.id_vencimiento ASC",
+};
+
 // GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&estado=Pendiente|Cumplido|Vencido&id_cliente=N
+//                      &orden=vence-asc|vence-desc|urgencia|cliente-asc|...&pagina=1&limite=25
 // El campo "estado" de la respuesta es el calculado: un Pendiente con fecha anterior a hoy se muestra "Vencido"
 // (ver utils/estadosVencimiento.js). El filtro ?estado usa ese mismo estado calculado.
+// Sin pagina ni limite devuelve un arreglo con todo; con alguno, { datos, total, pagina, limite, paginas }.
 async function listarVencimientos(req, res) {
-  const { desde, hasta, estado, id_cliente } = req.query;
+  const { desde, hasta, estado, id_cliente, orden } = req.query;
+  const paginacion = leerPaginacion(req.query);
+  const ordenLeido = leerOrden(orden, ORDENES_VENCIMIENTOS, { porDefecto: "vence-asc" });
   const error = primerError(
     validarFecha(desde, "desde", { obligatorio: false }),
     validarFecha(hasta, "hasta", { obligatorio: false }),
     validarEnum(estado, "estado", ESTADOS_VENCIMIENTO, { obligatorio: false }),
-    validarEntero(id_cliente, "id_cliente", { obligatorio: false })
+    validarEntero(id_cliente, "id_cliente", { obligatorio: false }),
+    paginacion.error,
+    ordenLeido.error
   );
   if (error) return res.status(400).json({ mensaje: error });
   try {
-    let sql = `SELECT v.id_vencimiento, v.id_cliente, v.tipo_obligacion, v.fecha_vencimiento,
-                      ${estadoCalculadoSql("v")} AS estado,
-                      v.observaciones, c.razon_social_nombres
-               FROM vencimientos_tributarios v
+    const desdeSql = ` FROM vencimientos_tributarios v
                JOIN clientes c ON c.id_cliente = v.id_cliente`;
     const params = [];
     const condiciones = [];
@@ -32,11 +52,23 @@ async function listarVencimientos(req, res) {
     if (hasta) { condiciones.push("v.fecha_vencimiento <= ?"); params.push(hasta); }
     if (estado) { condiciones.push(`${estadoCalculadoSql("v")} = ?`); params.push(estado); }
     if (id_cliente) { condiciones.push("v.id_cliente = ?"); params.push(aEntero(id_cliente)); }
-    if (condiciones.length) sql += " WHERE " + condiciones.join(" AND ");
-    sql += " ORDER BY v.fecha_vencimiento ASC";
+    const donde = condiciones.length ? " WHERE " + condiciones.join(" AND ") : "";
+    const columnas = `SELECT v.id_vencimiento, v.id_cliente, v.tipo_obligacion, v.fecha_vencimiento,
+                      ${ESTADO_V} AS estado,
+                      v.observaciones, c.razon_social_nombres`;
+    const ordenar = ` ORDER BY ${ordenLeido.clausula}`;
 
-    const [rows] = await pool.query(sql, params);
-    return res.json(rows);
+    if (!paginacion.paginar) {
+      const [rows] = await pool.query(columnas + desdeSql + donde + ordenar, params);
+      return res.json(rows);
+    }
+    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total${desdeSql}${donde}`, params);
+    const [rows] = await pool.query(`${columnas}${desdeSql}${donde}${ordenar} LIMIT ? OFFSET ?`, [
+      ...params,
+      paginacion.limite,
+      paginacion.desplazamiento,
+    ]);
+    return res.json(respuestaPaginada(rows, total, paginacion));
   } catch (err) {
     console.error(err);
     return res.status(500).json({ mensaje: "Error al listar vencimientos" });

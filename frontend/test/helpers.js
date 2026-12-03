@@ -15,7 +15,38 @@ function usuarioDe(rol) {
   return { id_usuario: 1, nombres_apellidos: "Usuario de Prueba", usuario: "prueba", rol };
 }
 
-// rutas: { "GET /clientes": datos | (opts) => datos, ... }  (la ruta es la que recibe apiFetch, sin /api)
+// Los listados de clientes y vencimientos los filtran, ordenan y paginan en el servidor. Para no repetir ese trabajo en cada prueba,
+// una ruta que devuelve un arreglo se responde "como el servidor": aplica buscar, estado, desde, hasta y orden, y si la
+// consulta trae pagina o limite devuelve { datos, total, pagina, limite, paginas }. Una ruta que ya devuelve ese objeto se deja tal cual.
+// El orden "urgencia" y "reciente" respetan el orden del arreglo de la prueba (el servidor los resuelve con su propia regla).
+function comoServidor(ruta, params, filas) {
+  if (ruta !== "/clientes" && ruta !== "/vencimientos") return filas;
+  let r = [...filas];
+  const buscar = (params.get("buscar") || "").toLowerCase();
+  if (buscar) r = r.filter((c) => `${c.razon_social_nombres} ${c.numero_documento}`.toLowerCase().includes(buscar));
+  if (params.get("estado")) r = r.filter((f) => f.estado === params.get("estado"));
+  if (params.get("desde")) r = r.filter((v) => String(v.fecha_vencimiento).slice(0, 10) >= params.get("desde"));
+  if (params.get("hasta")) r = r.filter((v) => String(v.fecha_vencimiento).slice(0, 10) <= params.get("hasta"));
+  const campos = {
+    nombre: (f) => f.razon_social_nombres,
+    cliente: (f) => f.razon_social_nombres,
+    documento: (f) => f.numero_documento,
+    obligacion: (f) => f.tipo_obligacion,
+    vence: (f) => String(f.fecha_vencimiento),
+  };
+  const [campo, sentido] = (params.get("orden") || "").split("-");
+  if (campos[campo] && sentido) {
+    const signo = sentido === "desc" ? -1 : 1;
+    r.sort((a, b) => signo * String(campos[campo](a)).localeCompare(String(campos[campo](b)), "es"));
+  }
+  if (!params.has("pagina") && !params.has("limite")) return r;
+  const limite = Number(params.get("limite") || 25);
+  const pagina = Number(params.get("pagina") || 1);
+  const paginas = Math.max(1, Math.ceil(r.length / limite));
+  return { datos: r.slice((pagina - 1) * limite, pagina * limite), total: r.length, pagina, limite, paginas };
+}
+
+// rutas: { "GET /clientes": datos | (opts, consulta) => datos, ... }  (la ruta es la que recibe apiFetch, sin /api)
 // Responde 404 a lo que no este definido. Cada llamada queda registrada en `llamadas`.
 function backendFalso(rutas) {
   const llamadas = [];
@@ -29,7 +60,9 @@ function backendFalso(rutas) {
     if (handler === undefined) {
       return { status: 404, ok: false, json: async () => ({ mensaje: "Recurso no encontrado" }) };
     }
-    const data = typeof handler === "function" ? handler(opts) : handler;
+    let data = typeof handler === "function" ? handler(opts, new URLSearchParams(ruta.split("?")[1] || "")) : handler;
+    if (metodo === "GET" && Array.isArray(data))
+      data = comoServidor(sinQuery.slice(4), new URLSearchParams(ruta.split("?")[1] || ""), data);
     if (data && data.__red) throw new TypeError("Failed to fetch"); // servidor inalcanzable
     if (data && data.__status) {
       return { status: data.__status, ok: data.__status < 400, json: async () => data.cuerpo };

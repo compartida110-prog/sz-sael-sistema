@@ -31,12 +31,13 @@ las alertas activas con sus dias restantes y los proximos vencimientos, **lo mas
 
 ## 4. Clientes
 
-- **Buscar**: escribir en el cuadro de busqueda parte del nombre, RUC o DNI; la lista se filtra mientras se escribe.
+- **Buscar**: escribir en el cuadro de busqueda parte del nombre, RUC o DNI; la lista se filtra mientras se escribe. La busqueda, el filtro de estado y el orden los hace el servidor sobre **todos** los clientes, no solo los que se ven.
 - **Nuevo cliente**: pulsar *+ Nuevo cliente* y completar tipo (persona natural o juridica), nombre o razon social, documento,
   telefono y correo. El **DNI debe tener 8 digitos** y el **RUC 11 digitos**; el correo es opcional pero debe tener formato valido.
   No pueden existir dos clientes con el mismo documento.
 - **Ordenar**: la lista *Ordenar por* (o un clic en los encabezados *Cliente* y *RUC / DNI*) ordena por nombre o documento; otro clic en el mismo encabezado invierte el orden.
-- **Exportar CSV**: descarga lo que se ve en pantalla (con el filtro y el orden elegidos) en un archivo que se abre en Excel.
+- **Paginas**: la lista muestra 25 clientes por pagina. Bajo la tabla, *Anterior* y *Siguiente* cambian de pagina, el resumen dice cuantos hay (*Mostrando 26-50 de 134 clientes*) y *Por pagina* permite ver 10, 25, 50 o 100. Al buscar, filtrar u ordenar se vuelve a la primera pagina. Si hay 10 clientes o menos, el control no aparece.
+- **Exportar CSV**: descarga **todos** los clientes que cumplen la busqueda y el filtro (con el orden elegido), no solo los de la pagina que se ve, en un archivo que se abre en Excel.
 - **Editar**: cambia nombre, telefono y correo. El tipo de cliente y el documento no se pueden modificar una vez registrados.
 - **Dar de baja**: marca al cliente como inactivo (no se borra su informacion). Solo el Administrador puede hacerlo. Antes de aplicarlo, el sistema pide confirmacion en un cuadro propio (se cancela con *Cancelar* o *Esc*).
 - **Reactivar**: un cliente inactivo muestra el boton *Reactivar* (solo Administrador, tambien con confirmacion); vuelve a poder elegirse al registrar vencimientos.
@@ -67,7 +68,8 @@ Hay tres **vistas**, que se eligen con los botones *Lista*, *Semana* y *Mes*:
 
 - **Orden** (vista Lista): por defecto lo mas urgente primero (lo vencido mas atrasado arriba, luego lo pendiente mas cercano y al final lo cumplido). Se puede cambiar con *Ordenar por* o con un clic en los encabezados *Cliente*, *Obligacion* y *Vence*.
 - **Plazo**: filtra por los proximos 7 dias, este mes o el proximo mes (se combina con el filtro de estado).
-- **Exportar CSV**: descarga la lista tal como se ve.
+- **Paginas**: en la vista Lista se muestran 25 vencimientos por pagina, con los mismos controles que en Clientes (*Anterior*, *Siguiente*, *Por pagina*). Con mas de una pagina, los encabezados de bloque (*Vencidos*, *Vencen hoy*...) ya no indican cantidad, porque solo contarian las filas de esa pagina. Cambiar el estado, el plazo o el orden vuelve a la primera pagina. Las vistas Semana y Mes no se paginan: traen todos los vencimientos de los dias que se ven.
+- **Exportar CSV**: descarga **todos** los vencimientos que cumplen los filtros de la vista Lista, no solo los de la pagina que se ve.
 - **Nuevo vencimiento**: elegir cliente (solo activos), escribir la obligacion, la fecha y los **dias de anticipacion** de la alerta
   (por defecto 5). Al guardarlo se crea automaticamente su alerta.
 - **Marcar cumplido**: disponible en los vencimientos pendientes y tambien en los **vencidos** (una obligacion presentada con retraso se deja registrada como cumplida).

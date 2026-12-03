@@ -2,6 +2,7 @@ const pool = require("../config/db");
 const { esCorreoValido, esNumeroDocumentoValido } = require("../utils/validadores");
 const { validarTexto, validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
+const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 
 // Largos maximos = columnas de docs/modelo_base_datos.sql (tabla clientes)
 const TIPOS_CLIENTE = ["Natural", "Juridica"];
@@ -16,25 +17,54 @@ function errorCorreo(correo) {
   return esCorreoValido(correo) ? null : "El correo no tiene un formato valido";
 }
 
-// GET /api/clientes?buscar=texto
+// Ordenes permitidos (?orden=). Todos terminan en id_cliente para que la paginacion sea estable.
+const ORDENES_CLIENTES = {
+  reciente: "fecha_registro DESC, id_cliente DESC",
+  "nombre-asc": "razon_social_nombres ASC, id_cliente ASC",
+  "nombre-desc": "razon_social_nombres DESC, id_cliente DESC",
+  "documento-asc": "numero_documento ASC, id_cliente ASC",
+  "documento-desc": "numero_documento DESC, id_cliente DESC",
+};
+
+// GET /api/clientes?buscar=texto&estado=Activo|Inactivo&orden=reciente|nombre-asc|...&pagina=1&limite=25
+// Sin pagina ni limite devuelve un arreglo con todo; con alguno, { datos, total, pagina, limite, paginas }.
 async function listarClientes(req, res) {
-  const { buscar } = req.query;
-  const error = validarTexto(buscar, "buscar", { max: 100 });
+  const { buscar, estado, orden } = req.query;
+  const paginacion = leerPaginacion(req.query);
+  const ordenLeido = leerOrden(orden, ORDENES_CLIENTES, { porDefecto: "reciente" });
+  const error = primerError(
+    validarTexto(buscar, "buscar", { max: 100 }),
+    validarEnum(estado, "estado", ESTADOS_CLIENTE, { obligatorio: false }),
+    paginacion.error,
+    ordenLeido.error
+  );
   if (error) return res.status(400).json({ mensaje: error });
   try {
-    let sql = `SELECT id_cliente, tipo_cliente, razon_social_nombres, numero_documento,
-                      telefono, correo, direccion, estado, fecha_registro
-               FROM clientes`;
+    let desde = ` FROM clientes`;
+    const condiciones = [];
     const params = [];
 
     if (buscar && buscar.trim()) {
-      sql += ` WHERE razon_social_nombres LIKE ? OR numero_documento LIKE ?`;
+      condiciones.push("(razon_social_nombres LIKE ? OR numero_documento LIKE ?)");
       params.push(`%${buscar.trim()}%`, `%${buscar.trim()}%`);
     }
-    sql += " ORDER BY fecha_registro DESC";
+    if (estado) {
+      condiciones.push("estado = ?");
+      params.push(estado);
+    }
+    if (condiciones.length) desde += " WHERE " + condiciones.join(" AND ");
 
-    const [rows] = await pool.query(sql, params);
-    return res.json(rows);
+    const columnas = `SELECT id_cliente, tipo_cliente, razon_social_nombres, numero_documento,
+                      telefono, correo, direccion, estado, fecha_registro`;
+    const ordenar = ` ORDER BY ${ordenLeido.clausula}`;
+
+    if (!paginacion.paginar) {
+      const [rows] = await pool.query(columnas + desde + ordenar, params);
+      return res.json(rows);
+    }
+    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total${desde}`, params);
+    const [rows] = await pool.query(`${columnas}${desde}${ordenar} LIMIT ? OFFSET ?`, [...params, paginacion.limite, paginacion.desplazamiento]);
+    return res.json(respuestaPaginada(rows, total, paginacion));
   } catch (err) {
     console.error(err);
     return res.status(500).json({ mensaje: "Error al listar clientes" });
