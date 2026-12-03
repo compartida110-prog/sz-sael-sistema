@@ -4,7 +4,15 @@ const { abrirPagina, esperarHasta, filas, botonesCon } = require("./helpers");
 
 const NOMBRE_RARO = `Merceria "La O'Brien" <b>SAC</b>`;
 const clientes = [
-  { id_cliente: 1, tipo_cliente: "Juridica", razon_social_nombres: NOMBRE_RARO, numero_documento: "20602219250", estado: "Activo", telefono: "999", correo: "a@b.com" },
+  {
+    id_cliente: 1,
+    tipo_cliente: "Juridica",
+    razon_social_nombres: NOMBRE_RARO,
+    numero_documento: "20602219250",
+    estado: "Activo",
+    telefono: "999",
+    correo: "a@b.com",
+  },
   { id_cliente: 2, tipo_cliente: "Natural", razon_social_nombres: "Juan Perez", numero_documento: "75490717", estado: "Inactivo" },
 ];
 
@@ -53,8 +61,12 @@ test("clientes: el Asistente solo consulta (sin botones de escritura)", async ()
 test("clientes: dar de baja pide confirmacion y llama a DELETE", async () => {
   const p = await cargar("Administrador", { "DELETE /clientes/1": { mensaje: "ok" } });
   botonesCon(p.document, "Dar de baja")[0].click();
+  // ya no se usa el confirm() del navegador: se abre un dialogo propio y la baja espera a que se acepte
+  await esperarHasta(() => p.document.getElementById("dialogo-confirmar")?.classList.contains("open"));
+  assert.equal(p.confirmaciones.length, 0);
+  assert.ok(!p.llamadas.some((l) => l.metodo === "DELETE"), "no se da de baja antes de confirmar");
+  p.document.getElementById("dialogo-confirmar-ok").click();
   await esperarHasta(() => p.llamadas.some((l) => l.metodo === "DELETE"));
-  assert.equal(p.confirmaciones.length, 1);
   assert.ok(p.llamadas.some((l) => l.metodo === "DELETE" && l.ruta === "/clientes/1"));
 });
 
@@ -64,7 +76,7 @@ test("clientes: si la API rechaza el alta (400) el mensaje se muestra en el form
   });
   p.document.getElementById("btn-nuevo-cliente").click();
   p.document.getElementById("razon_social_nombres").value = "Prueba";
-  p.document.getElementById("numero_documento").value = "123";
+  p.document.getElementById("numero_documento").value = "12345678";
   p.document.getElementById("form-cliente").dispatchEvent(new p.window.Event("submit", { cancelable: true }));
   await esperarHasta(() => p.document.getElementById("error-cliente").textContent !== "");
   assert.equal(p.document.getElementById("error-cliente").textContent, "El DNI debe tener 8 digitos");

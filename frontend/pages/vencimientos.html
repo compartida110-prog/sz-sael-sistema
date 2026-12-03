@@ -34,7 +34,21 @@
             <option value="Cumplido">Cumplidos</option>
           </select>
         </div>
+        <div class="campo">
+          <label for="f-periodo">Plazo</label>
+          <select id="f-periodo">
+            <option value="">Todos</option>
+            <option value="semana">Próximos 7 días</option>
+            <option value="mes">Este mes</option>
+            <option value="mes-siguiente">Próximo mes</option>
+          </select>
+        </div>
+        <div class="campo campo--orden">
+          <label for="orden">Ordenar por</label>
+          <select id="orden"></select>
+        </div>
         <div class="espaciador"></div>
+        <button type="button" class="btn btn--secundario" id="btn-exportar" hidden><span data-icono="descargar" aria-hidden="true"></span>Exportar CSV</button>
         <button type="button" class="btn" id="btn-nuevo-vencimiento"><span data-icono="mas" aria-hidden="true"></span>Nuevo vencimiento</button>
       </div>
 
@@ -45,7 +59,7 @@
             <caption class="solo-lectores">Vencimientos tributarios</caption>
             <thead>
               <tr>
-                <th scope="col">Cliente</th><th scope="col">Obligación</th><th scope="col">Vence</th><th scope="col">Estado</th><th scope="col">Observaciones</th>
+                <th scope="col" data-orden="cliente">Cliente</th><th scope="col" data-orden="obligacion">Obligación</th><th scope="col" data-orden="vence">Vence</th><th scope="col">Estado</th><th scope="col">Observaciones</th>
                 <th scope="col"><span class="solo-lectores">Acciones</span></th>
               </tr>
             </thead>
@@ -59,7 +73,7 @@
   <div class="modal-bg" id="modal-bg">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-vencimiento">
       <h2 class="modal__titulo" id="titulo-modal-vencimiento">Nuevo vencimiento</h2>
-      <form id="form-vencimiento" aria-describedby="error-vencimiento">
+      <form id="form-vencimiento" aria-describedby="error-vencimiento" novalidate>
         <div class="campo">
           <label for="v_id_cliente">Cliente</label>
           <select id="v_id_cliente" required>
@@ -97,6 +111,7 @@
   <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/ui.js"></script>
+  <script src="../js/tablas.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/paginas/vencimientos.js"></script>
 </body>

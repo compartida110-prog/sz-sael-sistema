@@ -69,7 +69,7 @@ test("las tablas usan delegacion de eventos: los botones llevan data-accion y da
   ];
   const p = await abrirPagina("pages/clientes.html", { rol: "Administrador", rutas: { "GET /clientes": clientes } });
   await esperarHasta(() => p.document.querySelector("#tabla-clientes tbody tr"));
-  const botones = [...p.document.querySelectorAll("#tabla-clientes button")];
+  const botones = [...p.document.querySelectorAll("#tabla-clientes tbody button")];
   assert.deepEqual(
     botones.map((b) => [b.dataset.accion, b.dataset.id]),
     [

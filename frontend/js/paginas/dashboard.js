@@ -1,4 +1,4 @@
-// Panel principal (pages/dashboard.html). Requiere api.js, ui.js, layout.js.
+// Panel principal (pages/dashboard.html). Requiere api.js, ui.js, tablas.js, layout.js.
 requiereSesion();
 renderLayout("dashboard.html", "Panel principal");
 
@@ -10,9 +10,25 @@ function filaProximoVencimiento(v) {
   return `<tr>
     <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
     <td>${escapeHtml(v.tipo_obligacion)}</td>
-    <td class="fecha">${escapeHtml(formatearFecha(v.fecha_vencimiento))}</td>
+    <td class="fecha"><span class="fecha__valor">${escapeHtml(formatearFecha(v.fecha_vencimiento))}<span class="fecha__plazo">${escapeHtml(textoPlazo(v))}</span></span></td>
     <td>${insignia(v.estado)}</td>
   </tr>`;
+}
+
+// "Esta semana: 2 vencimientos en los proximos 7 dias y 1 ya vencido."
+function resumenSemana(vencimientos) {
+  const abiertos = vencimientos.filter((v) => v.estado !== "Cumplido");
+  const vencidos = abiertos.filter((v) => v.estado === "Vencido").length;
+  const proximos = abiertos.filter((v) => {
+    const dias = diasHasta(v.fecha_vencimiento);
+    return v.estado !== "Vencido" && dias !== null && dias >= 0 && dias <= 7;
+  }).length;
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  if (proximos === 0 && vencidos === 0) return "Nada vence en los próximos 7 días.";
+  const partes = [];
+  if (proximos > 0) partes.push(`${plural(proximos, "vencimiento", "vencimientos")} en los próximos 7 días`);
+  if (vencidos > 0) partes.push(`${plural(vencidos, "ya vencido", "ya vencidos")}`);
+  return `Esta semana: ${partes.join(" y ")}.`;
 }
 
 function filaAlertaPanel(a) {
@@ -33,7 +49,14 @@ async function cargarVencimientos() {
       estadoLista("proximos", "vacio", "Aún no hay vencimientos registrados", "Registre el primero desde el Calendario tributario.");
       return;
     }
-    reemplazarFilas("tabla-vencimientos", vencimientos.slice(0, 8).map(filaProximoVencimiento));
+    // Lo mas urgente primero; lo ya cumplido no es "proximo".
+    const abiertos = vencimientos.filter((v) => v.estado !== "Cumplido").sort(compararUrgencia);
+    document.getElementById("resumen-semana").textContent = resumenSemana(vencimientos);
+    if (abiertos.length === 0) {
+      estadoLista("proximos", "vacio", "No quedan vencimientos pendientes", "Todo lo registrado está cumplido.");
+      return;
+    }
+    reemplazarFilas("tabla-vencimientos", abiertos.slice(0, 8).map(filaProximoVencimiento));
     estadoLista("proximos", null);
   } catch (err) {
     mostrarErrorLista("proximos", err);

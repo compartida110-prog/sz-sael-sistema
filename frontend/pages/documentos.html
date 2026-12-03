@@ -68,7 +68,7 @@
   <div class="modal-bg" id="modal-bg-expediente">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-expediente">
       <h2 class="modal__titulo" id="titulo-modal-expediente">Nuevo expediente</h2>
-      <form id="form-expediente" aria-describedby="error-expediente">
+      <form id="form-expediente" aria-describedby="error-expediente" novalidate>
         <div class="campo">
           <label for="exp_nombre">Nombre del expediente</label>
           <input id="exp_nombre" required maxlength="150" placeholder="Ej. Declaración Anual 2026" autocomplete="off">
@@ -89,7 +89,7 @@
   <div class="modal-bg" id="modal-bg-documento">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-documento">
       <h2 class="modal__titulo" id="titulo-modal-documento">Registrar documento</h2>
-      <form id="form-documento" aria-describedby="error-documento">
+      <form id="form-documento" aria-describedby="error-documento" novalidate>
         <div class="campo">
           <label for="doc_nombre">Nombre del archivo</label>
           <input id="doc_nombre" required maxlength="200" placeholder="Ej. declaracion_2026.pdf" autocomplete="off">

@@ -31,5 +31,5 @@ test("las tablas muestran las fechas formateadas", async () => {
   });
   const { esperarHasta, filas } = require("./helpers");
   await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 1);
-  assert.match(filas(p.document, "tabla-vencimientos")[0].children[2].textContent, /^12 dic\.? 2026$/);
+  assert.match(filas(p.document, "tabla-vencimientos")[0].children[2].textContent, /^12 dic\.? 2026/);
 });

@@ -82,6 +82,7 @@ function cerrarDialogo(id) {
   const fondo = document.getElementById(id);
   if (!fondo || !fondo.classList.contains("open")) return;
   fondo.classList.remove("open");
+  if (fondo._alCerrar) fondo._alCerrar();
   const i = DIALOGOS_ABIERTOS.indexOf(fondo);
   if (i >= 0) DIALOGOS_ABIERTOS.splice(i, 1);
   if (DIALOGOS_ABIERTOS.length === 0) {
@@ -176,6 +177,19 @@ function reemplazarFilas(idTabla, filasHtml) {
   let cuerpo = tabla.tBodies[0];
   if (!cuerpo) cuerpo = tabla.appendChild(document.createElement("tbody"));
   cuerpo.innerHTML = filasHtml.join("");
+  etiquetarCeldas(tabla);
+}
+
+// Cada celda recibe el nombre de su columna (data-etiqueta): en pantallas angostas la tabla se apila como tarjetas
+// y la etiqueta se muestra delante del valor (ver css/componentes.css).
+function etiquetarCeldas(tabla) {
+  if (!tabla.tHead || !tabla.tHead.rows[0]) return;
+  const nombres = [...tabla.tHead.rows[0].cells].map((th) => th.textContent.trim());
+  tabla.querySelectorAll("tbody tr").forEach((tr) => {
+    [...tr.cells].forEach((td, i) => {
+      if (nombres[i] && !td.classList.contains("acciones")) td.dataset.etiqueta = nombres[i];
+    });
+  });
 }
 
 // ---------- Insignias de estado: punto de color + texto ----------
@@ -222,4 +236,98 @@ async function conBotonOcupado(boton, textoOcupado, operacion) {
     boton.removeAttribute("aria-busy");
     boton.textContent = original;
   }
+}
+
+// ---------- Confirmacion propia (reemplaza a confirm()) ----------
+// Devuelve una promesa: true si la persona confirma, false si cancela, pulsa Escape o hace clic fuera.
+//   if (await confirmar({ titulo: "Dar de baja a Perez", mensaje: "...", confirmar: "Dar de baja", peligro: true })) { ... }
+// El foco inicial queda en "Cancelar": una accion destructiva nunca se confirma con un Enter distraido.
+function confirmar({ titulo, mensaje, confirmar: textoOk = "Confirmar", peligro = false, disparador }) {
+  return new Promise((resolver) => {
+    let fondo = document.getElementById("dialogo-confirmar");
+    if (!fondo) {
+      fondo = document.createElement("div");
+      fondo.className = "modal-bg";
+      fondo.id = "dialogo-confirmar";
+      fondo.innerHTML = `
+        <div class="modal modal--confirmar" role="alertdialog" aria-modal="true" aria-labelledby="dialogo-confirmar-titulo" aria-describedby="dialogo-confirmar-texto">
+          <h2 class="modal__titulo" id="dialogo-confirmar-titulo"></h2>
+          <p class="modal__texto" id="dialogo-confirmar-texto"></p>
+          <div class="modal__acciones">
+            <button type="button" class="btn btn--secundario" data-cerrar-dialogo data-foco-inicial>Cancelar</button>
+            <button type="button" class="btn" id="dialogo-confirmar-ok"></button>
+          </div>
+        </div>`;
+      document.body.appendChild(fondo);
+      prepararDialogo(fondo);
+    }
+    fondo.querySelector("#dialogo-confirmar-titulo").textContent = titulo;
+    fondo.querySelector("#dialogo-confirmar-texto").textContent = mensaje;
+    const ok = fondo.querySelector("#dialogo-confirmar-ok");
+    ok.textContent = textoOk;
+    ok.className = `btn${peligro ? " btn--peligro" : ""}`;
+    // Cerrar de cualquier otra forma (Cancelar, Escape, clic fuera) equivale a cancelar.
+    ok.onclick = () => {
+      fondo._alCerrar = null;
+      cerrarDialogo(fondo.id);
+      resolver(true);
+    };
+    fondo._alCerrar = () => {
+      fondo._alCerrar = null;
+      resolver(false);
+    };
+    abrirDialogo(fondo.id, disparador);
+  });
+}
+
+// ---------- Errores por campo en formularios ----------
+// El mensaje aparece justo debajo del campo, el campo se marca con aria-invalid y queda unido a su mensaje con aria-describedby;
+// al enviar, el foco va al primer campo con error. Los formularios usan "novalidate" para que el aviso sea siempre el propio.
+function marcarCampo(idCampo, mensaje) {
+  const campo = document.getElementById(idCampo);
+  if (!campo) return false;
+  let aviso = document.getElementById(`error-campo-${idCampo}`);
+  if (!aviso) {
+    aviso = document.createElement("span");
+    aviso.className = "campo__error";
+    aviso.id = `error-campo-${idCampo}`;
+    campo.insertAdjacentElement("afterend", aviso);
+  }
+  aviso.textContent = mensaje;
+  campo.setAttribute("aria-invalid", "true");
+  const ids = new Set((campo.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
+  ids.add(aviso.id);
+  campo.setAttribute("aria-describedby", [...ids].join(" "));
+  return true;
+}
+
+function limpiarErroresDeCampos(formulario) {
+  formulario.querySelectorAll(".campo__error").forEach((e) => e.remove());
+  formulario.querySelectorAll("[aria-invalid]").forEach((c) => {
+    c.removeAttribute("aria-invalid");
+    const ids = (c.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && !id.startsWith("error-campo-"));
+    if (ids.length) c.setAttribute("aria-describedby", ids.join(" "));
+    else c.removeAttribute("aria-describedby");
+  });
+}
+
+// Revisa los campos obligatorios y las reglas propias { idCampo: (valor) => "mensaje" | "" }.
+// Devuelve true si todo esta bien; si no, marca los errores y enfoca el primero.
+function validarFormulario(formulario, reglas = {}) {
+  limpiarErroresDeCampos(formulario);
+  let primero = null;
+  [...formulario.elements].forEach((c) => {
+    if (!c.id || c.disabled || c.type === "submit" || c.type === "button") return;
+    const valor = String(c.value || "").trim();
+    let mensaje = "";
+    if (c.required && valor === "") mensaje = "Complete este campo.";
+    else if (valor !== "" && reglas[c.id]) mensaje = reglas[c.id](valor) || "";
+    else if (valor === "" && reglas[c.id] && reglas[c.id].tambienVacio) mensaje = reglas[c.id](valor) || "";
+    if (mensaje) {
+      marcarCampo(c.id, mensaje);
+      if (!primero) primero = c;
+    }
+  });
+  if (primero) primero.focus();
+  return !primero;
 }

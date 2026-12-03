@@ -43,7 +43,7 @@ test("formulario: un 400 muestra el mensaje de la API junto al formulario y deja
   });
   p.document.getElementById("btn-nuevo-cliente").click();
   p.document.getElementById("razon_social_nombres").value = "Prueba";
-  p.document.getElementById("numero_documento").value = "123";
+  p.document.getElementById("numero_documento").value = "12345678";
   p.document.getElementById("form-cliente").dispatchEvent(new p.window.Event("submit", { cancelable: true }));
   await esperarHasta(() => p.document.getElementById("error-cliente").textContent !== "");
   assert.equal(p.document.getElementById("error-cliente").textContent, "El numero de documento ya esta registrado");

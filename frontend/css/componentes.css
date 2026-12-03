@@ -328,6 +328,9 @@
 .stat-card.ok .label::before {
   background: var(--color-exito);
 }
+.stat-card.neutro .label::before {
+  background: var(--color-texto-suave); /* un total no es ni bueno ni malo: punto neutro */
+}
 
 /* ---------- Tablas ---------- */
 /* Contenedor con desplazamiento: el encabezado queda fijo al recorrer una lista larga */
@@ -912,4 +915,152 @@ body.modal-abierto {
 .modal,
 .sidebar {
   overscroll-behavior: contain;
+}
+
+/* ---------- Orden de tablas ---------- */
+.th-orden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  padding: var(--espacio-1) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+.th-orden:hover {
+  color: var(--color-tinta);
+}
+/* Pista de que el encabezado se puede ordenar */
+th[aria-sort="none"] .th-orden:hover .th-orden__flecha::after,
+th[aria-sort="none"] .th-orden:focus-visible .th-orden__flecha::after {
+  content: "\2195";
+  opacity: 0.55;
+}
+.th-orden__flecha {
+  display: inline-block;
+  min-width: 0.75rem;
+  color: var(--color-acento-texto);
+}
+th[aria-sort="ascending"] .th-orden__flecha::after {
+  content: "\2191";
+}
+th[aria-sort="descending"] .th-orden__flecha::after {
+  content: "\2193";
+}
+th[aria-sort="ascending"],
+th[aria-sort="descending"] {
+  color: var(--color-tinta);
+}
+.campo--orden {
+  min-width: 13rem;
+}
+
+/* Fecha con su plazo debajo ("12 dic 2026" / "Faltan 3 dias") */
+.tabla .fecha__plazo {
+  display: block;
+  font-size: var(--texto-xs);
+  color: var(--color-texto-suave);
+  white-space: nowrap;
+}
+
+/* ---------- Dialogo de confirmacion ---------- */
+.modal--confirmar {
+  width: min(26rem, 100%);
+}
+.modal__texto {
+  color: var(--color-texto-suave);
+  line-height: 1.55;
+}
+
+/* ---------- Tablas apiladas en pantallas angostas ----------
+   En el celular cada fila es una tarjeta: el nombre arriba, cada dato con su etiqueta y las acciones al pie.
+   Asi el estado y los botones se ven sin desplazar de lado. Las etiquetas salen de data-etiqueta (ui.js: etiquetarCeldas). */
+@media (max-width: 40rem) {
+  .tabla-contenedor {
+    max-height: none;
+    overflow: visible;
+  }
+  .tabla {
+    min-width: 0;
+  }
+  .tabla,
+  .tabla tbody,
+  .tabla tbody tr,
+  .tabla tbody td {
+    display: block;
+    width: 100%;
+  }
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tabla tbody tr {
+    padding: var(--espacio-4);
+    border-bottom: 1px solid var(--color-linea);
+  }
+  .tabla tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .tabla tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--espacio-4);
+    padding: var(--espacio-1) 0;
+    border: 0;
+    text-align: right;
+  }
+  .tabla tbody td::before {
+    content: attr(data-etiqueta);
+    flex: none;
+    font-size: var(--texto-xs);
+    color: var(--color-texto-suave);
+    text-align: left;
+  }
+  .tabla tbody td:first-child {
+    display: block;
+    padding-bottom: var(--espacio-2);
+    font-size: var(--texto-base);
+    font-weight: 600;
+    text-align: left;
+  }
+  .tabla tbody td:first-child::before {
+    content: none;
+  }
+  .tabla tbody td:empty {
+    display: none;
+  }
+  .tabla tbody td.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--espacio-2);
+    padding-top: var(--espacio-3);
+  }
+  .tabla tbody td.acciones::before {
+    content: none;
+  }
+  .tabla .acciones > * + * {
+    margin-left: 0;
+  }
+  .tabla .fecha__plazo {
+    display: inline;
+    margin-left: var(--espacio-2);
+  }
+  .tabla tbody tr.fila-clic.seleccionada td:first-child {
+    box-shadow: none;
+  }
+  .tabla tbody tr.fila-clic.seleccionada {
+    box-shadow: inset 3px 0 0 var(--color-primario);
+  }
+  .herramientas .campo--orden {
+    min-width: 0;
+  }
 }

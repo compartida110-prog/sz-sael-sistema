@@ -41,7 +41,8 @@ const rutas = {
 test("vencimientos: lista todo y muestra como texto los datos con HTML", async () => {
   const p = await abrirPagina("pages/vencimientos.html", { rol: "Administrador", rutas });
   await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 3);
-  const fila = filas(p.document, "tabla-vencimientos")[0];
+  // el orden por defecto es por urgencia: vencido, luego pendiente, al final cumplido
+  const fila = filas(p.document, "tabla-vencimientos")[1];
   assert.equal(fila.children[0].textContent, "Perez & Hijos <SAC>");
   assert.equal(fila.children[4].textContent, "<script>x</script>");
   assert.equal(fila.querySelector("script"), null);
@@ -107,7 +108,8 @@ test("dashboard: muestra el resumen de alertas y los proximos vencimientos", asy
   await esperarHasta(() => p.document.querySelectorAll("#stat-row-alertas .stat-card").length === 3);
   const nums = [...p.document.querySelectorAll("#stat-row-alertas .num")].map((n) => n.textContent);
   assert.deepEqual(nums, ["2", "1", "1"]); // activas, por vencer, ya vencidas
-  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 3);
+  // "Próximos" no incluye lo ya cumplido
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 2);
 });
 
 test("login: credenciales incorrectas muestran el mensaje de la API", async () => {

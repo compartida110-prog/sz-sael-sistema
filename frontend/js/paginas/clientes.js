@@ -1,4 +1,4 @@
-// Clientes (pages/clientes.html). Requiere api.js, ui.js, layout.js.
+// Clientes (pages/clientes.html). Requiere api.js, ui.js, tablas.js, layout.js.
 requiereSesion();
 renderLayout("clientes.html", "Clientes");
 if (!puedeEscribir()) document.getElementById("btn-nuevo-cliente").style.display = "none";
@@ -18,6 +18,7 @@ function abrirModal(disparador) {
   document.getElementById("tipo_cliente").disabled = false;
   document.getElementById("numero_documento").disabled = false;
   document.getElementById("form-cliente").reset();
+  limpiarErroresDeCampos(document.getElementById("form-cliente"));
   document.getElementById("error-cliente").textContent = "";
   abrirDialogo("modal-bg", disparador);
 }
@@ -38,13 +39,20 @@ function editarCliente(c, disparador) {
   document.getElementById("telefono").value = c.telefono || "";
   document.getElementById("correo").value = c.correo || "";
   document.getElementById("direccion").value = c.direccion || "";
+  limpiarErroresDeCampos(document.getElementById("form-cliente"));
   document.getElementById("error-cliente").textContent = "";
   abrirDialogo("modal-bg", disparador);
 }
 
-async function darDeBaja(id, nombre) {
-  if (!confirm(`¿Dar de baja a "${nombre}"? El cliente quedará como inactivo y no podrá elegirse al registrar nuevos vencimientos.`))
-    return;
+async function darDeBaja(id, nombre, disparador) {
+  const acepto = await confirmar({
+    titulo: "¿Dar de baja al cliente?",
+    mensaje: `"${nombre}" quedará como inactivo y no podrá elegirse al registrar nuevos vencimientos. Podrá reactivarlo después.`,
+    confirmar: "Dar de baja",
+    peligro: true,
+    disparador,
+  });
+  if (!acepto) return;
   try {
     await apiFetch(`/clientes/${id}`, { method: "DELETE" });
     mostrarAviso("Cliente dado de baja.", "exito");
@@ -54,14 +62,35 @@ async function darDeBaja(id, nombre) {
   }
 }
 
+async function reactivarCliente(id, nombre, disparador) {
+  const acepto = await confirmar({
+    titulo: "¿Reactivar al cliente?",
+    mensaje: `"${nombre}" volverá a estar activo y podrá elegirse al registrar vencimientos.`,
+    confirmar: "Reactivar",
+    disparador,
+  });
+  if (!acepto) return;
+  try {
+    await apiFetch(`/clientes/${id}`, { method: "PUT", body: JSON.stringify({ estado: "Activo" }) });
+    mostrarAviso("Cliente reactivado.", "exito");
+    cargarClientes();
+  } catch (err) {
+    mostrarAviso(err.message, "error");
+  }
+}
+
 function filaCliente(c) {
   const puedeBaja = c.estado === "Activo" && esAdministrador();
+  const puedeReactivar = c.estado === "Inactivo" && esAdministrador();
   const acciones = [
     puedeEscribir()
       ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="editar" data-id="${Number(c.id_cliente)}">Editar</button>`
       : "",
     puedeBaja
       ? `<button type="button" class="btn btn--peligro-suave btn--sm" data-accion="baja" data-id="${Number(c.id_cliente)}">Dar de baja</button>`
+      : "",
+    puedeReactivar
+      ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="reactivar" data-id="${Number(c.id_cliente)}">Reactivar</button>`
       : "",
   ].join("");
   return `<tr>
@@ -78,8 +107,47 @@ function filtrarPorEstado(clientes) {
   return estado ? clientes.filter((c) => c.estado === estado) : clientes;
 }
 
+// Orden elegible: por defecto se respeta el de la API (los mas recientes primero).
+const orden = activarOrden({
+  select: "orden",
+  tabla: "tabla-clientes",
+  inicial: "reciente",
+  alCambiar: () => pintarClientes(),
+  opciones: [
+    { id: "reciente", texto: "Más recientes" },
+    {
+      id: "nombre-asc",
+      texto: "Nombre (A–Z)",
+      columna: "cliente",
+      cmp: (a, b) => compararTexto(a.razon_social_nombres, b.razon_social_nombres),
+    },
+    {
+      id: "nombre-desc",
+      texto: "Nombre (Z–A)",
+      columna: "cliente",
+      cmp: (a, b) => compararTexto(b.razon_social_nombres, a.razon_social_nombres),
+    },
+    {
+      id: "documento-asc",
+      texto: "RUC / DNI (menor a mayor)",
+      columna: "documento",
+      cmp: (a, b) => compararTexto(a.numero_documento, b.numero_documento),
+    },
+    {
+      id: "documento-desc",
+      texto: "RUC / DNI (mayor a menor)",
+      columna: "documento",
+      cmp: (a, b) => compararTexto(b.numero_documento, a.numero_documento),
+    },
+  ],
+});
+
+let visiblesActuales = [];
+
 function pintarClientes() {
-  const visibles = filtrarPorEstado(clientesActuales);
+  const visibles = orden.aplicar(filtrarPorEstado(clientesActuales));
+  visiblesActuales = visibles;
+  document.getElementById("btn-exportar").hidden = visibles.length === 0;
   if (visibles.length === 0) {
     const hayFiltro = document.getElementById("buscar").value.trim() || document.getElementById("f-estado").value;
     estadoLista(
@@ -114,9 +182,13 @@ delegarAcciones(document.getElementById("tabla-clientes"), {
     const c = buscarClientePorId(id);
     if (c) editarCliente(c, el);
   },
-  baja: (id) => {
+  baja: (id, el) => {
     const c = buscarClientePorId(id);
-    if (c) darDeBaja(id, c.razon_social_nombres);
+    if (c) darDeBaja(id, c.razon_social_nombres, el);
+  },
+  reactivar: (id, el) => {
+    const c = buscarClientePorId(id);
+    if (c) reactivarCliente(id, c.razon_social_nombres, el);
   },
 });
 
@@ -124,10 +196,40 @@ document.getElementById("btn-nuevo-cliente").addEventListener("click", (e) => ab
 document.getElementById("buscar").addEventListener("input", cargarClientes);
 document.getElementById("f-estado").addEventListener("change", pintarClientes);
 
+document.getElementById("btn-exportar").addEventListener("click", () => {
+  exportarCsv(
+    "clientes",
+    [
+      { titulo: "Cliente", valor: (c) => c.razon_social_nombres },
+      { titulo: "Tipo", valor: (c) => (c.tipo_cliente === "Juridica" ? "Jurídica" : "Natural") },
+      { titulo: "RUC / DNI", valor: (c) => c.numero_documento },
+      { titulo: "Teléfono", valor: (c) => c.telefono },
+      { titulo: "Correo", valor: (c) => c.correo },
+      { titulo: "Dirección", valor: (c) => c.direccion },
+      { titulo: "Estado", valor: (c) => c.estado },
+    ],
+    visiblesActuales,
+  );
+  mostrarAviso(`Se exportaron ${visiblesActuales.length} clientes.`, "exito");
+});
+
+// Reglas por campo (ui.js: validarFormulario). Los mensajes salen junto al campo, no en un cuadro aparte.
+const reglasCliente = {
+  numero_documento: (v) => {
+    const esJuridica = document.getElementById("tipo_cliente").value === "Juridica";
+    if (!/^\d+$/.test(v)) return "Use solo números, sin espacios ni guiones.";
+    if (esJuridica && v.length !== 11) return "El RUC debe tener 11 dígitos.";
+    if (!esJuridica && v.length !== 8) return "El DNI debe tener 8 dígitos.";
+    return "";
+  },
+  correo: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? "" : "Escriba un correo válido, por ejemplo nombre@empresa.com."),
+};
+
 document.getElementById("form-cliente").addEventListener("submit", async (e) => {
   e.preventDefault();
   const errorCliente = document.getElementById("error-cliente");
   errorCliente.textContent = "";
+  if (!validarFormulario(e.target, reglasCliente)) return;
   const boton = document.getElementById("btn-guardar-cliente");
   try {
     await conBotonOcupado(boton, "Guardando…", async () => {
@@ -159,8 +261,13 @@ document.getElementById("form-cliente").addEventListener("submit", async (e) => 
     cerrarModal();
     cargarClientes();
   } catch (err) {
-    errorCliente.textContent = err.message;
+    // Un documento repetido es un problema de ese campo; el resto va en el cuadro general del formulario.
+    if (err.status === 409 && marcarCampo("numero_documento", err.message)) document.getElementById("numero_documento").focus();
+    else errorCliente.textContent = err.message;
   }
 });
+
+// Cambiar el tipo vuelve a evaluar el documento; el aviso viejo ya no aplica.
+document.getElementById("tipo_cliente").addEventListener("change", () => limpiarErroresDeCampos(document.getElementById("form-cliente")));
 
 cargarClientes();

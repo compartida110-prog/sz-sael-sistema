@@ -40,7 +40,12 @@
             <option value="Inactivo">Inactivos</option>
           </select>
         </div>
+        <div class="campo campo--orden">
+          <label for="orden">Ordenar por</label>
+          <select id="orden"></select>
+        </div>
         <div class="espaciador"></div>
+        <button type="button" class="btn btn--secundario" id="btn-exportar" hidden><span data-icono="descargar" aria-hidden="true"></span>Exportar CSV</button>
         <button type="button" class="btn" id="btn-nuevo-cliente"><span data-icono="mas" aria-hidden="true"></span>Nuevo cliente</button>
       </div>
 
@@ -51,7 +56,7 @@
             <caption class="solo-lectores">Clientes registrados</caption>
             <thead>
               <tr>
-                <th scope="col">Cliente</th><th scope="col">Tipo</th><th scope="col">RUC / DNI</th><th scope="col">Estado</th>
+                <th scope="col" data-orden="cliente">Cliente</th><th scope="col">Tipo</th><th scope="col" data-orden="documento">RUC / DNI</th><th scope="col">Estado</th>
                 <th scope="col"><span class="solo-lectores">Acciones</span></th>
               </tr>
             </thead>
@@ -65,7 +70,7 @@
   <div class="modal-bg" id="modal-bg">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cliente">
       <h2 class="modal__titulo" id="titulo-modal-cliente">Nuevo cliente</h2>
-      <form id="form-cliente" aria-describedby="error-cliente">
+      <form id="form-cliente" aria-describedby="error-cliente" novalidate>
         <div class="campo">
           <label for="tipo_cliente">Tipo de cliente</label>
           <select id="tipo_cliente">
@@ -108,6 +113,7 @@
   <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/ui.js"></script>
+  <script src="../js/tablas.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/paginas/clientes.js"></script>
 </body>

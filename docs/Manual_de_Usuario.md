@@ -16,7 +16,7 @@ Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAE
 |---|:---:|:---:|:---:|
 | Ver clientes, expedientes, documentos, vencimientos, alertas y reportes | Si | Si | Si |
 | Registrar y editar clientes | Si | Si | No |
-| Dar de baja un cliente | Si | No | No |
+| Dar de baja y reactivar un cliente | Si | No | No |
 | Crear expedientes y registrar documentos | Si | Si | No |
 | Registrar vencimientos y cambiar su estado | Si | Si | No |
 | Marcar alertas como enviadas | Si | Si | No |
@@ -26,7 +26,7 @@ Si se intenta una accion sin permiso, el sistema muestra "No tiene permisos para
 ## 3. Panel principal
 
 Resume la situacion del estudio al dia de hoy (la fecha aparece bajo el titulo): tarjetas con el numero de **alertas activas**, las que estan **por vencer** y las **ya vencidas**,
-la lista de proximos vencimientos y las alertas activas con sus dias restantes.
+las alertas activas con sus dias restantes y los proximos vencimientos, **lo mas urgente primero** (vencido, luego lo que vence antes; lo ya cumplido no aparece). Bajo el titulo de esa lista, una frase resume la semana (por ejemplo, *Esta semana: 2 vencimientos en los proximos 7 dias y 1 ya vencido*).
 
 ## 4. Clientes
 
@@ -34,8 +34,12 @@ la lista de proximos vencimientos y las alertas activas con sus dias restantes.
 - **Nuevo cliente**: pulsar *+ Nuevo cliente* y completar tipo (persona natural o juridica), nombre o razon social, documento,
   telefono y correo. El **DNI debe tener 8 digitos** y el **RUC 11 digitos**; el correo es opcional pero debe tener formato valido.
   No pueden existir dos clientes con el mismo documento.
+- **Ordenar**: la lista *Ordenar por* (o un clic en los encabezados *Cliente* y *RUC / DNI*) ordena por nombre o documento; otro clic en el mismo encabezado invierte el orden.
+- **Exportar CSV**: descarga lo que se ve en pantalla (con el filtro y el orden elegidos) en un archivo que se abre en Excel.
 - **Editar**: cambia nombre, telefono y correo. El tipo de cliente y el documento no se pueden modificar una vez registrados.
-- **Dar de baja**: marca al cliente como inactivo (no se borra su informacion). Solo el Administrador puede hacerlo.
+- **Dar de baja**: marca al cliente como inactivo (no se borra su informacion). Solo el Administrador puede hacerlo. Antes de aplicarlo, el sistema pide confirmacion en un cuadro propio (se cancela con *Cancelar* o *Esc*).
+- **Reactivar**: un cliente inactivo muestra el boton *Reactivar* (solo Administrador, tambien con confirmacion); vuelve a poder elegirse al registrar vencimientos.
+- **Errores en el formulario**: cada problema aparece junto a su campo (campo vacio, DNI o RUC con otra cantidad de digitos, documento con letras o guiones, correo mal escrito, documento repetido) y el cursor va al primero.
 
 ## 5. Expedientes y documentos
 
@@ -48,8 +52,11 @@ la lista de proximos vencimientos y las alertas activas con sus dias restantes.
 
 ## 6. Calendario tributario
 
-Lista todos los vencimientos con cliente, obligacion, fecha, estado y observaciones.
+Lista todos los vencimientos con cliente, obligacion, fecha, estado y observaciones. Bajo cada fecha se lee el plazo (*Faltan 3 dias*, *Vence hoy*, *Hace 5 dias*).
 
+- **Orden**: por defecto lo mas urgente primero (lo vencido mas atrasado arriba, luego lo pendiente mas cercano y al final lo cumplido). Se puede cambiar con *Ordenar por* o con un clic en los encabezados *Cliente*, *Obligacion* y *Vence*.
+- **Plazo**: filtra por los proximos 7 dias, este mes o el proximo mes (se combina con el filtro de estado).
+- **Exportar CSV**: descarga la lista tal como se ve.
 - **Nuevo vencimiento**: elegir cliente (solo activos), escribir la obligacion, la fecha y los **dias de anticipacion** de la alerta
   (por defecto 5). Al guardarlo se crea automaticamente su alerta.
 - **Marcar cumplido**: disponible en los vencimientos pendientes y tambien en los **vencidos** (una obligacion presentada con retraso se deja registrada como cumplida).
@@ -59,6 +66,7 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 
 - Elegir un rango **Desde / Hasta** y pulsar *Filtrar* para ver el total de vencimientos y cuantos estan pendientes, cumplidos y vencidos.
 - La tabla de **alertas activas** muestra los vencimientos que ya entraron en su ventana de aviso; con *Marcar enviada* se registra que el cliente ya fue avisado y la alerta sale de esa lista (y deja de contarse en el Panel).
+- La tabla del periodo tambien va por urgencia, se puede reordenar y se descarga con *Exportar CSV*.
 - *Imprimir reporte* abre la impresion del navegador (los botones de accion no se imprimen). Desde ahi tambien se puede guardar como PDF.
 
 ## 8. Problemas frecuentes
@@ -80,7 +88,7 @@ Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Cha
 ## 10. Uso con teclado y en el celular
 
 - La primera tecla **Tab** de cada pantalla ofrece *Saltar al contenido*. Los dialogos se cierran con **Esc** y devuelven el foco al boton que los abrio.
-- En el celular el menu lateral se abre con el boton de la barra superior y las tablas se desplazan de lado.
+- En el celular el menu lateral se abre con el boton de la barra superior y cada fila de las tablas se muestra como una **tarjeta** (nombre arriba, cada dato con su etiqueta y los botones al pie), de modo que el estado y las acciones se ven sin desplazar de lado.
 
 ## Anexo: capturas de pantalla
 

@@ -22,7 +22,8 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `css/componentes.css` | Botones, campos, tarjetas, tablas, insignias, dialogos, avisos, barra lateral y superior |
 | `css/paginas.css` | Disposicion del acceso y de la pagina 404 |
 | `js/marca.js` | Nombre del producto, del estudio y logotipo (SVG) |
-| `js/ui.js` | Avisos, dialogos accesibles, estados de lista, insignias, fechas, delegacion de eventos |
+| `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, delegacion de eventos |
+| `js/tablas.js` | Orden por urgencia, orden elegible (lista y encabezados), plazos y exportacion a CSV |
 | `js/iconos.js` | Iconos propios en SVG (`icono("mas")` o `<span data-icono="mas">`) |
 | `js/config.js` | Direccion de la API (`window.API_BASE_URL`), opcional |
 | `fonts/` | Newsreader (titulos) e Inter (interfaz) en `.woff2`, con sus licencias |
@@ -63,11 +64,16 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Boton | `.btn`, `--secundario`, `--peligro`, `--peligro-suave`, `--fantasma`, `--bloque`, `--sm` | Un solo boton primario por zona. Texto con verbo: "Guardar", "Dar de baja" |
 | Campo | `.campo > label + input/select` | Etiqueta visible siempre; `.campo__ayuda` y `.error-msg` con `aria-describedby` |
 | Tarjeta | `.card`, `.card__cabecera`, `.card__titulo` | Contiene tablas o formularios |
-| Tarjeta de cifra | `.stat-card` con `.num` | Panel y reportes |
+| Tarjeta de cifra | `.stat-card` con `.num` (`.neutro`, `.ok`, `.warn`, `.bad`) | Panel y reportes; `.neutro` para totales sin juicio de estado |
 | Tabla | `.tabla` dentro de `.tabla-contenedor` | `<caption>` oculto, `scope="col"`, region con nombre y desplazable por teclado |
 | Insignia de estado | `insignia(estado)` en `ui.js` | Punto de color + texto; cubre Pendiente, Programada, Vencido, Cumplido, Activo, Inactivo, Enviada |
 | Estado de lista | `estadoLista(nombre, "cargando" / "vacio" / "error", titulo, detalle)` | Cada lista tiene `#estado-X` y `#lista-X` |
 | Dialogo | `abrirDialogo(id)` / `cerrarDialogo(id)` | Atrapa el foco, cierra con Escape, inerte el fondo y devuelve el foco |
+| Confirmacion | `await confirmar({ titulo, mensaje, confirmar, peligro, disparador })` | Reemplaza a `confirm()`; devuelve `true` o `false`. El foco inicial va en *Cancelar*. `peligro` usa el boton rojo |
+| Error por campo | `validarFormulario(form, reglas)`, `marcarCampo(id, mensaje)`, `limpiarErroresDeCampos(form)` | Formularios con `novalidate`; el mensaje (`.campo__error`) sale bajo el campo con `aria-invalid` y `aria-describedby`, y el foco va al primero |
+| Orden de tabla | `activarOrden({ select, tabla, opciones, inicial, alCambiar })` | Lista *Ordenar por* + encabezados `th[data-orden]` convertidos en botones con `aria-sort` |
+| Exportar | `exportarCsv(nombre, columnas, filas)` | CSV con BOM UTF-8 para Excel; neutraliza celdas que empiezan con `= + - @` |
+| Tabla apilada | `.tabla` en pantallas de hasta 40rem | Cada fila es una tarjeta; las etiquetas salen de `data-etiqueta` (`etiquetarCeldas` en `reemplazarFilas`) |
 | Aviso | `mostrarAviso(texto, "exito" / "error" / "info")` | Reemplaza a `alert()`; los errores se leen de inmediato |
 | Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |
 

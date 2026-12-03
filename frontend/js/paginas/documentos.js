@@ -39,7 +39,7 @@ function filaDocumento(d) {
   const fecha = d.fecha_subida ? formatearFecha(d.fecha_subida) : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(d.nombre_archivo)}</td>
-    <td>${escapeHtml(d.tipo_documento)}</td>
+    <td>${escapeHtml(d.tipo_documento === "Declaracion" ? "Declaración" : d.tipo_documento)}</td>
     <td class="fecha">${escapeHtml(fecha)}</td>
   </tr>`;
 }
@@ -124,10 +124,12 @@ document.getElementById("select-cliente").addEventListener("change", (e) => {
 
 document.getElementById("btn-nuevo-expediente").addEventListener("click", (e) => {
   document.getElementById("error-expediente").textContent = "";
+  limpiarErroresDeCampos(document.getElementById("form-expediente"));
   abrirDialogo("modal-bg-expediente", e.currentTarget);
 });
 document.getElementById("btn-nuevo-documento").addEventListener("click", (e) => {
   document.getElementById("error-documento").textContent = "";
+  limpiarErroresDeCampos(document.getElementById("form-documento"));
   abrirDialogo("modal-bg-documento", e.currentTarget);
 });
 
@@ -135,6 +137,7 @@ document.getElementById("form-expediente").addEventListener("submit", async (e) 
   e.preventDefault();
   const errorBox = document.getElementById("error-expediente");
   errorBox.textContent = "";
+  if (!validarFormulario(e.target)) return;
   try {
     await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando…", () =>
       apiFetch(`/clientes/${clienteActual}/expedientes`, {
@@ -158,6 +161,7 @@ document.getElementById("form-documento").addEventListener("submit", async (e) =
   e.preventDefault();
   const errorBox = document.getElementById("error-documento");
   errorBox.textContent = "";
+  if (!validarFormulario(e.target)) return;
   try {
     await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando…", () =>
       apiFetch(`/expedientes/${expedienteActual}/documentos`, {

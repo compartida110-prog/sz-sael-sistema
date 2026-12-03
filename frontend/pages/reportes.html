@@ -42,12 +42,17 @@
             <option value="Cumplido">Cumplidos</option>
           </select>
         </div>
+        <div class="campo campo--orden">
+          <label for="orden">Ordenar por</label>
+          <select id="orden"></select>
+        </div>
         <button type="button" class="btn" id="btn-filtrar">Filtrar</button>
+        <button type="button" class="btn btn--secundario" id="btn-exportar" hidden><span data-icono="descargar" aria-hidden="true"></span>Exportar CSV</button>
         <button type="button" class="btn btn--secundario" id="btn-imprimir">Imprimir reporte</button>
       </div>
 
       <div class="stat-row" id="stat-row" role="group" aria-label="Resumen del periodo">
-        <div class="stat-card"><div class="num" id="stat-total">—</div><div class="label">Total de vencimientos</div></div>
+        <div class="stat-card neutro"><div class="num" id="stat-total">—</div><div class="label">Total de vencimientos</div></div>
         <div class="stat-card warn"><div class="num" id="stat-pendiente">—</div><div class="label">Pendientes</div></div>
         <div class="stat-card ok"><div class="num" id="stat-cumplido">—</div><div class="label">Cumplidos</div></div>
         <div class="stat-card bad"><div class="num" id="stat-vencido">—</div><div class="label">Vencidos</div></div>
@@ -59,7 +64,7 @@
         <div id="lista-reporte" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de vencimientos del periodo" hidden>
           <table class="tabla" id="tabla-reporte">
             <caption class="solo-lectores">Detalle de vencimientos del periodo</caption>
-            <thead><tr><th scope="col">Cliente</th><th scope="col">Obligación</th><th scope="col">Vence</th><th scope="col">Estado</th></tr></thead>
+            <thead><tr><th scope="col" data-orden="cliente">Cliente</th><th scope="col" data-orden="obligacion">Obligación</th><th scope="col" data-orden="vence">Vence</th><th scope="col">Estado</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -90,6 +95,7 @@
   <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/ui.js"></script>
+  <script src="../js/tablas.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/paginas/reportes.js"></script>
 </body>
