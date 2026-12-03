@@ -9,6 +9,7 @@ const NAVEGACION = [
   ["cronograma.html", "Cronograma de obligaciones", "cronograma"],
   ["reportes.html", "Reportes", "reportes"],
   ["usuarios.html", "Usuarios", "usuarios", "Administrador"], // el ultimo dato: rol que lo ve (sin dato, todos)
+  ["bitacora.html", "Bitácora", "bitacora", "Administrador"],
   ["cuenta.html", "Mi cuenta", "cuenta"],
 ];
 

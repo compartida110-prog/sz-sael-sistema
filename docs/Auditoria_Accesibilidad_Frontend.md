@@ -6,8 +6,8 @@ pueden repetir en cualquier momento (ver `docs/Guia_de_Estilo_Frontend.md`).
 ## 1. Axe-core (`npm run auditar`)
 
 Reglas WCAG 2.0/2.1/2.2 A y AA más buenas prácticas, con el navegador Edge controlado por Playwright. Se auditan
-las 11 pantallas (acceso, 404, panel, clientes, ficha del cliente, documentos, vencimientos, cronograma, reportes, usuarios, mi cuenta) en escritorio (1440 px) y móvil
-(390 px), los cinco diálogos abiertos y el menú móvil abierto: **47 estados** (con las vistas Semana y Mes del calendario, los paginadores y Mi cuenta con contraseña provisional), **0 violaciones** (ninguna seria o crítica,
+las 12 pantallas (acceso, 404, panel, clientes, ficha del cliente, documentos, vencimientos, cronograma, reportes, usuarios, bitácora, mi cuenta) en escritorio (1440 px) y móvil
+(390 px), los cinco diálogos abiertos y el menú móvil abierto: **49 estados** (con las vistas Semana y Mes del calendario, los paginadores y Mi cuenta con contraseña provisional), **0 violaciones** (ninguna seria o crítica,
 tampoco menores). Además la misma corrida verifica que la consola no tenga errores ni avisos (incluidas violaciones de
 la CSP) y que no haya peticiones a otros hosts.
 
@@ -131,3 +131,15 @@ Con la pantalla *Usuarios* (solo Administrador), *Mi cuenta* y el cambio de cont
 - **Recorrido real por la interfaz:** ingreso con contraseña provisional → va a Mi cuenta con el menú reducido a esa opción, escribir `clientes.html` a mano lo devuelve, errores por campo, error en el campo de la contraseña actual, cambio correcto → panel sin *Usuarios* en el menú (un Asistente que abre `usuarios.html` ve «Esta pantalla es solo para el Administrador» sin llamar a la API). Como Administrador: lista con «Usted» en la propia fila y sin baja ni restablecer ahí, búsqueda, restablecer con *Generar* (12 caracteres) y el cuadro de nuevo usuario con sus errores. Los datos de prueba se borraron al terminar y la base quedó con sus 3 usuarios.
 - **Hallazgos de la ronda:** (1) en el celular, el correo del usuario se mezclaba con el nombre en la tarjeta; ahora va en su propia línea (`celda-doble`). (2) El paginador, de la ronda anterior, usaba nombres de variables CSS que no existen (`--espacio-3/4`, `--color-linea`) y quedaba sin separación: se corrigieron a los tokens reales. (3) El formulario de contraseña tenía el título pegado al primer campo; se le dio separación.
 - **Pendiente conocido:** una sesión abierta no se cierra al cambiar o restablecer la contraseña (el token sigue valiendo hasta vencer); ver `docs/Trabajo_futuro.md`.
+
+## 11. Séptima ronda: bitácora de acciones
+
+Con la pantalla *Bitácora* (solo Administrador, solo lectura) y `GET /api/bitacora`:
+
+- **Pruebas automáticas:** 187 del frontend (jsdom) y 278 del backend, todas correctas. Las nuevas cubren el permiso (403 para Contador y Asistente, 401 sin sesión, sin tocar la base), los filtros como parámetros (nunca pegados al SQL), el orden, la paginación siempre activa, los 400 por valores inválidos, la lectura de «Sobre» (tipo, cambio de rol, ficha del cliente), las tildes en acciones antiguas, el rango de fechas al revés, la exportación de todas las páginas y el estado vacío o de error.
+- **Axe:** 49 estados (la pantalla en escritorio y móvil se suman a los anteriores), 0 violaciones; consola limpia y sin peticiones externas.
+- **Lighthouse:** accesibilidad 100 y buenas prácticas 100 en las 22 combinaciones pantalla/tamaño.
+- **Verificación real contra la API y MySQL reales (solo lectura):** respuesta paginada por defecto, lo más reciente primero, recorrer todas las páginas de 10 sin repetir ni omitir ningún registro (la suma coincide con el total), `fecha-asc`, filtros por tipo, persona, día completo y texto (también por nombre de la persona), 0 resultados para una fecha futura, 400 para cada valor inválido y una inyección SQL en `buscar` tratada como texto.
+- **Recorrido real por la interfaz:** el menú del Administrador muestra *Bitácora*; la lista, el resumen «Mostrando 1–25 de N registros», el filtro de clientes (enlace a la ficha), el cambio de orden con `aria-sort`, el aviso del rango al revés y la vista en el celular (cada registro como tarjeta). No se cambió ningún dato.
+- **Hallazgo de la ronda:** las acciones se guardan sin tilde («Inicio de sesion», «Generacion de…»). Se añadieron *generación*, *actualización*, *sesión* y *contraseña* a la lista de `textoVisible`, que solo cambia lo que se muestra, no lo guardado.
+- **Pendiente conocido:** la bitácora guarda quién, qué y sobre qué registro, pero no los valores anteriores ni las consultas o exportaciones; ver `docs/Trabajo_futuro.md`.

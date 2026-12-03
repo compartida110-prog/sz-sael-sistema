@@ -10,6 +10,7 @@ const ICONOS = {
   calendario: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3.5v3M16 3.5v3"/>',
   cronograma: '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3.5h6v1M8.5 10h7M8.5 14h7M8.5 17.5h4"/>',
   reportes: '<path d="M4 4v16h16"/><path d="M8.5 16v-4M13 16V8M17.5 16v-6"/>',
+  bitacora: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M14.5 3.5V7.5H18.5"/><path d="M9 11.5h6M9 14.5h6M9 17.5h3.5"/>',
   usuarios: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3-5.8 7-5.8s7 2.2 7 5.8"/><path d="M18.5 4.5v4M16.5 6.5h4"/>',
   cuenta: '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2"/>',
   salir: '<path d="M9.5 4.5h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9.5"/>',

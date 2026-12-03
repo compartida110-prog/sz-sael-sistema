@@ -22,6 +22,7 @@ const PAGINAS = [
   ["cronograma", "pages/cronograma.html"],
   ["reportes", "pages/reportes.html"],
   ["usuarios", "pages/usuarios.html"],
+  ["bitacora", "pages/bitacora.html"],
   ["cuenta", "pages/cuenta.html"],
 ];
 

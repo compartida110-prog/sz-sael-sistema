@@ -18,6 +18,7 @@ const PAGINAS = [
   "pages/cronograma.html",
   "pages/reportes.html",
   "pages/usuarios.html",
+  "pages/bitacora.html",
   "pages/cuenta.html",
 ];
 // [pagina, boton que abre un modal]

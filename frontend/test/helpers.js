@@ -20,6 +20,7 @@ function usuarioDe(rol) {
 // consulta trae pagina o limite devuelve { datos, total, pagina, limite, paginas }. Una ruta que ya devuelve ese objeto se deja tal cual.
 // El orden "urgencia" y "reciente" respetan el orden del arreglo de la prueba (el servidor los resuelve con su propia regla).
 function comoServidor(ruta, params, filas) {
+  if (ruta === "/bitacora") return comoServidorBitacora(params, filas);
   if (ruta !== "/clientes" && ruta !== "/vencimientos" && ruta !== "/usuarios") return filas;
   let r = [...filas];
   const buscar = (params.get("buscar") || "").toLowerCase();
@@ -48,6 +49,28 @@ function comoServidor(ruta, params, filas) {
     r.sort((a, b) => signo * String(campos[campo](a)).localeCompare(String(campos[campo](b)), "es"));
   }
   if (!params.has("pagina") && !params.has("limite")) return r;
+  const limite = Number(params.get("limite") || 25);
+  const pagina = Number(params.get("pagina") || 1);
+  const paginas = Math.max(1, Math.ceil(r.length / limite));
+  return { datos: r.slice((pagina - 1) * limite, pagina * limite), total: r.length, pagina, limite, paginas };
+}
+
+// La bitacora siempre responde paginada (como GET /api/bitacora): filtra por buscar, id_usuario, entidad, desde y hasta (el dia
+// completo) y ordena por fecha (fecha-desc por defecto); sin pagina ni limite entrega la primera pagina de 25.
+function comoServidorBitacora(params, filas) {
+  let r = [...filas];
+  const buscar = (params.get("buscar") || "").toLowerCase();
+  if (buscar) {
+    r = r.filter((f) =>
+      `${f.accion} ${f.entidad_afectada} ${f.nombres_apellidos} ${f.usuario}`.toLowerCase().includes(buscar),
+    );
+  }
+  if (params.get("id_usuario")) r = r.filter((f) => String(f.id_usuario) === params.get("id_usuario"));
+  if (params.get("entidad")) r = r.filter((f) => String(f.entidad_afectada).startsWith(`${params.get("entidad")}:`));
+  if (params.get("desde")) r = r.filter((f) => f.fecha_hora.slice(0, 10) >= params.get("desde"));
+  if (params.get("hasta")) r = r.filter((f) => f.fecha_hora.slice(0, 10) <= params.get("hasta"));
+  const signo = params.get("orden") === "fecha-asc" ? 1 : -1;
+  r.sort((a, b) => signo * (a.fecha_hora.localeCompare(b.fecha_hora) || a.id_bitacora - b.id_bitacora));
   const limite = Number(params.get("limite") || 25);
   const pagina = Number(params.get("pagina") || 1);
   const paginas = Math.max(1, Math.ceil(r.length / limite));

@@ -37,6 +37,10 @@ const PALABRAS_CON_TILDE = {
   agricola: "agrícola",
   ultimo: "último",
   digito: "dígito",
+  generacion: "generación",
+  actualizacion: "actualización",
+  sesion: "sesión",
+  contrasena: "contraseña",
 };
 const LETRA = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ";
 const PATRON_TILDES = new RegExp(`(^|[^${LETRA}])(${Object.keys(PALABRAS_CON_TILDE).join("|")})(?![${LETRA}])`, "gi");

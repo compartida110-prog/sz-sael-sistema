@@ -21,6 +21,7 @@ const PAGINAS = [
   "pages/cronograma.html",
   "pages/reportes.html",
   "pages/usuarios.html",
+  "pages/bitacora.html",
   "pages/cuenta.html",
   "pages/cliente.html", // la ficha: se le agrega ?id= del primer cliente al iniciar sesion
 ];

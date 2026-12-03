@@ -24,6 +24,7 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `js/paginas/cliente.js` | Ficha del cliente (`cliente.html?id=N`): datos, cifras, vencimientos, expedientes y documentos |
 | `js/paginas/cronograma.js` | Pantalla del cronograma de obligaciones: filas de fechas dinamicas, lectura de digitos (`5`, `2, 3`, `4-6`), simulacion y generacion |
 | `js/paginas/usuarios.js` | Gestion de usuarios (solo Administrador): lista paginada en el servidor, alta, edicion, baja/reactivacion, restablecer contrasena y `generarContrasena` (12 caracteres con `crypto.getRandomValues`, sin caracteres que se confundan) |
+| `js/paginas/bitacora.js` | Bitacora (solo Administrador, solo lectura): lista paginada en el servidor con filtros de persona, tipo y fechas, orden por fecha y exportacion de todas las paginas; traduce `entidad_afectada` ("cliente:12") a texto y enlaza la ficha del cliente |
 | `js/paginas/cuenta.js` | Mi cuenta: datos de la sesion y cambio de contrasena; es la unica pantalla abierta mientras la contrasena sea provisional |
 | `js/marca.js` | Nombre del producto, del estudio y logotipo (SVG) |
 | `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, tildes de datos antiguos (`textoVisible`), delegacion de eventos |
@@ -89,6 +90,7 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Campo con boton al lado | `.campo__fila` (input + `.btn--sm`) | El *Generar* de la contrasena provisional; el boton va despues del campo en el orden de tabulacion |
 | Aviso fijo | `.aviso-fijo` (con `hidden` cuando no aplica) | Mensaje que no se cierra y explica por que la pantalla esta restringida (contrasena provisional en Mi cuenta). Distinto de `mostrarAviso`, que desaparece |
 | Celda con dos lineas | `td.celda-principal.celda-doble` con `.fecha__plazo--correo` | Nombre arriba y correo debajo, tambien en las tarjetas del celular |
+| Fecha y hora | `fechaHora("2026-12-03 09:15:02")` en `bitacora.js` | "3 dic. 2026, 09:15"; la hora ya viene en la hora del servidor y no se convierte de zona. Para solo fecha, `formatearFecha` |
 | Aviso | `mostrarAviso(texto, "exito" / "error" / "info")` | Reemplaza a `alert()`; los errores se leen de inmediato |
 | Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |
 

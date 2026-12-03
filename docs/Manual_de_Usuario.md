@@ -24,6 +24,7 @@ Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAE
 | Cargar el cronograma y generar vencimientos | Si | Si | No |
 | Cambiar su propia contrasena (*Mi cuenta*) | Si | Si | Si |
 | Crear usuarios, cambiar su rol, darlos de baja y restablecer su contrasena (*Usuarios*) | Si | No | No |
+| Consultar la bitacora de acciones (*Bitacora*) | Si | No | No |
 
 Si se intenta una accion sin permiso, el sistema muestra "No tiene permisos para esta accion".
 
@@ -150,6 +151,17 @@ La pantalla *Usuarios* (menu lateral, solo para el Administrador) lista a todas 
 - Un cambio de rol se aplica de inmediato: en su siguiente accion la persona ya tiene los permisos nuevos. En la columna *Estado*, "Contrasena provisional" indica que esa persona aun no eligio la suya.
 - Cada alta, cambio de rol, baja, reactivacion y restablecimiento queda en la bitacora.
 
+## 14. Bitacora (solo Administrador)
+
+La pantalla *Bitacora* (menu lateral, solo para el Administrador) muestra **quien hizo que y cuando**: cada ingreso al sistema y cada cambio importante (clientes, vencimientos, alertas, cronograma, usuarios y contrasenas). Es solo de consulta: no se puede editar ni borrar nada.
+
+- **Columnas**: *Fecha y hora* (la hora del servidor), *Accion*, *Persona* (nombre y usuario) y *Sobre* (que registro: "Cliente 12", "Vencimiento 8", "Usuario mquispe Asistente → Contador"). El numero de un cliente lleva a su [ficha](#51-ficha-del-cliente).
+- **Buscar** en la accion, el registro o el nombre de la persona; **Persona** (una de las que tienen acceso), **Sobre** (clientes, vencimientos, alertas, cronograma o usuarios y accesos), **Desde** y **Hasta** (el dia de *Hasta* entra completo). Los filtros se combinan. Si *Desde* es posterior a *Hasta*, el sistema lo avisa y no consulta.
+- **Orden**: lo mas reciente primero; *Ordenar por* o un clic en *Fecha y hora* lo invierte.
+- **Paginas**: 25 por pagina, con los mismos controles que en Clientes (*Anterior*, *Siguiente*, *Por pagina*). La bitacora solo crece, por eso nunca se muestra entera de una vez.
+- **Exportar CSV**: descarga **todos** los registros que cumplen los filtros (no solo la pagina que se ve).
+- Nunca se anota una contrasena; solo el hecho de que se cambio o se restablecio.
+
 ## Anexo: capturas de pantalla
 
 Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba.sql`):
@@ -162,4 +174,4 @@ Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba
 Tambien: [errores junto a cada campo del formulario](capturas/12_errores_por_campo.png) y [confirmacion al reactivar un cliente](capturas/13_confirmar_reactivar.png).
 Calendario: [lista por bloques de plazo](capturas/06_vencimientos.png), [vista semana](capturas/20_calendario_semana.png), [vista mes](capturas/21_calendario_mes.png) y [mes en el celular](capturas/22_calendario_mes_movil.png). Ficha del cliente: [escritorio](capturas/23_ficha_cliente.png) y [celular](capturas/24_ficha_cliente_movil.png).
 Cronograma de obligaciones: [pantalla con fechas cargadas](capturas/15_cronograma.png), [cargar fechas](capturas/16_cargar_fechas.png), [errores al cargar](capturas/19_cronograma_errores.png), [confirmar la generacion](capturas/17_generar_vencimientos.png) y [vista en el celular](capturas/18_cronograma_movil.png).
-Usuarios y cuenta: [lista de usuarios](capturas/25_usuarios.png), [en el celular](capturas/27_usuarios_movil.png) y [Mi cuenta](capturas/26_mi_cuenta.png).
+Usuarios y cuenta: [lista de usuarios](capturas/25_usuarios.png), [en el celular](capturas/27_usuarios_movil.png) y [Mi cuenta](capturas/26_mi_cuenta.png). Bitacora: [escritorio](capturas/28_bitacora.png) y [celular](capturas/29_bitacora_movil.png).

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1e8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Bitácora - SZ SAEL</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <div class="cabecera-pagina">
+        <h1>Bitácora de <span class="acento">acciones</span></h1>
+        <p class="subtitle">Quién hizo qué y cuándo. Es solo de consulta y solo el Administrador ve esta pantalla.</p>
+      </div>
+
+      <div class="herramientas">
+        <div class="campo campo--crece">
+          <label for="buscar">Buscar</label>
+          <div class="busqueda">
+            <span data-icono="buscar" aria-hidden="true"></span>
+            <input id="buscar" type="search" placeholder="Acción, persona o registro" autocomplete="off">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="f-persona">Persona</label>
+          <select id="f-persona">
+            <option value="">Todas</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="f-entidad">Sobre</label>
+          <select id="f-entidad">
+            <option value="">Todo</option>
+            <option value="cliente">Clientes</option>
+            <option value="vencimiento">Vencimientos</option>
+            <option value="alerta">Alertas</option>
+            <option value="cronograma">Cronograma</option>
+            <option value="usuario">Usuarios y accesos</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="f-desde">Desde</label>
+          <input type="date" id="f-desde">
+        </div>
+        <div class="campo">
+          <label for="f-hasta">Hasta</label>
+          <input type="date" id="f-hasta">
+        </div>
+        <div class="campo campo--orden">
+          <label for="orden">Ordenar por</label>
+          <select id="orden"></select>
+        </div>
+        <div class="espaciador"></div>
+        <button type="button" class="btn btn--secundario" id="btn-exportar" hidden><span data-icono="descargar" aria-hidden="true"></span>Exportar CSV</button>
+      </div>
+
+      <section class="card" aria-label="Registro de acciones">
+        <div id="estado-bitacora" class="estado-lista" hidden></div>
+        <div id="lista-bitacora" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de la bitácora" hidden>
+          <table class="tabla" id="tabla-bitacora">
+            <caption class="solo-lectores">Registro de acciones del sistema</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-orden="fecha">Fecha y hora</th><th scope="col">Acción</th><th scope="col">Persona</th><th scope="col">Sobre</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="paginador" id="paginador-bitacora" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/tablas.js"></script>
+  <script src="../js/paginador.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/bitacora.js"></script>
+</body>
+</html>

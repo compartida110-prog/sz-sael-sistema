@@ -65,6 +65,7 @@ local y simulando la base de datos (mock de `pool.query`). No requieren una cone
 | POST | /api/usuarios | Crear usuario (`{nombres_apellidos, correo, usuario, rol, password}`); queda con contrasena provisional | Administrador |
 | PATCH | /api/usuarios/:id | Cambiar nombre, correo, rol o estado (`Activo`/`Inactivo`). No puede quitarse el rol ni darse de baja a si mismo | Administrador |
 | POST | /api/usuarios/:id/restablecer-password | Fijar una contrasena provisional (`{password}`); no sobre si mismo | Administrador |
+| GET | /api/bitacora | Consultar la bitacora (?buscar=&id_usuario=&entidad=&desde=&hasta=&orden=&pagina=&limite=); siempre paginada | Administrador |
 | PATCH | /api/usuarios/yo/password | Cambiar la propia contrasena (`{password_actual, password_nueva}`) | Cualquier usuario autenticado, incluso con contrasena provisional |
 
 Todas las rutas, salvo `/api/auth/login` y `/api/salud`, requieren el header `Authorization: Bearer <token>`.
@@ -105,6 +106,8 @@ Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`
 - Formato de fecha (`YYYY-MM-DD`) para los vencimientos tributarios.
 
 ## Auditoria (bitacora)
+
+`GET /api/bitacora` (solo Administrador, solo lectura; `src/controllers/bitacoraController.js`) filtra por `buscar` (accion, registro, nombre o usuario), `id_usuario`, `entidad` (`cliente`, `vencimiento`, `alerta`, `cronograma`, `usuario`: el prefijo de `entidad_afectada`), `desde` y `hasta` (`AAAA-MM-DD`; `hasta` incluye todo ese dia y no puede ser menor que `desde`) y ordena con `orden=fecha-desc` (por defecto) o `fecha-asc`. **Siempre responde paginado** (`{ datos, total, pagina, limite, paginas }`, 25 por pagina si no se pide otra cosa), a diferencia de los otros listados, porque la tabla solo crece. `fecha_hora` sale como texto `AAAA-MM-DD HH:MM:SS` en la hora de la base de datos, sin conversion de zona horaria. Cada fila trae `usuario` y `nombres_apellidos` de quien hizo la accion.
 
 `src/utils/bitacora.js` registra en la tabla `bitacora` las acciones sensibles: inicio de sesion,
 registro/actualizacion/baja de cliente, registro de vencimientos y cambios de estado (incluyendo
