@@ -18,7 +18,7 @@ async function cargarClientes() {
     clientes.forEach((c) => {
       const opt = document.createElement("option");
       opt.value = c.id_cliente;
-      opt.textContent = `${c.razon_social_nombres} (${c.numero_documento})`;
+      opt.textContent = `${textoVisible(c.razon_social_nombres)} (${c.numero_documento})`;
       select.appendChild(opt);
     });
   } catch (err) {
@@ -30,7 +30,7 @@ async function cargarClientes() {
 function filaExpediente(e) {
   const seleccionada = e.id_expediente === expedienteActual;
   return `<tr class="fila-clic${seleccionada ? " seleccionada" : ""}" data-accion="abrir" data-id="${Number(e.id_expediente)}">
-    <td><button type="button" class="enlace-fila"${seleccionada ? ' aria-current="true"' : ""}>${escapeHtml(e.nombre)}</button></td>
+    <td><button type="button" class="enlace-fila"${seleccionada ? ' aria-current="true"' : ""}>${escapeHtml(textoVisible(e.nombre))}</button></td>
     <td>${insignia(e.estado)}</td>
   </tr>`;
 }
@@ -39,7 +39,7 @@ function filaDocumento(d) {
   const fecha = d.fecha_subida ? formatearFecha(d.fecha_subida) : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(d.nombre_archivo)}</td>
-    <td>${escapeHtml(d.tipo_documento === "Declaracion" ? "Declaración" : d.tipo_documento)}</td>
+    <td>${escapeHtml(textoVisible(d.tipo_documento))}</td>
     <td class="fecha">${escapeHtml(fecha)}</td>
   </tr>`;
 }
@@ -106,7 +106,7 @@ async function seleccionarExpediente(idExpediente, nombre) {
 delegarAcciones(document.getElementById("tabla-expedientes"), {
   abrir: (id) => {
     const e = expedientesActuales.find((x) => x.id_expediente === id);
-    if (e) seleccionarExpediente(id, e.nombre);
+    if (e) seleccionarExpediente(id, textoVisible(e.nombre));
   },
 });
 

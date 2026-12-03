@@ -14,7 +14,7 @@ async function cargarClientesEnSelect() {
       .forEach((c) => {
         const opt = document.createElement("option");
         opt.value = c.id_cliente;
-        opt.textContent = `${c.razon_social_nombres} (${c.numero_documento})`;
+        opt.textContent = `${textoVisible(c.razon_social_nombres)} (${c.numero_documento})`;
         select.appendChild(opt);
       });
   } catch (err) {
@@ -42,8 +42,8 @@ function filaVencimiento(v) {
       : "";
   const plazo = v.estado === "Cumplido" ? "" : textoPlazo(v); // el estado ya dice "Cumplido"
   return `<tr>
-    <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
-    <td>${escapeHtml(v.tipo_obligacion)}</td>
+    <td class="celda-principal">${escapeHtml(textoVisible(v.razon_social_nombres))}</td>
+    <td>${escapeHtml(textoVisible(v.tipo_obligacion))}</td>
     <td class="fecha"><span class="fecha__valor">${escapeHtml(formatearFecha(v.fecha_vencimiento))}${plazo ? `<span class="fecha__plazo">${escapeHtml(plazo)}</span>` : ""}</span></td>
     <td>${insignia(v.estado)}</td>
     <td>${escapeHtml(v.observaciones || "")}</td>
@@ -154,8 +154,8 @@ document.getElementById("btn-exportar").addEventListener("click", () => {
   exportarCsv(
     "vencimientos",
     [
-      { titulo: "Cliente", valor: (v) => v.razon_social_nombres },
-      { titulo: "Obligación", valor: (v) => v.tipo_obligacion },
+      { titulo: "Cliente", valor: (v) => textoVisible(v.razon_social_nombres) },
+      { titulo: "Obligación", valor: (v) => textoVisible(v.tipo_obligacion) },
       { titulo: "Fecha de vencimiento", valor: (v) => String(v.fecha_vencimiento).slice(0, 10) },
       { titulo: "Plazo", valor: (v) => textoPlazo(v) },
       { titulo: "Estado", valor: (v) => v.estado },

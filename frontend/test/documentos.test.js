@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { abrirPagina, esperarHasta, filas } = require("./helpers");
 
-const NOMBRE_EXP = `Declaracion "Anual" 2026 de O'Hara`;
+const NOMBRE_EXP = `Balance "Anual" 2026 de O'Hara`;
 const rutas = {
   "GET /clientes": [{ id_cliente: 1, razon_social_nombres: "Juan Perez", numero_documento: "75490717", estado: "Activo" }],
   "GET /clientes/1/expedientes": [{ id_expediente: 7, nombre: NOMBRE_EXP, estado: "Abierto" }],

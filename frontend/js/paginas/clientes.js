@@ -94,7 +94,7 @@ function filaCliente(c) {
       : "",
   ].join("");
   return `<tr>
-    <td class="celda-principal">${escapeHtml(c.razon_social_nombres)}</td>
+    <td class="celda-principal">${escapeHtml(textoVisible(c.razon_social_nombres))}</td>
     <td>${c.tipo_cliente === "Juridica" ? "Jurídica" : "Natural"}</td>
     <td class="fecha">${escapeHtml(c.numero_documento)}</td>
     <td>${insignia(c.estado)}</td>
@@ -184,11 +184,11 @@ delegarAcciones(document.getElementById("tabla-clientes"), {
   },
   baja: (id, el) => {
     const c = buscarClientePorId(id);
-    if (c) darDeBaja(id, c.razon_social_nombres, el);
+    if (c) darDeBaja(id, textoVisible(c.razon_social_nombres), el);
   },
   reactivar: (id, el) => {
     const c = buscarClientePorId(id);
-    if (c) reactivarCliente(id, c.razon_social_nombres, el);
+    if (c) reactivarCliente(id, textoVisible(c.razon_social_nombres), el);
   },
 });
 
@@ -200,7 +200,7 @@ document.getElementById("btn-exportar").addEventListener("click", () => {
   exportarCsv(
     "clientes",
     [
-      { titulo: "Cliente", valor: (c) => c.razon_social_nombres },
+      { titulo: "Cliente", valor: (c) => textoVisible(c.razon_social_nombres) },
       { titulo: "Tipo", valor: (c) => (c.tipo_cliente === "Juridica" ? "Jurídica" : "Natural") },
       { titulo: "RUC / DNI", valor: (c) => c.numero_documento },
       { titulo: "Teléfono", valor: (c) => c.telefono },

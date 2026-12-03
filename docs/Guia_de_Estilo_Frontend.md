@@ -6,7 +6,7 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 ## 1. Principios
 
 - **Claridad antes que adorno**: fondo crema, texto en verde petroleo, salvia como acento y ambar solo para avisar.
-- **Un solo gesto memorable**: el titular con frase en cursiva de acento (`<span class="acento">`). El resto es sobrio.
+- **Un solo gesto memorable**: el titular con frase en cursiva de acento (`<span class="acento">`). El acento va **siempre en la ultima palabra o frase** del titular y hay uno solo por pantalla ("Clientes del *estudio*", "Reportes del *estudio*", "Calendario *tributario*"); una prueba lo comprueba. El resto es sobrio.
 - **Nada depende de internet**: fuentes, iconos y scripts son propios. La politica de seguridad (CSP) prohibe cargar
   recursos de otros sitios.
 - **El color nunca va solo**: cada estado lleva texto ademas de color (Pendiente, Vencido, Cumplido...).
@@ -22,7 +22,7 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `css/componentes.css` | Botones, campos, tarjetas, tablas, insignias, dialogos, avisos, barra lateral y superior |
 | `css/paginas.css` | Disposicion del acceso y de la pagina 404 |
 | `js/marca.js` | Nombre del producto, del estudio y logotipo (SVG) |
-| `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, delegacion de eventos |
+| `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, tildes de datos antiguos (`textoVisible`), delegacion de eventos |
 | `js/tablas.js` | Orden por urgencia, orden elegible (lista y encabezados), plazos y exportacion a CSV |
 | `js/iconos.js` | Iconos propios en SVG (`icono("mas")` o `<span data-icono="mas">`) |
 | `js/config.js` | Direccion de la API (`window.API_BASE_URL`), opcional |
@@ -78,6 +78,8 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |
 
 Los datos de usuario **siempre** pasan por `escapeHtml` o `textContent`; ningun script ni manejador va dentro del HTML.
+
+**Tildes en datos antiguos:** los datos registrados sin tilde ("Declaracion", "Merceria") se muestran con `textoVisible(texto)`, que corrige solo una lista corta de palabras del oficio contable (`PALABRAS_CON_TILDE` en `ui.js`), completas y respetando mayusculas. Se usa al mostrar (tablas, listas desplegables, avisos, CSV); **no** al editar: el formulario de edicion conserva el valor guardado para no reescribirlo sin querer. Para agregar una palabra, anadirla a esa lista.
 
 ## 5. Como cambiar la marca
 

@@ -340,3 +340,70 @@ test("documentos: el tipo 'Declaracion' se muestra con tilde", async () => {
   await esperarHasta(() => filas(p.document, "tabla-documentos").length === 1);
   assert.equal(filas(p.document, "tabla-documentos")[0].children[1].textContent, "Declaración");
 });
+
+// ---------- Tildes en datos antiguos y titulares ----------
+test("textoVisible: corrige solo palabras conocidas, completas y respetando mayusculas", async () => {
+  const { window } = await abrirPagina("index.html");
+  const t = window.textoVisible;
+  assert.equal(t("Declaracion mensual IGV-Renta"), "Declaración mensual IGV-Renta");
+  assert.equal(t('Merceria "La Economica" E.I.R.L.'), 'Mercería "La Económica" E.I.R.L.');
+  assert.equal(t("Renta de cuarta categoria"), "Renta de cuarta categoría");
+  assert.equal(t("DECLARACION ANUAL"), "DECLARACIÓN ANUAL");
+  assert.equal(t("Declaración ya con tilde"), "Declaración ya con tilde");
+  assert.equal(t("Declaracionista"), "Declaracionista", "no toca palabras que solo empiezan igual");
+  assert.equal(t("PDT 621"), "PDT 621");
+  assert.equal(t(null), "");
+  assert.equal(t(undefined), "");
+});
+
+test("las tablas muestran con tilde los datos antiguos, pero el formulario de edicion conserva el valor guardado", async () => {
+  const lista = [
+    {
+      id_cliente: 1,
+      tipo_cliente: "Juridica",
+      razon_social_nombres: 'Merceria "La Economica" E.I.R.L.',
+      numero_documento: "20000000022",
+      estado: "Activo",
+    },
+  ];
+  const p = await abrirPagina("pages/clientes.html", { rol: "Administrador", rutas: { "GET /clientes": lista } });
+  await esperarHasta(() => filas(p.document, "tabla-clientes").length === 1);
+  assert.equal(nombres(p, "tabla-clientes")[0], 'Mercería "La Económica" E.I.R.L.');
+  botonesCon(p.document, "Editar")[0].click();
+  assert.equal(p.document.getElementById("razon_social_nombres").value, 'Merceria "La Economica" E.I.R.L.', "no se reescribe lo guardado");
+});
+
+test("las obligaciones del calendario y el CSV tambien salen con tilde", async () => {
+  const p = await abrirPagina("pages/vencimientos.html", {
+    rol: "Administrador",
+    rutas: {
+      "GET /vencimientos": [
+        {
+          id_vencimiento: 1,
+          razon_social_nombres: "Ana",
+          tipo_obligacion: "Declaracion mensual IGV-Renta",
+          fecha_vencimiento: enDias(3),
+          estado: "Pendiente",
+        },
+      ],
+      "GET /clientes": [],
+    },
+  });
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 1);
+  assert.equal(filas(p.document, "tabla-vencimientos")[0].children[1].textContent, "Declaración mensual IGV-Renta");
+  const descargas = [];
+  p.window.descargarArchivo = (nombre, contenido) => descargas.push(contenido);
+  p.document.getElementById("btn-exportar").click();
+  assert.match(descargas[0], /Declaración mensual IGV-Renta/);
+});
+
+test("titulares: en todas las pantallas el acento en cursiva va en la ultima palabra o frase", async () => {
+  for (const pagina of ["dashboard", "clientes", "documentos", "vencimientos", "reportes"]) {
+    const p = await abrirPagina(`pages/${pagina}.html`, { rol: "Administrador", rutas: {} });
+    const h1 = p.document.querySelector("h1");
+    const acento = h1.querySelector(".acento");
+    assert.ok(acento, pagina);
+    assert.equal(h1.textContent.trim().endsWith(acento.textContent.trim()), true, `${pagina}: "${h1.textContent.trim()}"`);
+    assert.equal(h1.querySelectorAll(".acento").length, 1, pagina);
+  }
+});

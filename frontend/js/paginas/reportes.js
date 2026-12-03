@@ -4,8 +4,8 @@ renderLayout("reportes.html", "Reportes");
 
 function filaReporte(v) {
   return `<tr>
-    <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
-    <td>${escapeHtml(v.tipo_obligacion)}</td>
+    <td class="celda-principal">${escapeHtml(textoVisible(v.razon_social_nombres))}</td>
+    <td>${escapeHtml(textoVisible(v.tipo_obligacion))}</td>
     <td class="fecha">${escapeHtml(formatearFecha(v.fecha_vencimiento))}</td>
     <td>${insignia(v.estado)}</td>
   </tr>`;
@@ -87,8 +87,8 @@ function filaAlerta(a) {
       ? `<button type="button" class="btn btn--secundario btn--sm no-print" data-accion="enviar" data-id="${Number(a.id_alerta)}">Marcar enviada</button>`
       : "";
   return `<tr>
-    <td class="celda-principal">${escapeHtml(a.razon_social_nombres)}</td>
-    <td>${escapeHtml(a.tipo_obligacion)}</td>
+    <td class="celda-principal">${escapeHtml(textoVisible(a.razon_social_nombres))}</td>
+    <td>${escapeHtml(textoVisible(a.tipo_obligacion))}</td>
     <td class="fecha">${escapeHtml(formatearFecha(a.fecha_vencimiento))}</td>
     <td>${escapeHtml(textoDias(a.dias_restantes))}</td>
     <td>${insignia(a.estado)}</td>
@@ -144,8 +144,8 @@ document.getElementById("btn-exportar").addEventListener("click", () => {
   exportarCsv(
     "reporte-vencimientos",
     [
-      { titulo: "Cliente", valor: (v) => v.razon_social_nombres },
-      { titulo: "Obligación", valor: (v) => v.tipo_obligacion },
+      { titulo: "Cliente", valor: (v) => textoVisible(v.razon_social_nombres) },
+      { titulo: "Obligación", valor: (v) => textoVisible(v.tipo_obligacion) },
       { titulo: "Fecha de vencimiento", valor: (v) => String(v.fecha_vencimiento).slice(0, 10) },
       { titulo: "Estado", valor: (v) => v.estado },
       { titulo: "Observaciones", valor: (v) => v.observaciones },

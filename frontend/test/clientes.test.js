@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { abrirPagina, esperarHasta, filas, botonesCon } = require("./helpers");
 
-const NOMBRE_RARO = `Merceria "La O'Brien" <b>SAC</b>`;
+const NOMBRE_RARO = `Tienda "La O'Brien" <b>SAC</b>`;
 const clientes = [
   {
     id_cliente: 1,

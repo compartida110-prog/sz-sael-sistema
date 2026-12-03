@@ -8,8 +8,8 @@ document.getElementById("fecha-hoy").textContent =
 
 function filaProximoVencimiento(v) {
   return `<tr>
-    <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
-    <td>${escapeHtml(v.tipo_obligacion)}</td>
+    <td class="celda-principal">${escapeHtml(textoVisible(v.razon_social_nombres))}</td>
+    <td>${escapeHtml(textoVisible(v.tipo_obligacion))}</td>
     <td class="fecha"><span class="fecha__valor">${escapeHtml(formatearFecha(v.fecha_vencimiento))}<span class="fecha__plazo">${escapeHtml(textoPlazo(v))}</span></span></td>
     <td>${insignia(v.estado)}</td>
   </tr>`;
@@ -34,8 +34,8 @@ function resumenSemana(vencimientos) {
 function filaAlertaPanel(a) {
   const estado = a.dias_restantes < 0 ? "Vencido" : "Pendiente";
   return `<tr>
-    <td class="celda-principal">${escapeHtml(a.razon_social_nombres)}</td>
-    <td>${escapeHtml(a.tipo_obligacion)}</td>
+    <td class="celda-principal">${escapeHtml(textoVisible(a.razon_social_nombres))}</td>
+    <td>${escapeHtml(textoVisible(a.tipo_obligacion))}</td>
     <td class="fecha">${escapeHtml(formatearFecha(a.fecha_vencimiento))}</td>
     <td>${insignia(estado, textoDias(a.dias_restantes))}</td>
   </tr>`;

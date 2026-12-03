@@ -14,6 +14,42 @@ function formatearFecha(valor) {
   return new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(fecha);
 }
 
+// ---------- Tildes en datos antiguos ----------
+// Parte de los datos (por ejemplo los de ejemplo) se registro sin tildes. Al mostrarlos se corrigen solo estas palabras
+// del oficio contable, completas y respetando mayusculas; lo guardado no cambia y los formularios de edicion muestran el valor original.
+const PALABRAS_CON_TILDE = {
+  declaracion: "declaración",
+  categoria: "categoría",
+  merceria: "mercería",
+  economica: "económica",
+  economico: "económico",
+  electronica: "electrónica",
+  electronico: "electrónico",
+  presentacion: "presentación",
+  retencion: "retención",
+  percepcion: "percepción",
+  rectificacion: "rectificación",
+  liquidacion: "liquidación",
+  inscripcion: "inscripción",
+  modificacion: "modificación",
+  contribucion: "contribución",
+  regimen: "régimen",
+  agricola: "agrícola",
+  ultimo: "último",
+  digito: "dígito",
+};
+const LETRA = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ";
+const PATRON_TILDES = new RegExp(`(^|[^${LETRA}])(${Object.keys(PALABRAS_CON_TILDE).join("|")})(?![${LETRA}])`, "gi");
+
+function textoVisible(valor) {
+  if (valor === null || valor === undefined) return "";
+  return String(valor).replace(PATRON_TILDES, (_, antes, palabra) => {
+    const buena = PALABRAS_CON_TILDE[palabra.toLowerCase()];
+    if (palabra === palabra.toUpperCase() && palabra.length > 1) return antes + buena.toUpperCase();
+    return antes + (palabra[0] === palabra[0].toUpperCase() ? buena[0].toUpperCase() + buena.slice(1) : buena);
+  });
+}
+
 // ---------- Avisos (reemplazan a alert()) ----------
 // tipo: "exito" | "error" | "info". Los errores usan role="alert" (se leen de inmediato); el resto role="status".
 function mostrarAviso(mensaje, tipo = "info", duracionMs) {
