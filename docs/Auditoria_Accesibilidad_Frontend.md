@@ -6,8 +6,8 @@ pueden repetir en cualquier momento (ver `docs/Guia_de_Estilo_Frontend.md`).
 ## 1. Axe-core (`npm run auditar`)
 
 Reglas WCAG 2.0/2.1/2.2 A y AA más buenas prácticas, con el navegador Edge controlado por Playwright. Se auditan
-las 9 pantallas (acceso, 404, panel, clientes, ficha del cliente, documentos, vencimientos, cronograma, reportes) en escritorio (1440 px) y móvil
-(390 px), los tres diálogos abiertos y el menú móvil abierto: **31 estados** (con las vistas Semana y Mes del calendario), **0 violaciones** (ninguna seria o crítica,
+las 11 pantallas (acceso, 404, panel, clientes, ficha del cliente, documentos, vencimientos, cronograma, reportes, usuarios, mi cuenta) en escritorio (1440 px) y móvil
+(390 px), los cinco diálogos abiertos y el menú móvil abierto: **47 estados** (con las vistas Semana y Mes del calendario, los paginadores y Mi cuenta con contraseña provisional), **0 violaciones** (ninguna seria o crítica,
 tampoco menores). Además la misma corrida verifica que la consola no tenga errores ni avisos (incluidas violaciones de
 la CSP) y que no haya peticiones a otros hosts.
 
@@ -119,3 +119,15 @@ Con Clientes y la lista del Calendario pidiendo una página a la vez (búsqueda,
 - **Lighthouse:** accesibilidad 100 y buenas prácticas 100 en las 16 combinaciones pantalla/tamaño.
 - **Recorrido real** como Administrador (solo lectura, contra MySQL real): el orden Z–A, el filtro de inactivos, una búsqueda sin resultados y *Exportar CSV* de Clientes dieron lo esperado (6 filas); en el Calendario, los bloques por plazo, el filtro *Este mes* (3), el filtro *Vencido* (1, todos vencidos) y las vistas Mes y *Siguiente* (con datos de enero) funcionan. La API real devuelve las páginas sin repetir ni omitir filas, rechaza con 400 `pagina=0`, `limite=101`, un `orden` o `estado` desconocido, y devuelve el arreglo de siempre cuando no se manda `pagina` ni `limite`.
 - **Hallazgo de la ronda:** el auditor elegía «el segundo cliente de la lista» para abrir el cuadro de documentos; al desempatar el orden de los clientes por `id_cliente`, ese cliente cambió y no tenía expedientes. El auditor ahora prueba cada cliente hasta encontrar uno con expedientes.
+
+## 10. Sexta ronda: usuarios y contraseña
+
+Con la pantalla *Usuarios* (solo Administrador), *Mi cuenta* y el cambio de contraseña obligatorio:
+
+- **Pruebas automáticas:** 172 del frontend (jsdom) y 271 del backend, todas correctas. Las nuevas cubren la lista paginada de usuarios, las acciones por fila (editar, restablecer, dar de baja, reactivar), la protección de la propia fila, la generación de contraseñas, los errores por campo, Mi cuenta (validación, contraseña actual incorrecta, redirección al panel) y, en el backend, la regla de contraseña, la marca `debe_cambiar_password` en el autenticador y todos los endpoints de `/api/usuarios`.
+- **Axe:** 47 estados (los anteriores más Usuarios, Mi cuenta, Mi cuenta con contraseña provisional y el cuadro de usuarios, en escritorio y móvil), 0 violaciones; consola limpia y sin peticiones externas.
+- **Lighthouse:** accesibilidad 100 y buenas prácticas 100 en las 20 combinaciones pantalla/tamaño.
+- **Verificación real contra la API y MySQL reales** (se aplicó la migración 003, que es segura de repetir): alta de un usuario de prueba, usuario y correo repetidos (409), ingreso con la contraseña provisional (`debe_cambiar_password: true`) y 403 `CAMBIO_PASSWORD_OBLIGATORIO` en `/clientes`, `/vencimientos`, `/alertas` y `/usuarios`; contraseña actual incorrecta, igual a la actual o demasiado corta (400); cambio correcto (la anterior deja de servir, la nueva entra y un Asistente sigue sin ver `/usuarios`); un cambio de rol rige en la siguiente acción; el administrador no puede darse de baja, quitarse el rol ni restablecerse la contraseña; una baja corta el token vigente (401) y la reactivación y el restablecimiento vuelven a pedir el cambio.
+- **Recorrido real por la interfaz:** ingreso con contraseña provisional → va a Mi cuenta con el menú reducido a esa opción, escribir `clientes.html` a mano lo devuelve, errores por campo, error en el campo de la contraseña actual, cambio correcto → panel sin *Usuarios* en el menú (un Asistente que abre `usuarios.html` ve «Esta pantalla es solo para el Administrador» sin llamar a la API). Como Administrador: lista con «Usted» en la propia fila y sin baja ni restablecer ahí, búsqueda, restablecer con *Generar* (12 caracteres) y el cuadro de nuevo usuario con sus errores. Los datos de prueba se borraron al terminar y la base quedó con sus 3 usuarios.
+- **Hallazgos de la ronda:** (1) en el celular, el correo del usuario se mezclaba con el nombre en la tarjeta; ahora va en su propia línea (`celda-doble`). (2) El paginador, de la ronda anterior, usaba nombres de variables CSS que no existen (`--espacio-3/4`, `--color-linea`) y quedaba sin separación: se corrigieron a los tokens reales. (3) El formulario de contraseña tenía el título pegado al primer campo; se le dio separación.
+- **Pendiente conocido:** una sesión abierta no se cierra al cambiar o restablecer la contraseña (el token sigue valiendo hasta vencer); ver `docs/Trabajo_futuro.md`.

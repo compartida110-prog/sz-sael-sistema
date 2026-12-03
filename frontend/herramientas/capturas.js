@@ -21,6 +21,8 @@ const PAGINAS = [
   ["vencimientos", "pages/vencimientos.html"],
   ["cronograma", "pages/cronograma.html"],
   ["reportes", "pages/reportes.html"],
+  ["usuarios", "pages/usuarios.html"],
+  ["cuenta", "pages/cuenta.html"],
 ];
 
 async function abrirNavegador() {

@@ -23,6 +23,8 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `css/paginas.css` | Disposicion del acceso y de la pagina 404 |
 | `js/paginas/cliente.js` | Ficha del cliente (`cliente.html?id=N`): datos, cifras, vencimientos, expedientes y documentos |
 | `js/paginas/cronograma.js` | Pantalla del cronograma de obligaciones: filas de fechas dinamicas, lectura de digitos (`5`, `2, 3`, `4-6`), simulacion y generacion |
+| `js/paginas/usuarios.js` | Gestion de usuarios (solo Administrador): lista paginada en el servidor, alta, edicion, baja/reactivacion, restablecer contrasena y `generarContrasena` (12 caracteres con `crypto.getRandomValues`, sin caracteres que se confundan) |
+| `js/paginas/cuenta.js` | Mi cuenta: datos de la sesion y cambio de contrasena; es la unica pantalla abierta mientras la contrasena sea provisional |
 | `js/marca.js` | Nombre del producto, del estudio y logotipo (SVG) |
 | `js/ui.js` | Avisos, dialogos accesibles, confirmacion, errores por campo, estados de lista, insignias, fechas, tildes de datos antiguos (`textoVisible`), delegacion de eventos |
 | `js/tablas.js` | Orden por urgencia, orden elegible (lista y encabezados), plazos y exportacion a CSV |
@@ -83,10 +85,16 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Paginador | `<div class="paginador" id="paginador-X" hidden>` + `crearPaginador({ contenedor, etiqueta, alCambiar })` | `pag.pagina` / `pag.limite` van a la consulta; `pag.mostrar(respuesta)` dibuja resumen, *Por pagina*, *Anterior* y *Siguiente* (region `navigation` con nombre, resumen en `role="status"`); `pag.primera()` al cambiar un filtro; `pag.ajustar(paginas)` + `pag.irA(n)` si la pagina pedida ya no existe. Se oculta con 10 filas o menos |
 | Exportar | `exportarCsv(nombre, columnas, filas)` | CSV con BOM UTF-8 para Excel; neutraliza celdas que empiezan con `= + - @`. Con listas paginadas, `traerTodasLasPaginas(ruta, params)` reune todas las filas (de a 100) antes de exportar |
 | Tabla apilada | `.tabla` en pantallas de hasta 40rem | Cada fila es una tarjeta; las etiquetas salen de `data-etiqueta` (`etiquetarCeldas` en `reemplazarFilas`) |
+| Casilla | `<label class="casilla"><input type="checkbox"> Texto</label>` | "Mostrar contrasena" en los formularios de contrasena; el area clicable es toda la etiqueta |
+| Campo con boton al lado | `.campo__fila` (input + `.btn--sm`) | El *Generar* de la contrasena provisional; el boton va despues del campo en el orden de tabulacion |
+| Aviso fijo | `.aviso-fijo` (con `hidden` cuando no aplica) | Mensaje que no se cierra y explica por que la pantalla esta restringida (contrasena provisional en Mi cuenta). Distinto de `mostrarAviso`, que desaparece |
+| Celda con dos lineas | `td.celda-principal.celda-doble` con `.fecha__plazo--correo` | Nombre arriba y correo debajo, tambien en las tarjetas del celular |
 | Aviso | `mostrarAviso(texto, "exito" / "error" / "info")` | Reemplaza a `alert()`; los errores se leen de inmediato |
 | Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |
 
 El error de un campo se quita solo cuando la persona lo corrige (escuchador `input` global en `ui.js`); los demas siguen marcados hasta que se reenvie el formulario.
+
+**Contrasena provisional.** `api.js` guarda en la sesion si el usuario debe cambiar su contrasena (`debeCambiarPassword()`, `marcarCambioDePassword(bool)`). `requiereSesion()` lleva a `cuenta.html` mientras la marca este puesta, `layout.js` solo muestra *Mi cuenta* (`opcionesDeNavegacion`) y `apiFetch` trata el 403 con `codigo: "CAMBIO_PASSWORD_OBLIGATORIO"` del servidor igual (por si la marca de la sesion estaba desactualizada). La regla verdadera esta en el servidor; esto solo evita llevar a la persona a pantallas que van a fallar.
 
 Los datos de usuario **siempre** pasan por `escapeHtml` o `textContent`; ningun script ni manejador va dentro del HTML.
 

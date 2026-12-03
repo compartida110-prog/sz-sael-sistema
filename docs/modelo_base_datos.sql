@@ -35,6 +35,7 @@ CREATE TABLE usuarios (
   password_hash     VARCHAR(255) NOT NULL,
   id_rol            INT NOT NULL,
   estado            ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
+  debe_cambiar_password TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = debe elegir su propia contrasena antes de usar el sistema (migracion 003)',
   fecha_creacion    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_usuarios_rol FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
 );

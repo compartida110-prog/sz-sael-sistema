@@ -8,7 +8,15 @@ const NAVEGACION = [
   ["vencimientos.html", "Calendario tributario", "calendario"],
   ["cronograma.html", "Cronograma de obligaciones", "cronograma"],
   ["reportes.html", "Reportes", "reportes"],
+  ["usuarios.html", "Usuarios", "usuarios", "Administrador"], // el ultimo dato: rol que lo ve (sin dato, todos)
+  ["cuenta.html", "Mi cuenta", "cuenta"],
 ];
+
+// Con la contrasena inicial pendiente solo se puede ir a Mi cuenta: el resto del menu no se muestra.
+function opcionesDeNavegacion(usuario) {
+  if (usuario && usuario.debe_cambiar_password === true) return NAVEGACION.filter(([href]) => href === "cuenta.html");
+  return NAVEGACION.filter(([, , , rol]) => !rol || (usuario && usuario.rol === rol));
+}
 
 function renderLayout(activo, tituloPagina) {
   const usuario = getUsuario();
@@ -30,10 +38,12 @@ function renderLayout(activo, tituloPagina) {
   `;
 
   document.getElementById("sidebar").innerHTML =
-    NAVEGACION.map(([href, etiqueta, ic]) => {
-      const activa = href === activo;
-      return `<a class="item${activa ? " active" : ""}" href="${href}"${activa ? ' aria-current="page"' : ""}>${icono(ic)}<span>${escapeHtml(etiqueta)}</span></a>`;
-    }).join("") +
+    opcionesDeNavegacion(usuario)
+      .map(([href, etiqueta, ic]) => {
+        const activa = href === activo;
+        return `<a class="item${activa ? " active" : ""}" href="${href}"${activa ? ' aria-current="page"' : ""}>${icono(ic)}<span>${escapeHtml(etiqueta)}</span></a>`;
+      })
+      .join("") +
     `<div class="sidebar__usuario"><strong>${escapeHtml(usuario ? usuario.nombres_apellidos : "")}</strong><span>${escapeHtml(usuario ? usuario.rol : "")}</span></div>`;
 
   document.getElementById("btn-salir").addEventListener("click", cerrarSesion);

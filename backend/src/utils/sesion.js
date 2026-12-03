@@ -6,7 +6,7 @@ const pool = require("../config/db");
 // Va en su propio archivo para que las pruebas puedan simularla sin tocar pool.query (ver test/helpers.js).
 async function cargarUsuarioVigente(payload) {
   const [rows] = await pool.query(
-    `SELECT u.id_usuario, u.usuario, u.estado, r.nombre_rol AS rol
+    `SELECT u.id_usuario, u.usuario, u.estado, u.debe_cambiar_password, r.nombre_rol AS rol
      FROM usuarios u
      JOIN roles r ON r.id_rol = u.id_rol
      WHERE u.id_usuario = ? LIMIT 1`,

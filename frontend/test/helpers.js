@@ -20,15 +20,23 @@ function usuarioDe(rol) {
 // consulta trae pagina o limite devuelve { datos, total, pagina, limite, paginas }. Una ruta que ya devuelve ese objeto se deja tal cual.
 // El orden "urgencia" y "reciente" respetan el orden del arreglo de la prueba (el servidor los resuelve con su propia regla).
 function comoServidor(ruta, params, filas) {
-  if (ruta !== "/clientes" && ruta !== "/vencimientos") return filas;
+  if (ruta !== "/clientes" && ruta !== "/vencimientos" && ruta !== "/usuarios") return filas;
   let r = [...filas];
   const buscar = (params.get("buscar") || "").toLowerCase();
-  if (buscar) r = r.filter((c) => `${c.razon_social_nombres} ${c.numero_documento}`.toLowerCase().includes(buscar));
+  if (buscar) {
+    r = r.filter((c) =>
+      `${c.razon_social_nombres || c.nombres_apellidos} ${c.numero_documento || ""} ${c.usuario || ""} ${c.correo || ""}`
+        .toLowerCase()
+        .includes(buscar),
+    );
+  }
+  if (params.get("rol")) r = r.filter((u) => u.rol === params.get("rol"));
   if (params.get("estado")) r = r.filter((f) => f.estado === params.get("estado"));
   if (params.get("desde")) r = r.filter((v) => String(v.fecha_vencimiento).slice(0, 10) >= params.get("desde"));
   if (params.get("hasta")) r = r.filter((v) => String(v.fecha_vencimiento).slice(0, 10) <= params.get("hasta"));
   const campos = {
-    nombre: (f) => f.razon_social_nombres,
+    nombre: (f) => f.razon_social_nombres || f.nombres_apellidos,
+    usuario: (f) => f.usuario,
     cliente: (f) => f.razon_social_nombres,
     documento: (f) => f.numero_documento,
     obligacion: (f) => f.tipo_obligacion,

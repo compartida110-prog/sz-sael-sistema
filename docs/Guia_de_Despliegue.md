@@ -44,6 +44,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 
 > **Base creada con una version anterior del script:** revise la carpeta `docs/migraciones/`. Cada archivo explica cuando
 > hace falta (por ejemplo, `001_quitar_indice_duplicado.sql` elimina un indice repetido de `clientes`, y `002_cronograma_obligaciones.sql` crea la tabla del cronograma de obligaciones, necesaria para la pantalla *Cronograma de obligaciones*). Una base nueva no necesita ninguna.
+>
+> **`003_cambio_de_password_obligatorio.sql` es obligatoria** en una base anterior: agrega la columna `usuarios.debe_cambiar_password`, que el inicio de sesion lee. **Aplicarla antes de arrancar la version nueva de la API**; sin ella el login falla con error de servidor. Es segura de repetir y los usuarios que ya existen quedan sin obligacion de cambiar su clave.
 
 ## 3. Backend
 
@@ -88,7 +90,9 @@ $env:NUEVO_PASSWORD='una-clave-segura-123'; npm run crear-usuario -- admin "Nomb
 ```
 
 Roles disponibles: `Administrador`, `Contador`, `Asistente` (ver permisos en el Manual de usuario).
-La contrasena debe tener al menos 8 caracteres y se guarda solo como hash.
+La contrasena debe tener al menos 8 caracteres (maximo 72) y distinta del nombre de usuario; se guarda solo como hash.
+
+La contrasena que se fija aqui es **provisional**: el usuario queda marcado con `debe_cambiar_password` y, al ingresar la primera vez, el sistema le exige elegir una propia (pantalla *Mi cuenta*) antes de usar nada mas; hasta entonces la API responde 403 con `codigo: "CAMBIO_PASSWORD_OBLIGATORIO"` en todas las rutas salvo el cambio de contrasena. Una vez que existe un administrador, los demas usuarios se crean desde la pantalla *Usuarios* del sistema; este comando queda para el primer administrador y para recuperar el acceso si todos los administradores quedaran bloqueados.
 
 ### Probar el sistema con datos de ejemplo (solo en equipos de prueba)
 
@@ -103,7 +107,7 @@ mysql -u root -p < docs/datos_de_prueba.sql
 
 (En Windows/PowerShell use `cmd /c` como se explica en la seccion 2. El script tambien se puede cargar con el usuario `sz_sael`: `mysql -u sz_sael -p < docs/datos_de_prueba.sql`.)
 
-Para tener un usuario de cada rol (cambie la clave por una suya):
+Para tener un usuario de cada rol (cambie la clave por una suya; cada uno debera cambiarla en su primer ingreso, como se explica arriba):
 
 ```
 cd backend
@@ -202,7 +206,7 @@ En `localhost` el frontend llama a la API en `http://localhost:4000/api` automat
 - [ ] La base de datos usa un usuario propio con permisos limitados, no `root`.
 - [ ] El sitio se sirve por HTTPS.
 - [ ] El puerto 4000 y el de MySQL no estan abiertos a internet (solo `localhost`; el acceso publico es por nginx).
-- [ ] Contrasenas de usuarios con al menos 8 caracteres; dar de baja a quien deje de usar el sistema.
+- [ ] Contrasenas de usuarios con al menos 8 caracteres; cada persona con su propia clave (la provisional se cambia al primer ingreso) y de baja, desde *Usuarios*, quien deje de usar el sistema.
 
 ## 6. Respaldos
 

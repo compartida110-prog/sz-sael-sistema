@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1e8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Usuarios - SZ SAEL</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <div class="cabecera-pagina">
+        <h1>Usuarios del <span class="acento">sistema</span></h1>
+        <p class="subtitle">Quién puede ingresar y con qué permisos. Solo el Administrador ve esta pantalla.</p>
+      </div>
+
+      <div class="herramientas">
+        <div class="campo campo--crece">
+          <label for="buscar">Buscar</label>
+          <div class="busqueda">
+            <span data-icono="buscar" aria-hidden="true"></span>
+            <input id="buscar" type="search" placeholder="Nombre, usuario o correo" autocomplete="off">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="f-rol">Rol</label>
+          <select id="f-rol">
+            <option value="">Todos</option>
+            <option value="Administrador">Administrador</option>
+            <option value="Contador">Contador</option>
+            <option value="Asistente">Asistente</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="f-estado">Estado</label>
+          <select id="f-estado">
+            <option value="">Todos</option>
+            <option value="Activo">Activos</option>
+            <option value="Inactivo">Inactivos</option>
+          </select>
+        </div>
+        <div class="campo campo--orden">
+          <label for="orden">Ordenar por</label>
+          <select id="orden"></select>
+        </div>
+        <div class="espaciador"></div>
+        <button type="button" class="btn" id="btn-nuevo-usuario"><span data-icono="mas" aria-hidden="true"></span>Nuevo usuario</button>
+      </div>
+
+      <section class="card" aria-label="Lista de usuarios">
+        <div id="estado-usuarios" class="estado-lista" hidden></div>
+        <div id="lista-usuarios" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de usuarios" hidden>
+          <table class="tabla" id="tabla-usuarios">
+            <caption class="solo-lectores">Usuarios del sistema</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-orden="nombre">Nombre</th><th scope="col" data-orden="usuario">Usuario</th><th scope="col">Rol</th><th scope="col">Estado</th>
+                <th scope="col"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="paginador" id="paginador-usuarios" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-bg" id="modal-bg">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-usuario">
+      <h2 class="modal__titulo" id="titulo-modal-usuario">Nuevo usuario</h2>
+      <form id="form-usuario" aria-describedby="error-usuario" novalidate>
+        <div class="campo">
+          <label for="nombres_apellidos">Nombres y apellidos</label>
+          <input id="nombres_apellidos" required maxlength="150" autocomplete="off">
+        </div>
+        <div class="campo">
+          <label for="correo">Correo</label>
+          <input id="correo" type="email" required maxlength="120" autocomplete="off">
+        </div>
+        <div class="campo" id="campo-usuario">
+          <label for="usuario">Usuario</label>
+          <input id="usuario" required maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="ayuda-usuario">
+          <span class="campo__ayuda" id="ayuda-usuario">Con este nombre ingresará. De 3 a 50 caracteres: letras, números, punto, guion o guion bajo. No se puede cambiar después.</span>
+        </div>
+        <div class="campo">
+          <label for="rol">Rol</label>
+          <select id="rol" aria-describedby="ayuda-rol">
+            <option value="Contador">Contador</option>
+            <option value="Asistente">Asistente</option>
+            <option value="Administrador">Administrador</option>
+          </select>
+          <span class="campo__ayuda" id="ayuda-rol">Administrador: todo, incluidos los usuarios. Contador: registra y edita. Asistente: solo consulta.</span>
+        </div>
+        <div class="campo" id="campo-password-nuevo">
+          <label for="password">Contraseña provisional</label>
+          <div class="campo__fila">
+            <input id="password" type="password" required maxlength="72" autocomplete="new-password" aria-describedby="ayuda-password">
+            <button type="button" class="btn btn--secundario btn--sm" id="btn-generar">Generar</button>
+          </div>
+          <label class="casilla"><input type="checkbox" id="ver-password"> Mostrar contraseña</label>
+          <span class="campo__ayuda" id="ayuda-password">Mínimo 8 caracteres. La persona deberá cambiarla al ingresar por primera vez; entréguesela por un medio seguro.</span>
+        </div>
+        <div class="error-msg" id="error-usuario" role="alert"></div>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
+          <button type="submit" class="btn" id="btn-guardar-usuario">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="modal-restablecer">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-restablecer">
+      <h2 class="modal__titulo" id="titulo-modal-restablecer">Restablecer contraseña</h2>
+      <form id="form-restablecer" aria-describedby="error-restablecer" novalidate>
+        <p class="modal__texto" id="texto-restablecer"></p>
+        <div class="campo">
+          <label for="password-nueva">Nueva contraseña provisional</label>
+          <div class="campo__fila">
+            <input id="password-nueva" type="password" required maxlength="72" autocomplete="new-password" aria-describedby="ayuda-password-nueva">
+            <button type="button" class="btn btn--secundario btn--sm" id="btn-generar-nueva">Generar</button>
+          </div>
+          <label class="casilla"><input type="checkbox" id="ver-password-nueva"> Mostrar contraseña</label>
+          <span class="campo__ayuda" id="ayuda-password-nueva">Mínimo 8 caracteres. Al ingresar con ella, la persona deberá elegir una propia.</span>
+        </div>
+        <div class="error-msg" id="error-restablecer" role="alert"></div>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
+          <button type="submit" class="btn" id="btn-guardar-restablecer">Restablecer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/tablas.js"></script>
+  <script src="../js/paginador.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/usuarios.js"></script>
+</body>
+</html>

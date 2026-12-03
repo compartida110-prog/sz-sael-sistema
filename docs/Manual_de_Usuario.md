@@ -9,6 +9,7 @@ Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAE
 3. Si los datos son incorrectos aparece "Credenciales invalidas" (por seguridad el mensaje es el mismo cuando el usuario no existe, esta inactivo o la clave es otra). Tras varios intentos fallidos seguidos aparece "Demasiados intentos, intente mas tarde": espere unos minutos antes de volver a probar.
 4. La sesion dura 8 horas. Al vencer (o si el administrador da de baja su usuario), el sistema vuelve solo a la pantalla de ingreso y muestra un aviso: "Su sesion expiro. Inicie sesion de nuevo."
 5. Para salir, pulsar **Salir** en la barra superior (arriba a la derecha, junto a su nombre y rol).
+6. **Contrasena provisional**: la que entrega el administrador al crear su usuario (o al restablecerla) es solo para el primer ingreso. Al entrar, el sistema lo lleva a [Mi cuenta](#12-mi-cuenta-y-contrasena) y mantiene cerrado el resto hasta que elija una contrasena propia.
 
 ## 2. Roles y permisos
 
@@ -21,6 +22,8 @@ Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAE
 | Registrar vencimientos y cambiar su estado | Si | Si | No |
 | Marcar alertas como enviadas | Si | Si | No |
 | Cargar el cronograma y generar vencimientos | Si | Si | No |
+| Cambiar su propia contrasena (*Mi cuenta*) | Si | Si | Si |
+| Crear usuarios, cambiar su rol, darlos de baja y restablecer su contrasena (*Usuarios*) | Si | No | No |
 
 Si se intenta una accion sin permiso, el sistema muestra "No tiene permisos para esta accion".
 
@@ -111,16 +114,41 @@ Las fechas del cronograma las ingresa el estudio; el sistema no las trae de SUNA
 | "No se pudo conectar con el servidor" | Revisar la conexion; si persiste, avisar al responsable tecnico. |
 | "Ya existe un cliente con ese numero de documento" | El cliente ya esta registrado; buscarlo en la lista. |
 | Aparece "No tiene permisos para esta accion" al guardar o dar de baja | Su rol no permite esa operacion (ver tabla de roles); pedir el cambio de rol o la gestion al administrador. |
+| Solo aparece *Mi cuenta* en el menu y un aviso pide elegir contrasena | Es la contrasena provisional: escribirla como "actual" y elegir una propia (ver [Mi cuenta](#12-mi-cuenta-y-contrasena)). |
+| "La contrasena actual no es correcta" al cambiarla | Revisar mayusculas y la contrasena que esta usando hoy; si la olvido, el administrador la restablece desde *Usuarios*. |
+| Olvido de contrasena | Pedir al administrador que la restablezca (*Usuarios*, *Restablecer contrasena*); recibira una provisional. |
 
 ## 10. Soporte
 
-Para crear usuarios, restablecer accesos o reportar fallas, contactar al equipo desarrollador:
+Los usuarios y las contrasenas los administra el Administrador desde la pantalla *Usuarios*. Para reportar fallas, o si ningun administrador puede ingresar, contactar al equipo desarrollador:
 Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Charca (frontend y diseno).
 
 ## 11. Uso con teclado y en el celular
 
 - La primera tecla **Tab** de cada pantalla ofrece *Saltar al contenido*. Los dialogos se cierran con **Esc** y devuelven el foco al boton que los abrio.
 - En el celular el menu lateral se abre con el boton de la barra superior y cada fila de las tablas se muestra como una **tarjeta** (nombre arriba, cada dato con su etiqueta y los botones al pie), de modo que el estado y las acciones se ven sin desplazar de lado.
+
+## 12. Mi cuenta y contrasena
+
+*Mi cuenta* (ultima opcion del menu, para todos los roles) muestra su nombre, usuario y rol, y permite cambiar su contrasena:
+
+1. Escribir la **contrasena actual**, la **nueva** y repetir la nueva. *Mostrar contrasenas* deja ver lo escrito.
+2. La nueva debe tener **al menos 8 y como maximo 72 caracteres**, ser distinta de la actual y no ser igual a su nombre de usuario. Cada problema aparece junto a su campo; si la actual es incorrecta, el error sale en ese campo y la sesion sigue abierta.
+3. Al guardar aparece "Contrasena actualizada". La proxima vez se ingresa con la nueva.
+
+Si ingreso con una **contrasena provisional**, un aviso arriba lo indica, el menu solo muestra *Mi cuenta* y cualquier otra direccion lo devuelve aqui. Al cambiarla, el sistema lo lleva al panel principal.
+
+## 13. Usuarios (solo Administrador)
+
+La pantalla *Usuarios* (menu lateral, solo para el Administrador) lista a todas las personas con acceso: nombre y correo, usuario, rol y estado. Se puede **buscar** por nombre, usuario o correo, filtrar por rol y estado, ordenar y recorrer por paginas, igual que en Clientes.
+
+- **Nuevo usuario**: nombre y apellidos, correo, usuario (de 3 a 50 caracteres: letras, numeros, punto, guion o guion bajo, sin espacios), rol y una contrasena provisional. *Generar* propone una de 12 caracteres sin letras que se confundan (0/O, 1/l/I); *Mostrar* la deja ver para entregarla. Esa contrasena **no se vuelve a mostrar**: entreguela por un medio seguro. El usuario y el correo no pueden repetirse.
+- **Editar**: cambia nombre, correo y rol. El usuario (el nombre con el que ingresa) no se puede cambiar.
+- **Restablecer contrasena**: para quien la olvido. Se escribe o genera una provisional y, al ingresar, esa persona debera elegir una propia.
+- **Dar de baja / Reactivar** (con confirmacion): un usuario dado de baja no puede ingresar y su sesion abierta se corta en su siguiente accion. No se borra, para conservar el historial; se puede reactivar.
+- **Proteccion**: en su propia fila aparece "Usted" y no puede darse de baja, quitarse el rol de Administrador ni restablecer su contrasena aqui (use *Mi cuenta*). Asi el estudio nunca se queda sin administrador por un descuido.
+- Un cambio de rol se aplica de inmediato: en su siguiente accion la persona ya tiene los permisos nuevos. En la columna *Estado*, "Contrasena provisional" indica que esa persona aun no eligio la suya.
+- Cada alta, cambio de rol, baja, reactivacion y restablecimiento queda en la bitacora.
 
 ## Anexo: capturas de pantalla
 
@@ -134,3 +162,4 @@ Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba
 Tambien: [errores junto a cada campo del formulario](capturas/12_errores_por_campo.png) y [confirmacion al reactivar un cliente](capturas/13_confirmar_reactivar.png).
 Calendario: [lista por bloques de plazo](capturas/06_vencimientos.png), [vista semana](capturas/20_calendario_semana.png), [vista mes](capturas/21_calendario_mes.png) y [mes en el celular](capturas/22_calendario_mes_movil.png). Ficha del cliente: [escritorio](capturas/23_ficha_cliente.png) y [celular](capturas/24_ficha_cliente_movil.png).
 Cronograma de obligaciones: [pantalla con fechas cargadas](capturas/15_cronograma.png), [cargar fechas](capturas/16_cargar_fechas.png), [errores al cargar](capturas/19_cronograma_errores.png), [confirmar la generacion](capturas/17_generar_vencimientos.png) y [vista en el celular](capturas/18_cronograma_movil.png).
+Usuarios y cuenta: [lista de usuarios](capturas/25_usuarios.png), [en el celular](capturas/27_usuarios_movil.png) y [Mi cuenta](capturas/26_mi_cuenta.png).

@@ -17,6 +17,8 @@ const PAGINAS = [
   "pages/vencimientos.html",
   "pages/cronograma.html",
   "pages/reportes.html",
+  "pages/usuarios.html",
+  "pages/cuenta.html",
 ];
 // [pagina, boton que abre un modal]
 const MODALES = [
@@ -24,6 +26,7 @@ const MODALES = [
   ["pages/documentos.html", null], // requiere elegir cliente y expediente primero (se hace en el codigo)
   ["pages/vencimientos.html", "#btn-nuevo-vencimiento"],
   ["pages/cronograma.html", "#btn-cargar"],
+  ["pages/usuarios.html", "#btn-nuevo-usuario"],
 ];
 const VIEWPORTS = [
   { nombre: "escritorio", width: 1440, height: 900 },
@@ -111,6 +114,14 @@ async function auditarAxe(pagina, etiqueta, extra = {}) {
     await pagina.waitForLoadState("networkidle");
     await pagina.waitForTimeout(250);
     await auditarAxe(pagina, `ficha del cliente (${vp.nombre})`);
+
+    // Mi cuenta con la contrasena provisional pendiente: el aviso y el menu reducido (solo se simula la marca en el navegador)
+    await pagina.goto(`${FRONT}/pages/cuenta.html`);
+    await pagina.evaluate(() => marcarCambioDePassword(true));
+    await pagina.reload();
+    await pagina.waitForSelector("#aviso-clave-inicial:not([hidden])");
+    await auditarAxe(pagina, `mi cuenta con clave provisional (${vp.nombre})`);
+    await pagina.evaluate(() => marcarCambioDePassword(false));
 
     // Control de paginas: la base de pruebas tiene pocas filas, asi que se sirve una respuesta paginada de ejemplo (60 filas)
     // para auditar el paginador dibujado y su uso con el teclado.

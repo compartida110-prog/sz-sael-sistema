@@ -21,8 +21,9 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
   document.getElementById("usuario").removeAttribute("aria-invalid");
   document.getElementById("password").removeAttribute("aria-invalid");
   try {
-    await conBotonOcupado(boton, "Ingresando…", () => login(usuario, password));
-    window.location.href = "pages/dashboard.html";
+    const datos = await conBotonOcupado(boton, "Ingresando…", () => login(usuario, password));
+    // Con una contrasena provisional, lo primero es elegir la propia.
+    window.location.href = datos.usuario.debe_cambiar_password ? "pages/cuenta.html" : "pages/dashboard.html";
   } catch (err) {
     errorMsg.textContent = err.message;
     document.getElementById("usuario").setAttribute("aria-invalid", "true");

@@ -29,6 +29,33 @@ function irAIngreso() {
   window.location.href = rutaDeIngreso(window.location.pathname);
 }
 
+// Quien entra con una contrasena provisional (usuario nuevo o contrasena restablecida) debe elegir la suya antes de
+// usar el sistema: la API lo exige (403 CAMBIO_PASSWORD_OBLIGATORIO) y el navegador lo lleva a la pantalla Mi cuenta.
+function rutaDeCuenta(pathname) {
+  return /\/pages\/[^/]*$/.test(pathname) ? "cuenta.html" : "pages/cuenta.html";
+}
+
+function enPantallaDeCuenta() {
+  return /\/cuenta\.html$/.test(window.location.pathname);
+}
+
+function debeCambiarPassword() {
+  const u = getUsuario();
+  return !!u && u.debe_cambiar_password === true;
+}
+
+// Deja guardado en la sesion si falta cambiar la contrasena inicial (al cambiarla, o cuando la API avisa que falta).
+function marcarCambioDePassword(pendiente) {
+  const u = getUsuario();
+  if (!u) return;
+  u.debe_cambiar_password = pendiente;
+  localStorage.setItem("sz_usuario", JSON.stringify(u));
+}
+
+function irACuenta() {
+  window.location.href = rutaDeCuenta(window.location.pathname);
+}
+
 function cerrarSesion() {
   localStorage.removeItem("sz_token");
   localStorage.removeItem("sz_usuario");
@@ -38,6 +65,8 @@ function cerrarSesion() {
 function requiereSesion() {
   if (!getToken()) {
     irAIngreso();
+  } else if (debeCambiarPassword() && !enPantallaDeCuenta()) {
+    irACuenta();
   }
 }
 
@@ -102,6 +131,12 @@ async function apiFetch(path, options = {}) {
       throw errorApi("Sesión expirada", 401);
     }
     throw errorApi("Credenciales inválidas", 401);
+  }
+  // 403 con CAMBIO_PASSWORD_OBLIGATORIO: la sesion es valida pero falta elegir la contrasena propia.
+  if (resp.status === 403 && data.codigo === "CAMBIO_PASSWORD_OBLIGATORIO") {
+    marcarCambioDePassword(true);
+    if (!enPantallaDeCuenta()) irACuenta();
+    throw errorApi(data.mensaje || "Debe cambiar su contraseña inicial antes de continuar.", 403);
   }
   // 429: limite de intentos del login (y de la API en general)
   if (resp.status === 429) throw errorApi("Demasiados intentos, intente más tarde", 429);

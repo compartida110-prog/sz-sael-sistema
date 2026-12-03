@@ -29,8 +29,8 @@ async function main() {
   }
 
   try {
-    const { id_usuario } = await crearUsuario(pool, { nombres_apellidos, correo, usuario, password, rol });
-    console.log(`Usuario "${usuario}" creado con rol ${rol} (id ${id_usuario}).`);
+    const { id_usuario } = await crearUsuario(pool, { nombres_apellidos, correo, usuario, password, rol, debeCambiarPassword: true });
+    console.log(`Usuario "${usuario}" creado con rol ${rol} (id ${id_usuario}). Debera elegir su propia contrasena al ingresar.`);
   } catch (err) {
     console.error("No se pudo crear el usuario:", err.message);
     process.exitCode = 1;

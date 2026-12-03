@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const bcrypt = require("bcryptjs");
-const { crearUsuario } = require("../src/utils/usuarios");
+const { crearUsuario, errorDePassword } = require("../src/utils/usuarios");
 
 const datosValidos = {
   nombres_apellidos: "Administrador del Sistema",
@@ -78,4 +78,30 @@ test("el costo de bcrypt es 12 en uso real y 4 en pruebas, y crearUsuario lo apl
   } finally {
     if (previo === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previo;
   }
+});
+
+test("crearUsuario marca la clave como provisional solo si se pide (el script de consola lo pide)", async () => {
+  const normal = poolFalso();
+  await crearUsuario(normal, datosValidos);
+  assert.equal(normal.llamadas.find((c) => c.sql.startsWith("INSERT INTO usuarios")).params[5], 0);
+  const provisional = poolFalso();
+  await crearUsuario(provisional, { ...datosValidos, debeCambiarPassword: true });
+  assert.equal(provisional.llamadas.find((c) => c.sql.startsWith("INSERT INTO usuarios")).params[5], 1);
+});
+
+test("crearUsuario avisa con .duplicado cuando el usuario o el correo ya existen", async () => {
+  const pool = poolFalso({ onInsert: () => { throw Object.assign(new Error("dup"), { code: "ER_DUP_ENTRY" }); } });
+  await assert.rejects(() => crearUsuario(pool, datosValidos), (e) => e.duplicado === true && /Ya existe/.test(e.message));
+});
+
+test("errorDePassword: de 8 a 72 caracteres y distinta del usuario", () => {
+  assert.equal(errorDePassword("clave-segura-123", { usuario: "admin" }), null);
+  assert.match(errorDePassword("corta"), /al menos 8/);
+  assert.match(errorDePassword(""), /obligatoria/);
+  assert.match(errorDePassword(undefined), /obligatoria/);
+  assert.match(errorDePassword(12345678), /obligatoria/);
+  assert.match(errorDePassword("x".repeat(73)), /72/);
+  assert.equal(errorDePassword("x".repeat(72)), null);
+  assert.match(errorDePassword("Admin1234", { usuario: "admin1234" }), /igual al nombre de usuario/);
+  assert.match(errorDePassword("ñ".repeat(40)), /72/, "se cuentan bytes, no letras: bcrypt lee solo 72 bytes");
 });

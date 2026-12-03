@@ -61,9 +61,24 @@ local y simulando la base de datos (mock de `pool.query`). No requieren una cone
 | POST | /api/cronograma/generar | Generar vencimientos y alertas de un periodo para los clientes juridicos activos (`{periodo, dias_anticipacion?, simular?}`; `simular` solo cuenta) | Administrador, Contador |
 | GET | /api/alertas | Listar alertas (?estado=&activas=true) | Cualquier usuario autenticado |
 | PATCH | /api/alertas/:id/enviar | Marcar una alerta como enviada | Administrador, Contador |
+| GET | /api/usuarios | Listar usuarios (?buscar=&rol=&estado=&orden=&pagina=&limite=; nunca devuelve el hash) | Administrador |
+| POST | /api/usuarios | Crear usuario (`{nombres_apellidos, correo, usuario, rol, password}`); queda con contrasena provisional | Administrador |
+| PATCH | /api/usuarios/:id | Cambiar nombre, correo, rol o estado (`Activo`/`Inactivo`). No puede quitarse el rol ni darse de baja a si mismo | Administrador |
+| POST | /api/usuarios/:id/restablecer-password | Fijar una contrasena provisional (`{password}`); no sobre si mismo | Administrador |
+| PATCH | /api/usuarios/yo/password | Cambiar la propia contrasena (`{password_actual, password_nueva}`) | Cualquier usuario autenticado, incluso con contrasena provisional |
 
 Todas las rutas, salvo `/api/auth/login` y `/api/salud`, requieren el header `Authorization: Bearer <token>`.
 Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`) segun la tabla anterior.
+
+## Usuarios y cambio de contrasena obligatorio
+
+- Un usuario creado con `POST /api/usuarios`, con el script `npm run crear-usuario` o cuya contrasena restablecio el administrador queda con `usuarios.debe_cambiar_password = 1`. El login lo informa en `usuario.debe_cambiar_password`.
+- El autenticador (`src/middleware/auth.js`) lo hace cumplir **en el servidor**, no solo en la pantalla: mientras la marca siga puesta, toda ruta autenticada responde `403 { mensaje, codigo: "CAMBIO_PASSWORD_OBLIGATORIO" }`, salvo `PATCH /api/usuarios/yo/password` (`autenticarPermitiendoClaveInicial`). Al cambiarla se baja la marca.
+- La contrasena nueva (`utils/usuarios.errorDePassword`): de 8 a 72 bytes (limite de bcrypt), distinta del nombre de usuario y, al cambiarla, distinta de la actual. La actual incorrecta responde **400** (no 401, para que el navegador no lo confunda con una sesion vencida); la ruta tiene el mismo limitador de intentos que el login.
+- `usuario` (nombre de ingreso) solo admite letras, numeros, punto, guion y guion bajo (3 a 50) y no se puede cambiar despues. Usuario o correo repetidos responden 409.
+- Un cambio de rol o una baja rigen de inmediato: el autenticador lee al usuario de la base en cada peticion. Un token anterior sigue siendo valido tras cambiar una contrasena hasta que vence (ver `docs/Trabajo_futuro.md`).
+- Cada alta, cambio de rol, baja, reactivacion, restablecimiento y cambio propio queda en la bitacora.
+- **Migracion obligatoria**: `docs/migraciones/003_cambio_de_password_obligatorio.sql` agrega la columna. Aplicarla **antes** de arrancar esta version, porque el login la lee.
 
 ## Paginacion y orden
 
@@ -93,7 +108,8 @@ Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`
 
 `src/utils/bitacora.js` registra en la tabla `bitacora` las acciones sensibles: inicio de sesion,
 registro/actualizacion/baja de cliente, registro de vencimientos y cambios de estado (incluyendo
-marcar una alerta como enviada). El registro es best-effort: si falla, no interrumpe la operacion
+marcar una alerta como enviada) y la gestion de usuarios (alta, cambio de rol, baja/reactivacion,
+restablecimiento y cambio de contrasena; nunca se anota la contrasena). El registro es best-effort: si falla, no interrumpe la operacion
 principal, solo queda en el log del servidor.
 
 ## Manejo de errores

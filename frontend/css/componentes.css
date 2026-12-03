@@ -1416,9 +1416,9 @@ th[aria-sort="descending"] {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--esp-3, 12px) var(--esp-4, 16px);
-  padding: var(--esp-3, 12px) var(--esp-4, 16px);
-  border-top: 1px solid var(--borde, #ddd);
+  gap: var(--espacio-3) var(--espacio-4);
+  padding: var(--espacio-3) var(--espacio-4);
+  border-top: 1px solid var(--color-linea);
 }
 .paginador[hidden] {
   display: none;
@@ -1451,4 +1451,72 @@ th[aria-sort="descending"] {
   .paginador__controles {
     justify-content: space-between;
   }
+}
+
+/* ---------- Usuarios y Mi cuenta ---------- */
+/* Campo con un boton al lado (contrasena + Generar) */
+.campo__fila {
+  display: flex;
+  gap: var(--espacio-2);
+  align-items: stretch;
+}
+.campo__fila input {
+  flex: 1;
+  min-width: 0;
+}
+/* Casilla con su texto: "Mostrar contrasena" */
+.casilla,
+.campo .casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--objetivo-tactil);
+  font-size: var(--texto-sm);
+  font-weight: 400;
+  cursor: pointer;
+}
+.casilla input[type="checkbox"],
+.campo .casilla input[type="checkbox"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--color-primario);
+}
+/* Aviso que no se cierra: algo que la persona debe hacer antes de seguir */
+.aviso-fijo {
+  margin-bottom: var(--espacio-4);
+  padding: var(--espacio-4);
+  background: var(--color-ambar-fondo);
+  color: var(--color-ambar-texto);
+  border-radius: var(--radio-md);
+  border-left: 4px solid var(--color-ambar-punto);
+}
+.aviso-fijo[hidden] {
+  display: none;
+}
+.aviso-fijo strong {
+  display: block;
+  margin-bottom: var(--espacio-1);
+}
+.form-cuenta {
+  max-width: 28rem;
+  margin-top: var(--espacio-4);
+}
+/* Celda de nombre con correo debajo: el correo va en su propia linea tambien en tarjetas */
+.tabla .celda-doble .fecha__plazo--correo {
+  display: block;
+  margin-left: 0;
+  font-weight: 400;
+}
+.tabla .celda-doble .fecha__plazo:not(.fecha__plazo--correo) {
+  display: inline;
+  margin-left: var(--espacio-2);
+}
+.form-cuenta .modal__acciones {
+  justify-content: flex-start;
+}
+.cuenta-secciones {
+  display: grid;
+  gap: var(--espacio-4);
 }

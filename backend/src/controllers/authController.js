@@ -26,7 +26,7 @@ async function login(req, res) {
 
   try {
     const [rows] = await pool.query(
-      `SELECT u.id_usuario, u.nombres_apellidos, u.usuario, u.password_hash, u.estado, r.nombre_rol
+      `SELECT u.id_usuario, u.nombres_apellidos, u.usuario, u.password_hash, u.estado, u.debe_cambiar_password, r.nombre_rol
        FROM usuarios u
        JOIN roles r ON r.id_rol = u.id_rol
        WHERE u.usuario = ? LIMIT 1`,
@@ -57,6 +57,7 @@ async function login(req, res) {
         nombres_apellidos: user.nombres_apellidos,
         usuario: user.usuario,
         rol: user.nombre_rol,
+        debe_cambiar_password: Boolean(user.debe_cambiar_password),
       },
     });
   } catch (err) {
