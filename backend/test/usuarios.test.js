@@ -59,3 +59,23 @@ test("crearUsuario avisa si el usuario o correo ya existen", async () => {
 test("crearUsuario avisa si la tabla roles esta vacia (falta ejecutar el script SQL)", async () => {
   await assert.rejects(() => crearUsuario(poolFalso({ roles: [] }), datosValidos), /no existe en la base de datos/);
 });
+
+test("el costo de bcrypt es 12 en uso real y 4 en pruebas, y crearUsuario lo aplica", async () => {
+  const { costoBcrypt } = require("../src/utils/usuarios");
+  const previo = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "production";
+    assert.equal(costoBcrypt(), 12);
+    delete process.env.NODE_ENV;
+    assert.equal(costoBcrypt(), 12);
+    process.env.NODE_ENV = "test";
+    assert.equal(costoBcrypt(), 4);
+
+    const pool = poolFalso();
+    await crearUsuario(pool, datosValidos);
+    const hash = pool.llamadas.find((c) => c.sql.startsWith("INSERT INTO usuarios")).params[3];
+    assert.equal(bcrypt.getRounds(hash), 4);
+  } finally {
+    if (previo === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previo;
+  }
+});

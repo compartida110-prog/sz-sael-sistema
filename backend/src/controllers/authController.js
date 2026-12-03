@@ -2,6 +2,12 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const pool = require("../config/db");
 const { registrarAccion } = require("../utils/bitacora");
+const { costoBcrypt } = require("../utils/usuarios");
+
+// Hash de una clave que nadie conoce. Cuando el usuario no existe o esta inactivo se compara contra este hash,
+// para que la respuesta tarde lo mismo que con un usuario real y no se pueda saber por el tiempo cuales existen.
+// (Si hay usuarios con hashes de costo 10 de antes, su comparacion es algo mas rapida que esta; los usuarios nuevos usan 12.)
+const HASH_FALSO = bcrypt.hashSync("clave-falsa-para-igualar-tiempos", costoBcrypt());
 
 async function login(req, res) {
   const { usuario, password } = req.body;
@@ -27,18 +33,12 @@ async function login(req, res) {
       [usuario]
     );
 
-    if (rows.length === 0) {
-      return res.status(401).json({ mensaje: "Credenciales invalidas" });
-    }
-
+    // Misma respuesta (401) y mismo tiempo para: usuario inexistente, usuario inactivo y clave incorrecta.
+    // Antes el inactivo respondia 403 "Usuario inactivo" sin pedir clave, lo que delataba que ese usuario existia.
     const user = rows[0];
-
-    if (user.estado !== "Activo") {
-      return res.status(403).json({ mensaje: "Usuario inactivo" });
-    }
-
-    const passwordValida = await bcrypt.compare(password, user.password_hash);
-    if (!passwordValida) {
+    const activo = Boolean(user) && user.estado === "Activo";
+    const passwordValida = await bcrypt.compare(password, activo ? user.password_hash : HASH_FALSO);
+    if (!activo || !passwordValida) {
       return res.status(401).json({ mensaje: "Credenciales invalidas" });
     }
 

@@ -3,6 +3,12 @@ const { esCorreoValido } = require("./validadores");
 
 const ROLES_VALIDOS = ["Administrador", "Contador", "Asistente"];
 
+// Costo de bcrypt: 12 en uso real (los hashes anteriores, de costo 10, siguen validandose igual porque el costo
+// va dentro del propio hash). En NODE_ENV=test se usa 4 para que las pruebas no tarden. Se lee al usarse, no al cargar.
+function costoBcrypt() {
+  return process.env.NODE_ENV === "test" ? 4 : 12;
+}
+
 // Crea un usuario del sistema. Recibe el pool para poder probarse sin MySQL.
 // La contrasena se guarda solo como hash (bcrypt), nunca en texto plano.
 async function crearUsuario(pool, { nombres_apellidos, correo, usuario, password, rol }) {
@@ -24,7 +30,7 @@ async function crearUsuario(pool, { nombres_apellidos, correo, usuario, password
     throw new Error(`El rol "${rol}" no existe en la base de datos (¿se ejecuto modelo_base_datos.sql?)`);
   }
 
-  const password_hash = await bcrypt.hash(password, 10);
+  const password_hash = await bcrypt.hash(password, costoBcrypt());
   try {
     const [result] = await pool.query(
       "INSERT INTO usuarios (nombres_apellidos, correo, usuario, password_hash, id_rol) VALUES (?, ?, ?, ?, ?)",
@@ -39,4 +45,4 @@ async function crearUsuario(pool, { nombres_apellidos, correo, usuario, password
   }
 }
 
-module.exports = { crearUsuario, ROLES_VALIDOS };
+module.exports = { crearUsuario, ROLES_VALIDOS, costoBcrypt };
