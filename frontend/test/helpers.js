@@ -21,8 +21,7 @@ function backendFalso(rutas) {
   const llamadas = [];
   async function fetchFalso(url, opts = {}) {
     const metodo = (opts.method || "GET").toUpperCase();
-    const ruta = new URL(url, "http://localhost").pathname.replace(/^\/api/, "") +
-      (url.includes("?") ? "?" + url.split("?")[1] : "");
+    const ruta = new URL(url, "http://localhost").pathname.replace(/^\/api/, "") + (url.includes("?") ? "?" + url.split("?")[1] : "");
     llamadas.push({ metodo, ruta, body: opts.body ? JSON.parse(opts.body) : undefined });
     const clave = `${metodo} ${ruta}`;
     const sinQuery = `${metodo} ${ruta.split("?")[0]}`;
@@ -61,7 +60,10 @@ async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuari
     beforeParse(window) {
       window.fetch = fetchFalso;
       window.alert = (m) => alertas.push(m);
-      window.confirm = (m) => { confirmaciones.push(m); return true; };
+      window.confirm = (m) => {
+        confirmaciones.push(m);
+        return true;
+      };
       if (avisoSesion) window.sessionStorage.setItem("sz_aviso", avisoSesion);
       if (!sinSesion && rol) {
         window.localStorage.setItem("sz_token", "token-de-prueba");
@@ -81,10 +83,8 @@ async function esperarHasta(condicion, { intentos = 100, ms = 10 } = {}) {
   throw new Error("La condicion esperada no se cumplio a tiempo");
 }
 
-const filas = (document, idTabla) =>
-  [...document.querySelectorAll(`#${idTabla} tr`)].slice(1); // sin el encabezado
+const filas = (document, idTabla) => [...document.querySelectorAll(`#${idTabla} tr`)].slice(1); // sin el encabezado
 
-const botonesCon = (document, texto) =>
-  [...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === texto);
+const botonesCon = (document, texto) => [...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === texto);
 
 module.exports = { abrirPagina, esperarHasta, filas, botonesCon };

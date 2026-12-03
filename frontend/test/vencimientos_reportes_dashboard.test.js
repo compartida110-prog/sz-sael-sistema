@@ -3,13 +3,34 @@ const assert = require("node:assert/strict");
 const { abrirPagina, esperarHasta, filas, botonesCon } = require("./helpers");
 
 const vencimientos = [
-  { id_vencimiento: 1, razon_social_nombres: "Perez & Hijos <SAC>", tipo_obligacion: "IGV-Renta", fecha_vencimiento: "2026-12-12", estado: "Pendiente", observaciones: "<script>x</script>" },
+  {
+    id_vencimiento: 1,
+    razon_social_nombres: "Perez & Hijos <SAC>",
+    tipo_obligacion: "IGV-Renta",
+    fecha_vencimiento: "2026-12-12",
+    estado: "Pendiente",
+    observaciones: "<script>x</script>",
+  },
   { id_vencimiento: 2, razon_social_nombres: "Ana Lopez", tipo_obligacion: "PDT 621", fecha_vencimiento: "2026-11-12", estado: "Cumplido" },
   { id_vencimiento: 3, razon_social_nombres: "Luis Diaz", tipo_obligacion: "PLAME", fecha_vencimiento: "2026-10-12", estado: "Vencido" },
 ];
 const alertas = [
-  { id_alerta: 1, razon_social_nombres: "Perez & Hijos <SAC>", tipo_obligacion: "IGV-Renta", fecha_vencimiento: "2026-12-12", dias_restantes: 3, estado: "Programada" },
-  { id_alerta: 2, razon_social_nombres: "Luis Diaz", tipo_obligacion: "PLAME", fecha_vencimiento: "2026-10-12", dias_restantes: -5, estado: "Enviada" },
+  {
+    id_alerta: 1,
+    razon_social_nombres: "Perez & Hijos <SAC>",
+    tipo_obligacion: "IGV-Renta",
+    fecha_vencimiento: "2026-12-12",
+    dias_restantes: 3,
+    estado: "Programada",
+  },
+  {
+    id_alerta: 2,
+    razon_social_nombres: "Luis Diaz",
+    tipo_obligacion: "PLAME",
+    fecha_vencimiento: "2026-10-12",
+    dias_restantes: -5,
+    estado: "Enviada",
+  },
 ];
 const rutas = {
   "GET /vencimientos": vencimientos,
@@ -41,7 +62,8 @@ test("vencimientos: 'Marcar cumplido' aparece en pendientes y vencidos, y solo p
 
 test("vencimientos: marcar cumplido envia PATCH con el estado correcto", async () => {
   const p = await abrirPagina("pages/vencimientos.html", {
-    rol: "Contador", rutas: { ...rutas, "PATCH /vencimientos/1/estado": { mensaje: "ok" } },
+    rol: "Contador",
+    rutas: { ...rutas, "PATCH /vencimientos/1/estado": { mensaje: "ok" } },
   });
   await esperarHasta(() => botonesCon(p.document, "Marcar cumplido").length === 2);
   botonesCon(p.document, "Marcar cumplido")[0].click();
@@ -79,7 +101,8 @@ test("reportes: 'Marcar enviada' solo para quien puede escribir; las ya enviadas
 
 test("dashboard: muestra el resumen de alertas y los proximos vencimientos", async () => {
   const p = await abrirPagina("pages/dashboard.html", {
-    rol: "Asistente", rutas: { ...rutas, "GET /alertas": alertas },
+    rol: "Asistente",
+    rutas: { ...rutas, "GET /alertas": alertas },
   });
   await esperarHasta(() => p.document.querySelectorAll("#stat-row-alertas .stat-card").length === 3);
   const nums = [...p.document.querySelectorAll("#stat-row-alertas .num")].map((n) => n.textContent);

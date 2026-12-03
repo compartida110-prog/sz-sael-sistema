@@ -40,7 +40,9 @@ function observarPagina(pagina) {
 }
 
 async function auditarAxe(pagina, etiqueta, extra = {}) {
-  const r = await new AxeBuilder({ page: pagina }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  const r = await new AxeBuilder({ page: pagina })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
   const graves = r.violations.filter((v) => ["serious", "critical"].includes(v.impact));
   const otras = r.violations.filter((v) => !["serious", "critical"].includes(v.impact));
   resumen.push({ pantalla: etiqueta, serias_criticas: graves.length, menores: otras.length, reglas_ok: r.passes.length, ...extra });
@@ -126,6 +128,10 @@ async function auditarAxe(pagina, etiqueta, extra = {}) {
 
   console.log("");
   console.table(resumen);
-  console.log(problemas === 0 ? "AUDITORIA OK: 0 violaciones serias/criticas, consola limpia, sin peticiones externas." : `AUDITORIA CON ${problemas} PROBLEMA(S).`);
+  console.log(
+    problemas === 0
+      ? "AUDITORIA OK: 0 violaciones serias/criticas, consola limpia, sin peticiones externas."
+      : `AUDITORIA CON ${problemas} PROBLEMA(S).`,
+  );
   process.exit(problemas === 0 ? 0 : 1);
 })();

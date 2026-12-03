@@ -4,9 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const css = ["marca.css", "tokens.css"]
-  .map((f) => fs.readFileSync(path.join(__dirname, "..", "css", f), "utf8"))
-  .join("\n");
+const css = ["marca.css", "tokens.css"].map((f) => fs.readFileSync(path.join(__dirname, "..", "css", f), "utf8")).join("\n");
 
 const vars = {};
 for (const [, nombre, valor] of css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) vars[nombre] = valor.trim();

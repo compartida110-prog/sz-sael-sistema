@@ -9,12 +9,14 @@ async function cargarClientesEnSelect() {
   const select = document.getElementById("v_id_cliente");
   try {
     const clientes = await apiFetch("/clientes");
-    clientes.filter((c) => c.estado === "Activo").forEach((c) => {
-      const opt = document.createElement("option");
-      opt.value = c.id_cliente;
-      opt.textContent = `${c.razon_social_nombres} (${c.numero_documento})`;
-      select.appendChild(opt);
-    });
+    clientes
+      .filter((c) => c.estado === "Activo")
+      .forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id_cliente;
+        opt.textContent = `${c.razon_social_nombres} (${c.numero_documento})`;
+        select.appendChild(opt);
+      });
   } catch (err) {
     mostrarAviso(`No se pudo cargar la lista de clientes: ${err.message}`, "error");
   }
@@ -34,9 +36,10 @@ async function marcarCumplido(id) {
 }
 
 function filaVencimiento(v) {
-  const accion = v.estado !== "Cumplido" && puedeEscribir()
-    ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="cumplir" data-id="${Number(v.id_vencimiento)}">Marcar cumplido</button>`
-    : "";
+  const accion =
+    v.estado !== "Cumplido" && puedeEscribir()
+      ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="cumplir" data-id="${Number(v.id_vencimiento)}">Marcar cumplido</button>`
+      : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
     <td>${escapeHtml(v.tipo_obligacion)}</td>
@@ -53,8 +56,12 @@ async function cargar() {
   try {
     vencimientosActuales = await apiFetch(estado ? `/vencimientos?estado=${encodeURIComponent(estado)}` : "/vencimientos");
     if (vencimientosActuales.length === 0) {
-      estadoLista("vencimientos", "vacio", estado ? "No hay vencimientos con ese estado" : "No hay vencimientos registrados",
-        estado ? "Pruebe con otro estado." : puedeEscribir() ? "Registre el primero con el botón Nuevo vencimiento." : "");
+      estadoLista(
+        "vencimientos",
+        "vacio",
+        estado ? "No hay vencimientos con ese estado" : "No hay vencimientos registrados",
+        estado ? "Pruebe con otro estado." : puedeEscribir() ? "Registre el primero con el botón Nuevo vencimiento." : "",
+      );
       return;
     }
     reemplazarFilas("tabla-vencimientos", vencimientosActuales.map(filaVencimiento));
@@ -89,7 +96,7 @@ document.getElementById("form-vencimiento").addEventListener("submit", async (e)
           dias_anticipacion_alerta: document.getElementById("v_dias_anticipacion").value,
           observaciones: document.getElementById("v_observaciones").value,
         }),
-      })
+      }),
     );
     mostrarAviso("Vencimiento registrado.", "exito");
     cerrarDialogo("modal-bg");

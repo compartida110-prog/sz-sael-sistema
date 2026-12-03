@@ -6,8 +6,8 @@ Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAE
 
 1. Abrir la direccion del sistema en el navegador.
 2. Escribir el **usuario** y la **contrasena** entregados por el administrador y pulsar *Iniciar sesion*.
-3. Si los datos son incorrectos aparece el mensaje "Credenciales invalidas". Si el usuario fue dado de baja, aparece "Usuario inactivo".
-4. La sesion dura 8 horas. Al vencer, el sistema vuelve solo a la pantalla de ingreso.
+3. Si los datos son incorrectos aparece "Credenciales invalidas" (por seguridad el mensaje es el mismo cuando el usuario no existe, esta inactivo o la clave es otra). Tras varios intentos fallidos seguidos aparece "Demasiados intentos, intente mas tarde": espere unos minutos antes de volver a probar.
+4. La sesion dura 8 horas. Al vencer (o si el administrador da de baja su usuario), el sistema vuelve solo a la pantalla de ingreso y muestra un aviso: "Su sesion expiro. Inicie sesion de nuevo."
 5. Para salir, pulsar **Salir** en la barra superior (arriba a la derecha, junto a su nombre y rol).
 
 ## 2. Roles y permisos
@@ -25,7 +25,7 @@ Si se intenta una accion sin permiso, el sistema muestra "No tiene permisos para
 
 ## 3. Panel principal
 
-Resume la situacion del estudio: tarjetas con el numero de **alertas activas**, las que estan **por vencer** y las **ya vencidas**,
+Resume la situacion del estudio al dia de hoy (la fecha aparece bajo el titulo): tarjetas con el numero de **alertas activas**, las que estan **por vencer** y las **ya vencidas**,
 la lista de proximos vencimientos y las alertas activas con sus dias restantes.
 
 ## 4. Clientes
@@ -52,7 +52,8 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 
 - **Nuevo vencimiento**: elegir cliente (solo activos), escribir la obligacion, la fecha y los **dias de anticipacion** de la alerta
   (por defecto 5). Al guardarlo se crea automaticamente su alerta.
-- **Marcar cumplido**: disponible en los vencimientos pendientes.
+- **Marcar cumplido**: disponible en los vencimientos pendientes y tambien en los **vencidos** (una obligacion presentada con retraso se deja registrada como cumplida).
+- **Estados**: *Pendiente* (en ambar) aun no llega su fecha; *Vencido* (en rojo) paso la fecha sin cumplirse; *Cumplido* (en verde) ya se atendio. Cada estado lleva siempre su texto, no solo el color.
 
 ## 7. Reportes
 
@@ -65,7 +66,9 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 | Situacion | Que hacer |
 |---|---|
 | "No se pudo cargar" en una tabla | Revisar la conexion a internet; si persiste, avisar al responsable tecnico (el servidor puede estar detenido). |
-| Vuelve a la pantalla de ingreso | La sesion expiro; volver a iniciar sesion. |
+| Vuelve a la pantalla de ingreso con el aviso "Su sesion expiro" | La sesion vencio; volver a iniciar sesion. Si el aviso dice que su usuario ya no esta activo, consultar con el administrador. |
+| "Demasiados intentos, intente mas tarde" al ingresar | Se supero el limite de intentos; esperar unos minutos. |
+| "No se pudo conectar con el servidor" | Revisar la conexion; si persiste, avisar al responsable tecnico. |
 | "Ya existe un cliente con ese numero de documento" | El cliente ya esta registrado; buscarlo en la lista. |
 | Aparece "No tiene permisos para esta accion" al guardar o dar de baja | Su rol no permite esa operacion (ver tabla de roles); pedir el cambio de rol o la gestion al administrador. |
 
@@ -74,11 +77,17 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 Para crear usuarios, restablecer accesos o reportar fallas, contactar al equipo desarrollador:
 Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Charca (frontend y diseno).
 
+## 10. Uso con teclado y en el celular
+
+- La primera tecla **Tab** de cada pantalla ofrece *Saltar al contenido*. Los dialogos se cierran con **Esc** y devuelven el foco al boton que los abrio.
+- En el celular el menu lateral se abre con el boton de la barra superior y las tablas se desplazan de lado.
+
 ## Anexo: capturas de pantalla
 
 Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba.sql`):
 [ingreso](capturas/01_login.png), [panel principal](capturas/02_dashboard.png),
 [clientes](capturas/03_clientes.png), [nuevo cliente](capturas/04_nuevo_cliente.png),
 [expedientes y documentos](capturas/05_expedientes_documentos.png),
-[calendario de vencimientos](capturas/06_vencimientos.png) y
-[clientes vistos por un Asistente, sin botones de edicion](capturas/08_clientes_asistente.png).
+[calendario de vencimientos](capturas/06_vencimientos.png), [reportes](capturas/07_reportes.png),
+[clientes vistos por un Asistente, sin botones de edicion](capturas/08_clientes_asistente.png) y, en el celular,
+[panel principal](capturas/09_dashboard_movil.png), [menu](capturas/10_menu_movil.png) y [clientes](capturas/11_clientes_movil.png).

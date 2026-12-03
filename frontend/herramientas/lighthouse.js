@@ -12,7 +12,14 @@ const USUARIO = process.env.AUDIT_USUARIO;
 const CLAVE = process.env.AUDIT_CLAVE;
 const MIN_ACCESIBILIDAD = 95;
 const MIN_BUENAS_PRACTICAS = 90;
-const PAGINAS = ["index.html", "pages/dashboard.html", "pages/clientes.html", "pages/documentos.html", "pages/vencimientos.html", "pages/reportes.html"];
+const PAGINAS = [
+  "index.html",
+  "pages/dashboard.html",
+  "pages/clientes.html",
+  "pages/documentos.html",
+  "pages/vencimientos.html",
+  "pages/reportes.html",
+];
 
 function rutaDelNavegador() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -25,10 +32,17 @@ function rutaDelNavegador() {
 }
 
 (async () => {
-  if (!USUARIO || !CLAVE) { console.error("Defina AUDIT_USUARIO y AUDIT_CLAVE."); process.exit(2); }
+  if (!USUARIO || !CLAVE) {
+    console.error("Defina AUDIT_USUARIO y AUDIT_CLAVE.");
+    process.exit(2);
+  }
   const { default: lighthouse } = await import("lighthouse");
   const chromeLauncher = require("chrome-launcher");
-  const chrome = await chromeLauncher.launch({ port: Number(process.env.LH_PUERTO || 9333), chromePath: rutaDelNavegador(), chromeFlags: ["--headless=new", "--disable-gpu"] });
+  const chrome = await chromeLauncher.launch({
+    port: Number(process.env.LH_PUERTO || 9333),
+    chromePath: rutaDelNavegador(),
+    chromeFlags: ["--headless=new", "--disable-gpu"],
+  });
   const resultados = [];
   let fallos = 0;
   try {
@@ -46,11 +60,28 @@ function rutaDelNavegador() {
     for (const ruta of PAGINAS) {
       // index.html se mide sin sesion: con sesion tambien funciona, pero asi es como la ve quien llega por primera vez
       const url = `${FRONT}/${ruta}`;
-      for (const [nombre, formFactor] of [["escritorio", "desktop"], ["movil", "mobile"]]) {
-        const flags = { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["accessibility", "best-practices", "seo"], disableStorageReset: true };
-        const config = formFactor === "desktop"
-          ? { extends: "lighthouse:default", settings: { formFactor: "desktop", screenEmulation: { mobile: false, width: 1350, height: 940, deviceScaleFactor: 1, disabled: false }, throttlingMethod: "provided" } }
-          : { extends: "lighthouse:default", settings: { throttlingMethod: "provided" } };
+      for (const [nombre, formFactor] of [
+        ["escritorio", "desktop"],
+        ["movil", "mobile"],
+      ]) {
+        const flags = {
+          port: chrome.port,
+          output: "json",
+          logLevel: "error",
+          onlyCategories: ["accessibility", "best-practices", "seo"],
+          disableStorageReset: true,
+        };
+        const config =
+          formFactor === "desktop"
+            ? {
+                extends: "lighthouse:default",
+                settings: {
+                  formFactor: "desktop",
+                  screenEmulation: { mobile: false, width: 1350, height: 940, deviceScaleFactor: 1, disabled: false },
+                  throttlingMethod: "provided",
+                },
+              }
+            : { extends: "lighthouse:default", settings: { throttlingMethod: "provided" } };
         const r = await lighthouse(url, flags, config);
         const c = r.lhr.categories;
         const fila = {
@@ -65,7 +96,8 @@ function rutaDelNavegador() {
           for (const cat of [c.accessibility, c["best-practices"]]) {
             for (const ref of cat.auditRefs) {
               const a = r.lhr.audits[ref.id];
-              if (a.score !== null && a.score < 1 && a.scoreDisplayMode !== "notApplicable" && a.scoreDisplayMode !== "informative") console.log(`  ${fila.pantalla}: ${a.id} - ${a.title}`);
+              if (a.score !== null && a.score < 1 && a.scoreDisplayMode !== "notApplicable" && a.scoreDisplayMode !== "informative")
+                console.log(`  ${fila.pantalla}: ${a.id} - ${a.title}`);
             }
           }
         }
@@ -80,6 +112,13 @@ function rutaDelNavegador() {
     await chrome.kill();
   }
   console.table(resultados);
-  console.log(fallos === 0 ? `LIGHTHOUSE OK: accesibilidad >= ${MIN_ACCESIBILIDAD} y buenas practicas >= ${MIN_BUENAS_PRACTICAS} en todas las pantallas.` : `LIGHTHOUSE CON ${fallos} PANTALLA(S) BAJO EL UMBRAL.`);
+  console.log(
+    fallos === 0
+      ? `LIGHTHOUSE OK: accesibilidad >= ${MIN_ACCESIBILIDAD} y buenas practicas >= ${MIN_BUENAS_PRACTICAS} en todas las pantallas.`
+      : `LIGHTHOUSE CON ${fallos} PANTALLA(S) BAJO EL UMBRAL.`,
+  );
   process.exit(fallos === 0 ? 0 : 1);
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -28,10 +28,12 @@ function renderLayout(activo, tituloPagina) {
     <button type="button" class="btn btn--secundario btn--sm" id="btn-salir">${icono("salir")}Salir</button>
   `;
 
-  document.getElementById("sidebar").innerHTML = NAVEGACION.map(([href, etiqueta, ic]) => {
-    const activa = href === activo;
-    return `<a class="item${activa ? " active" : ""}" href="${href}"${activa ? ' aria-current="page"' : ""}>${icono(ic)}<span>${escapeHtml(etiqueta)}</span></a>`;
-  }).join("") + `<div class="sidebar__usuario"><strong>${escapeHtml(usuario ? usuario.nombres_apellidos : "")}</strong><span>${escapeHtml(usuario ? usuario.rol : "")}</span></div>`;
+  document.getElementById("sidebar").innerHTML =
+    NAVEGACION.map(([href, etiqueta, ic]) => {
+      const activa = href === activo;
+      return `<a class="item${activa ? " active" : ""}" href="${href}"${activa ? ' aria-current="page"' : ""}>${icono(ic)}<span>${escapeHtml(etiqueta)}</span></a>`;
+    }).join("") +
+    `<div class="sidebar__usuario"><strong>${escapeHtml(usuario ? usuario.nombres_apellidos : "")}</strong><span>${escapeHtml(usuario ? usuario.rol : "")}</span></div>`;
 
   document.getElementById("btn-salir").addEventListener("click", cerrarSesion);
   configurarMenuMovil();

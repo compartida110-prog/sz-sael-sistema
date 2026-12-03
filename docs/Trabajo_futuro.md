@@ -42,3 +42,17 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Pruebas de integracion contra una base MySQL real automatizadas | Las pruebas actuales simulan la base; `npm run prueba-humo` cubre el recorrido a mano | Medio |
 | Registro de eventos estructurado y monitoreo (por ejemplo, avisar si `/api/salud` falla) | Hoy los errores salen solo por la consola del proceso | Medio |
 | Contenedor (Docker) para instalar con un solo comando | Simplifica el despliegue y evita diferencias entre equipos | Medio |
+
+## Pendientes de backend
+
+Cosas que el rediseno del frontend (2026) deja listas pero que **necesitan cambios en la API**. El frontend no inventa rutas ni
+campos: cuando el backend las ofrezca, la pantalla correspondiente se agrega sin tocar el resto.
+
+| Pendiente | Que necesita el frontend de la API | Estado en el frontend |
+|---|---|---|
+| Pantalla de usuarios (alta, baja, cambio de rol) | `GET/POST/PATCH /api/usuarios` solo para Administrador | Sin pantalla; hoy se usa `npm run crear-usuario` |
+| Cambio de contrasena propio y obligar a cambiar la inicial | `PATCH /api/usuarios/yo/password` y un indicador `debe_cambiar_password` en la respuesta del login | Sin pantalla |
+| Sesion en cookie `HttpOnly` (reemplaza `localStorage`) | Login que fije la cookie (`SameSite`), `POST /api/auth/logout` que la borre y `GET /api/auth/yo` para conocer al usuario | `js/api.js` concentra el token (`getToken`, `setSesion`, `apiFetch`): solo hay que cambiar ese archivo |
+| Paginacion y busqueda en el servidor | Parametros `pagina`, `limite` y `q` y un total en la respuesta de `clientes`, `vencimientos` y `alertas` | Las listas ya tienen estados de carga, vacio y error; falta el control de paginas |
+| Fecha de cumplimiento del vencimiento | Campo `fecha_cumplimiento` al marcar como cumplido | Hoy solo se envia `{ "estado": "Cumplido" }` |
+| Documento con archivo adjunto | Subida de archivos (ver Seguridad) y una ruta para descargarlos | Hoy solo se registra la referencia |

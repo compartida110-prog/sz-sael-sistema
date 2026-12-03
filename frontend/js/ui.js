@@ -8,7 +8,7 @@
 // calendario no debe correrse por la zona horaria del equipo. Si el valor no tiene forma de fecha, se muestra tal cual.
 function formatearFecha(valor) {
   if (valor === null || valor === undefined || valor === "") return "";
-  const m = /^(d{4})-(d{2})-(d{2})/.exec(String(valor));
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor));
   if (!m) return String(valor);
   const fecha = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(fecha);
@@ -54,7 +54,8 @@ function mostrarAviso(mensaje, tipo = "info", duracionMs) {
 // Cada modal es <div class="modal-bg" id="..."><div class="modal" role="dialog" aria-modal="true" aria-labelledby="...">.
 // Al abrir: el foco pasa al dialogo y queda atrapado; Escape o clic fuera lo cierran; al cerrar el foco vuelve al boton que lo abrio.
 const DIALOGOS_ABIERTOS = [];
-const SELECTOR_FOCO = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const SELECTOR_FOCO =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const ZONAS_DE_FONDO = ["topbar", "sidebar", "contenido"];
 
 function enfocables(contenedor) {
@@ -67,7 +68,10 @@ function abrirDialogo(id, disparador) {
   fondo._disparador = disparador || document.activeElement;
   fondo.classList.add("open");
   document.body.classList.add("modal-abierto");
-  ZONAS_DE_FONDO.forEach((z) => { const el = document.getElementById(z); if (el) el.setAttribute("inert", ""); });
+  ZONAS_DE_FONDO.forEach((z) => {
+    const el = document.getElementById(z);
+    if (el) el.setAttribute("inert", "");
+  });
   DIALOGOS_ABIERTOS.push(fondo);
   const caja = fondo.querySelector(".modal");
   const inicial = caja.querySelector("[data-foco-inicial]") || enfocables(caja)[0];
@@ -82,7 +86,10 @@ function cerrarDialogo(id) {
   if (i >= 0) DIALOGOS_ABIERTOS.splice(i, 1);
   if (DIALOGOS_ABIERTOS.length === 0) {
     document.body.classList.remove("modal-abierto");
-    ZONAS_DE_FONDO.forEach((z) => { const el = document.getElementById(z); if (el) el.removeAttribute("inert"); });
+    ZONAS_DE_FONDO.forEach((z) => {
+      const el = document.getElementById(z);
+      if (el) el.removeAttribute("inert");
+    });
   }
   // Devolver el foco al boton que abrio el dialogo; si la tabla se redibujo y ya no existe, al contenido.
   const volver = fondo._disparador && document.body.contains(fondo._disparador) ? fondo._disparador : document.getElementById("contenido");
@@ -107,14 +114,23 @@ document.addEventListener("keydown", (e) => {
     if (lista.length === 0) return;
     const primero = lista[0];
     const ultimo = lista[lista.length - 1];
-    if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
-    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
-    else if (!fondo.contains(document.activeElement)) { e.preventDefault(); primero.focus(); }
+    if (e.shiftKey && document.activeElement === primero) {
+      e.preventDefault();
+      ultimo.focus();
+    } else if (!e.shiftKey && document.activeElement === ultimo) {
+      e.preventDefault();
+      primero.focus();
+    } else if (!fondo.contains(document.activeElement)) {
+      e.preventDefault();
+      primero.focus();
+    }
   }
 });
 document.querySelectorAll(".modal-bg").forEach(prepararDialogo);
 // Iconos del HTML estatico: <span data-icono="mas" aria-hidden="true"></span>
-document.querySelectorAll("[data-icono]").forEach((el) => { el.innerHTML = icono(el.dataset.icono); });
+document.querySelectorAll("[data-icono]").forEach((el) => {
+  el.innerHTML = icono(el.dataset.icono);
+});
 
 // ---------- Estados de lista: cargando / vacio / error ----------
 // Cada lista tiene <div id="estado-NOMBRE" class="estado-lista" hidden> y su contenedor <div id="lista-NOMBRE">.

@@ -22,9 +22,10 @@ async function marcarAlertaEnviada(id) {
 }
 
 function filaAlerta(a) {
-  const accion = a.estado === "Programada" && puedeEscribir()
-    ? `<button type="button" class="btn btn--secundario btn--sm no-print" data-accion="enviar" data-id="${Number(a.id_alerta)}">Marcar enviada</button>`
-    : "";
+  const accion =
+    a.estado === "Programada" && puedeEscribir()
+      ? `<button type="button" class="btn btn--secundario btn--sm no-print" data-accion="enviar" data-id="${Number(a.id_alerta)}">Marcar enviada</button>`
+      : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(a.razon_social_nombres)}</td>
     <td>${escapeHtml(a.tipo_obligacion)}</td>

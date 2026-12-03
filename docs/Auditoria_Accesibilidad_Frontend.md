@@ -58,3 +58,21 @@ mayúscula solo inicial) y `placeholder` terminado en "…" (los ejemplos "Ej. �
 - **Contraste:** `npm run contraste` verifica con las variables reales del CSS que todos los pares texto/fondo
   cumplen WCAG AA (4,5:1 texto, 3:1 componentes).
 - **Zoom:** el viewport no bloquea el zoom (`user-scalable` y `maximum-scale` no se usan).
+
+## 5. Prueba real de punta a punta
+
+Con el backend real contra una base MySQL de prueba (datos de `docs/datos_de_prueba.sql`) y el frontend servido con
+`npm start`, un recorrido automático con Playwright (Edge) como Administrador, Contador y Asistente verificó:
+
+- Ingreso con clave incorrecta ("Credenciales inválidas") y correcta; tras 10 intentos fallidos seguidos, el mensaje
+  "Demasiados intentos, intente más tarde" (429).
+- Clientes: crear, buscar sin filas duplicadas (también con búsquedas repetidas), editar, dar de baja y el mensaje de
+  validación de la API (400) junto al formulario.
+- Expedientes y documentos: crear expediente y registrar documento.
+- Vencimientos: crear, marcar cumplido, ver el estado *Vencido* y cumplir un vencido.
+- Reportes: cifras coherentes (total = pendientes + cumplidos + vencidos), filtro por fechas y marcar alerta enviada.
+- Salir, redirección de páginas internas sin sesión y permisos por rol (el Contador no ve *Dar de baja*; el Asistente
+  solo lee).
+- 390 px: ninguna pantalla con desplazamiento horizontal de página.
+- Consola sin errores ni violaciones de CSP y sin peticiones a otros hosts.
+- Axe (0 violaciones) y Lighthouse (100 / 100) repetidos contra esa misma pila.

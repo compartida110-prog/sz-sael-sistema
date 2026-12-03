@@ -2,11 +2,8 @@
 // Orden de prioridad: window.API_BASE_URL (si la pagina la define) -> desarrollo local
 // (archivo abierto directo o localhost) apunta al backend en :4000 -> en un servidor real
 // se asume el mismo origen con el proxy /api (ver docs/Guia_de_Despliegue.md).
-const API_BASE_URL = window.API_BASE_URL || (
-  ["", "localhost", "127.0.0.1"].includes(window.location.hostname)
-    ? "http://localhost:4000/api"
-    : "/api"
-);
+const API_BASE_URL =
+  window.API_BASE_URL || (["", "localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://localhost:4000/api" : "/api");
 
 function getToken() {
   return localStorage.getItem("sz_token");
@@ -56,7 +53,11 @@ function errorApi(mensaje, status) {
 function expirarSesion(mensaje) {
   localStorage.removeItem("sz_token");
   localStorage.removeItem("sz_usuario");
-  try { sessionStorage.setItem("sz_aviso", mensaje); } catch (e) { /* sin almacenamiento: se omite el aviso */ }
+  try {
+    sessionStorage.setItem("sz_aviso", mensaje);
+  } catch (e) {
+    /* sin almacenamiento: se omite el aviso */
+  }
   irAIngreso();
 }
 
@@ -66,7 +67,9 @@ function tomarAvisoDeSesion() {
   try {
     mensaje = sessionStorage.getItem("sz_aviso") || "";
     sessionStorage.removeItem("sz_aviso");
-  } catch (e) { /* ignorado */ }
+  } catch (e) {
+    /* ignorado */
+  }
   return mensaje;
 }
 
@@ -75,7 +78,7 @@ async function apiFetch(path, options = {}) {
   const headers = Object.assign(
     { "Content-Type": "application/json" },
     token ? { Authorization: `Bearer ${token}` } : {},
-    options.headers || {}
+    options.headers || {},
   );
 
   let resp;
@@ -93,7 +96,9 @@ async function apiFetch(path, options = {}) {
   if (resp.status === 401) {
     if (token) {
       const baja = /activo/i.test(data.mensaje || "");
-      expirarSesion(baja ? "Su usuario ya no está activo. Consulte con el administrador del estudio." : "Su sesión expiró. Inicie sesión de nuevo.");
+      expirarSesion(
+        baja ? "Su usuario ya no está activo. Consulte con el administrador del estudio." : "Su sesión expiró. Inicie sesión de nuevo.",
+      );
       throw errorApi("Sesión expirada", 401);
     }
     throw errorApi("Credenciales inválidas", 401);
@@ -119,12 +124,7 @@ async function login(usuario, password) {
 // sin esto, un dato con < > " ' se interpretaria como HTML/atributo en vez de texto).
 function escapeHtml(valor) {
   if (valor === null || valor === undefined) return "";
-  return String(valor)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return String(valor).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 // Permisos por rol (espejo de las reglas del backend, solo para mostrar u ocultar botones;
@@ -144,5 +144,7 @@ function esAdministrador() {
 // <tbody> nuevo por cada fila, asi que "tr:not(:first-child)" no encontraba nada que borrar y
 // las filas viejas se acumulaban (la busqueda de clientes y los refrescos mostraban duplicados).
 function limpiarFilas(tabla) {
-  tabla.querySelectorAll("tr").forEach((tr) => { if (!tr.querySelector("th")) tr.remove(); });
+  tabla.querySelectorAll("tr").forEach((tr) => {
+    if (!tr.querySelector("th")) tr.remove();
+  });
 }

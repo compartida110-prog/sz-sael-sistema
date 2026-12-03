@@ -55,8 +55,12 @@ async function cargarExpedientes(idCliente) {
     const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
     expedientesActuales = expedientes;
     if (expedientes.length === 0) {
-      estadoLista("expedientes", "vacio", "Este cliente aun no tiene expedientes",
-        puedeEscribir() ? "Cree el primero con el botón Nuevo expediente." : "");
+      estadoLista(
+        "expedientes",
+        "vacio",
+        "Este cliente aun no tiene expedientes",
+        puedeEscribir() ? "Cree el primero con el botón Nuevo expediente." : "",
+      );
       return;
     }
     pintarExpedientes();
@@ -84,8 +88,12 @@ async function seleccionarExpediente(idExpediente, nombre) {
   try {
     const documentos = await apiFetch(`/expedientes/${idExpediente}/documentos`);
     if (documentos.length === 0) {
-      estadoLista("documentos", "vacio", "Sin documentos registrados",
-        puedeEscribir() ? "Registre uno con el botón Registrar documento." : "");
+      estadoLista(
+        "documentos",
+        "vacio",
+        "Sin documentos registrados",
+        puedeEscribir() ? "Registre uno con el botón Registrar documento." : "",
+      );
       return;
     }
     reemplazarFilas("tabla-documentos", documentos.map(filaDocumento));
@@ -135,7 +143,7 @@ document.getElementById("form-expediente").addEventListener("submit", async (e) 
           nombre: document.getElementById("exp_nombre").value,
           descripcion: document.getElementById("exp_descripcion").value,
         }),
-      })
+      }),
     );
     mostrarAviso("Expediente creado.", "exito");
     cerrarDialogo("modal-bg-expediente");
@@ -159,7 +167,7 @@ document.getElementById("form-documento").addEventListener("submit", async (e) =
           tipo_documento: document.getElementById("doc_tipo").value,
           ruta_archivo: document.getElementById("doc_ruta").value,
         }),
-      })
+      }),
     );
     mostrarAviso("Documento registrado.", "exito");
     cerrarDialogo("modal-bg-documento");

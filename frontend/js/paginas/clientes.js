@@ -43,7 +43,8 @@ function editarCliente(c, disparador) {
 }
 
 async function darDeBaja(id, nombre) {
-  if (!confirm(`¿Dar de baja a "${nombre}"? El cliente quedará como inactivo y no podrá elegirse al registrar nuevos vencimientos.`)) return;
+  if (!confirm(`¿Dar de baja a "${nombre}"? El cliente quedará como inactivo y no podrá elegirse al registrar nuevos vencimientos.`))
+    return;
   try {
     await apiFetch(`/clientes/${id}`, { method: "DELETE" });
     mostrarAviso("Cliente dado de baja.", "exito");
@@ -56,8 +57,12 @@ async function darDeBaja(id, nombre) {
 function filaCliente(c) {
   const puedeBaja = c.estado === "Activo" && esAdministrador();
   const acciones = [
-    puedeEscribir() ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="editar" data-id="${Number(c.id_cliente)}">Editar</button>` : "",
-    puedeBaja ? `<button type="button" class="btn btn--peligro-suave btn--sm" data-accion="baja" data-id="${Number(c.id_cliente)}">Dar de baja</button>` : "",
+    puedeEscribir()
+      ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="editar" data-id="${Number(c.id_cliente)}">Editar</button>`
+      : "",
+    puedeBaja
+      ? `<button type="button" class="btn btn--peligro-suave btn--sm" data-accion="baja" data-id="${Number(c.id_cliente)}">Dar de baja</button>`
+      : "",
   ].join("");
   return `<tr>
     <td class="celda-principal">${escapeHtml(c.razon_social_nombres)}</td>
@@ -77,8 +82,12 @@ function pintarClientes() {
   const visibles = filtrarPorEstado(clientesActuales);
   if (visibles.length === 0) {
     const hayFiltro = document.getElementById("buscar").value.trim() || document.getElementById("f-estado").value;
-    estadoLista("clientes", "vacio", hayFiltro ? "No se encontraron clientes" : "Aún no hay clientes registrados",
-      hayFiltro ? "Pruebe con otro nombre, documento o filtro." : puedeEscribir() ? "Registre el primero con el botón Nuevo cliente." : "");
+    estadoLista(
+      "clientes",
+      "vacio",
+      hayFiltro ? "No se encontraron clientes" : "Aún no hay clientes registrados",
+      hayFiltro ? "Pruebe con otro nombre, documento o filtro." : puedeEscribir() ? "Registre el primero con el botón Nuevo cliente." : "",
+    );
     return;
   }
   reemplazarFilas("tabla-clientes", visibles.map(filaCliente));
@@ -101,8 +110,14 @@ async function cargarClientes() {
 }
 
 delegarAcciones(document.getElementById("tabla-clientes"), {
-  editar: (id, el) => { const c = buscarClientePorId(id); if (c) editarCliente(c, el); },
-  baja: (id) => { const c = buscarClientePorId(id); if (c) darDeBaja(id, c.razon_social_nombres); },
+  editar: (id, el) => {
+    const c = buscarClientePorId(id);
+    if (c) editarCliente(c, el);
+  },
+  baja: (id) => {
+    const c = buscarClientePorId(id);
+    if (c) darDeBaja(id, c.razon_social_nombres);
+  },
 });
 
 document.getElementById("btn-nuevo-cliente").addEventListener("click", (e) => abrirModal(e.currentTarget));

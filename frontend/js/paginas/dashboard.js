@@ -2,8 +2,9 @@
 requiereSesion();
 renderLayout("dashboard.html", "Panel principal");
 
-// "Resumen del estudio, jueves 3 de diciembre."
-document.getElementById("fecha-hoy").textContent = `Resumen del estudio, ${new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}.`;
+// "Resumen del estudio. Hoy es jueves, 3 de diciembre."
+document.getElementById("fecha-hoy").textContent =
+  `Resumen del estudio. Hoy es ${new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}.`;
 
 function filaProximoVencimiento(v) {
   return `<tr>

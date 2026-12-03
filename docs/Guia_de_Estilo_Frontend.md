@@ -1,0 +1,113 @@
+# Guia de estilo del frontend
+
+Sistema de diseno de **SZ SAEL**: lo que hay, donde esta y como cambiarlo. El frontend es HTML, CSS y JavaScript sin
+framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
+
+## 1. Principios
+
+- **Claridad antes que adorno**: fondo crema, texto en verde petroleo, salvia como acento y ambar solo para avisar.
+- **Un solo gesto memorable**: el titular con frase en cursiva de acento (`<span class="acento">`). El resto es sobrio.
+- **Nada depende de internet**: fuentes, iconos y scripts son propios. La politica de seguridad (CSP) prohibe cargar
+  recursos de otros sitios.
+- **El color nunca va solo**: cada estado lleva texto ademas de color (Pendiente, Vencido, Cumplido...).
+- **Accesible por defecto**: contraste WCAG AA, foco visible, objetivos tactiles de 44 px, movimiento reducido respetado.
+
+## 2. Estructura de archivos
+
+| Archivo | Para que sirve |
+|---|---|
+| `css/marca.css` | Colores de la marca (primario, acento). **Es el unico archivo a tocar para otro estudio** |
+| `css/tokens.css` | Fuentes (`@font-face`), colores semanticos, escala tipografica, espacios, radios, sombras, duraciones |
+| `css/base.css` | Reinicio, titulos, foco, enlace "Saltar al contenido", movimiento reducido |
+| `css/componentes.css` | Botones, campos, tarjetas, tablas, insignias, dialogos, avisos, barra lateral y superior |
+| `css/paginas.css` | Disposicion del acceso y de la pagina 404 |
+| `js/marca.js` | Nombre del producto, del estudio y logotipo (SVG) |
+| `js/ui.js` | Avisos, dialogos accesibles, estados de lista, insignias, fechas, delegacion de eventos |
+| `js/iconos.js` | Iconos propios en SVG (`icono("mas")` o `<span data-icono="mas">`) |
+| `js/config.js` | Direccion de la API (`window.API_BASE_URL`), opcional |
+| `fonts/` | Newsreader (titulos) e Inter (interfaz) en `.woff2`, con sus licencias |
+
+## 3. Tokens
+
+Los colores viven como variables CSS; **no se escriben colores sueltos** en componentes.
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--color-fondo` | `#f3f1e8` | Fondo de la aplicacion (crema) |
+| `--color-superficie` / `-2` | `#fcfbf6` / `#f7f5ec` | Tarjetas y campos / encabezados de tabla y filas resaltadas |
+| `--color-linea` | `#e3e0d4` | Divisiones suaves |
+| `--color-borde-campo` | `#7e8d8a` | Borde de campos (3:1 contra el fondo) |
+| `--color-texto` / `--color-tinta` | `#1f3b3b` / primario | Texto principal y titulos |
+| `--color-texto-suave` | `#556663` | Texto secundario (5,35:1 sobre el fondo) |
+| `--marca-primario` | `#1b3a3a` | Botones y marca (verde petroleo) |
+| `--marca-acento` | `#5f7f62` | Salvia: acento decorativo y estado correcto |
+| `--color-ambar-punto` / `-texto` / `-fondo` | `#a8681a` / `#6f4510` / `#fbeed8` | Estados que piden atencion (Pendiente, Programada) |
+| `--color-error` / `-fondo` | `#a52a2a` / `#fbe6e2` | Errores y estados vencidos |
+| `--color-exito` / `-fondo` | `#2c6a3b` / `#e2f0e0` | Confirmaciones y cumplido |
+
+**Tipografia.** Titulos en *Newsreader* (serif, peso 400-500) y todo lo demas en *Inter*. Escala: `--texto-xs` 13 px,
+`sm` 14, `base` 16, `lg` 18, `xl` 22, `2xl` 28, `3xl` 36, `4xl` 52. Las fuentes estan en `frontend/fonts/` con licencia SIL OFL 1.1
+(`LICENCIA-Newsreader-OFL.txt`, `LICENCIA-Inter-OFL.txt`); se copiaron desde los paquetes `@fontsource/*` y la aplicacion
+**no usa `node_modules` en ejecucion**.
+
+**Espacios y forma.** Espacios `--espacio-1` (4 px) a `-8` (72 px); radios `--radio-sm` 6, `md` 10, `lg` 16 y `pill`; sombras `--sombra-sm/md/lg`.
+
+**Movimiento.** `--dur-rapida` 120 ms, `--dur-normal` 180 ms, `--dur-lenta` 240 ms, curva `--ease` (salida marcada). Reglas:
+solo `transform` y `opacity` (mas color en hover), el boton se hunde al pulsarse (`scale(0.97)`), el dialogo sale mas rapido
+de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
+
+## 4. Componentes
+
+| Componente | Clase / uso | Notas |
+|---|---|---|
+| Boton | `.btn`, `--secundario`, `--peligro`, `--peligro-suave`, `--fantasma`, `--bloque`, `--sm` | Un solo boton primario por zona. Texto con verbo: "Guardar", "Dar de baja" |
+| Campo | `.campo > label + input/select` | Etiqueta visible siempre; `.campo__ayuda` y `.error-msg` con `aria-describedby` |
+| Tarjeta | `.card`, `.card__cabecera`, `.card__titulo` | Contiene tablas o formularios |
+| Tarjeta de cifra | `.stat-card` con `.num` | Panel y reportes |
+| Tabla | `.tabla` dentro de `.tabla-contenedor` | `<caption>` oculto, `scope="col"`, region con nombre y desplazable por teclado |
+| Insignia de estado | `insignia(estado)` en `ui.js` | Punto de color + texto; cubre Pendiente, Programada, Vencido, Cumplido, Activo, Inactivo, Enviada |
+| Estado de lista | `estadoLista(nombre, "cargando" / "vacio" / "error", titulo, detalle)` | Cada lista tiene `#estado-X` y `#lista-X` |
+| Dialogo | `abrirDialogo(id)` / `cerrarDialogo(id)` | Atrapa el foco, cierra con Escape, inerte el fondo y devuelve el foco |
+| Aviso | `mostrarAviso(texto, "exito" / "error" / "info")` | Reemplaza a `alert()`; los errores se leen de inmediato |
+| Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |
+
+Los datos de usuario **siempre** pasan por `escapeHtml` o `textContent`; ningun script ni manejador va dentro del HTML.
+
+## 5. Como cambiar la marca
+
+1. Colores: editar `--marca-*` en `css/marca.css` y ejecutar `npm run contraste` (debe decir "Todos los pares cumplen").
+2. Nombre y logotipo: editar `MARCA` en `js/marca.js` (`producto`, `estudio`, `logo`) y `favicon.svg`.
+3. Nada mas: el resto de las hojas lee esas variables.
+
+## 6. Reglas de accesibilidad
+
+- Contraste minimo: 4,5:1 en texto y 3:1 en bordes de campos, iconos y foco.
+- Todo control tiene etiqueta o `aria-label`; los iconos decorativos llevan `aria-hidden="true"`.
+- El foco se ve siempre (`:focus-visible`); no se quita `outline` sin reemplazo.
+- Objetivos tactiles de al menos 44 x 44 px (`--objetivo-tactil`).
+- Un solo `h1` por pantalla, enlace "Saltar al contenido", `lang="es"`, titulo de pagina propio.
+- El viewport no bloquea el zoom.
+- Textos de la interfaz en espanol con tilde y signos de apertura; los puntos suspensivos se escriben `…`.
+
+## 7. Como ejecutar las comprobaciones
+
+Con la API y el frontend encendidos (`npm start` en `frontend/`) y un usuario de prueba:
+
+```powershell
+cd frontend
+npm test                      # pruebas automaticas (jsdom), no necesitan servidor
+npm run contraste             # contraste de los pares de color reales
+$env:AUDIT_USUARIO="admin_prueba"; $env:AUDIT_CLAVE="<clave>"
+npm run auditar               # axe (WCAG A/AA) + consola + CSP + peticiones externas
+npm run lighthouse            # accesibilidad >= 95 y buenas practicas >= 90 por pantalla
+$env:CAPTURAS_USUARIO="admin_prueba"; $env:CAPTURAS_CLAVE="<clave>"
+npm run capturas              # capturas a 1440 y 390 px
+```
+
+Las herramientas usan Microsoft Edge (o `NAVEGADOR` / `CHROME_PATH`): no descargan navegadores. Los resultados de la
+ultima auditoria estan en `docs/Auditoria_Accesibilidad_Frontend.md`.
+
+## 8. Formato del codigo
+
+Prettier con `frontend/.prettierrc.json` (ancho 140) para JS y CSS: `npx prettier --write <archivo>`. Los HTML se
+mantienen a mano.
