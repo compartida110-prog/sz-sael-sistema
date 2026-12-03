@@ -65,6 +65,29 @@ NUEVO_PASSWORD='una-clave-segura-123' npm run crear-usuario -- admin "Nombre Ape
 Roles disponibles: `Administrador`, `Contador`, `Asistente` (ver permisos en el Manual de usuario).
 La contrasena debe tener al menos 8 caracteres y se guarda solo como hash.
 
+### Probar el sistema con datos de ejemplo (solo en equipos de prueba)
+
+Para ver el sistema funcionando sin informacion real, cargue los datos ficticios de
+`docs/datos_de_prueba.sql` (6 clientes, 4 expedientes, 3 documentos, 8 vencimientos y sus alertas;
+las fechas se calculan a partir del dia en que se cargan). Debe hacerse **despues** de cargar
+`modelo_base_datos.sql` y de crear al menos un usuario, y sobre una base recien creada:
+
+```
+mysql -u root -p < docs/datos_de_prueba.sql
+```
+
+Para tener un usuario de cada rol (cambie la clave por una suya):
+
+```
+cd backend
+NUEVO_PASSWORD='clave-de-prueba-1' npm run crear-usuario -- admin    "Admin Prueba"    admin@prueba.com    Administrador
+NUEVO_PASSWORD='clave-de-prueba-1' npm run crear-usuario -- contador "Contador Prueba" contador@prueba.com Contador
+NUEVO_PASSWORD='clave-de-prueba-1' npm run crear-usuario -- asistente "Asistente Prueba" asistente@prueba.com Asistente
+```
+
+**No cargue estos datos en el sistema de produccion.** Para empezar de cero en un equipo de prueba, ejecute
+`DROP DATABASE sz_sael_gestion;` y vuelva a cargar `modelo_base_datos.sql` (esto borra todos los datos).
+
 ### Mantener el servicio encendido
 
 Con un gestor de procesos, por ejemplo PM2:
@@ -133,7 +156,8 @@ El frontend se actualiza copiando de nuevo la carpeta `frontend/`. Antes de actu
 
 ## 8. Pruebas automaticas
 
-`cd backend && npm test` ejecuta las pruebas unitarias y de integracion (no requieren MySQL).
+`cd backend && npm test` ejecuta las pruebas unitarias y de integracion (no requieren MySQL) y `cd frontend && npm install && npm test` las de las pantallas.
+Ademas, el sistema se probo de punta a punta contra una base MariaDB real (login, clientes, expedientes, vencimientos, alertas y los 3 roles).
 
 ## 9. Limitaciones conocidas
 
