@@ -76,3 +76,16 @@ Con el backend real contra una base MySQL de prueba (datos de `docs/datos_de_pru
 - 390 px: ninguna pantalla con desplazamiento horizontal de página.
 - Consola sin errores ni violaciones de CSP y sin peticiones a otros hosts.
 - Axe (0 violaciones) y Lighthouse (100 / 100) repetidos contra esa misma pila.
+
+## 6. Segunda ronda: tablas, orden, exportación y errores por campo
+
+Tras añadir tablas apiladas en el celular, orden por urgencia y por columna, exportación a CSV, reactivar clientes,
+cuadro de confirmación propio y mensajes de error junto a cada campo, se repitió todo contra la pila real:
+
+- **Pruebas automáticas:** 73 (jsdom), todas correctas.
+- **Axe:** 21 estados (7 pantallas en escritorio y móvil, tres diálogos y menú móvil), 0 violaciones; consola limpia y sin peticiones externas.
+- **Lighthouse:** accesibilidad 100 y buenas prácticas 100 en las 12 combinaciones pantalla/tamaño.
+- **Recorrido real** como Administrador: el Panel y el Calendario muestran primero lo vencido, luego lo pendiente y al final lo cumplido;
+  el CSV descargado trae BOM y una fila por vencimiento visible; el filtro *Próximos 7 días* y el orden por *Cliente* funcionan;
+  el formulario de clientes marca DNI y correo inválidos junto a su campo, un documento repetido (409 real) se marca en el campo
+  del documento, y dar de baja y reactivar un cliente (ambos con confirmación) deja los datos como estaban.

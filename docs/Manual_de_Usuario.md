@@ -98,4 +98,5 @@ Capturas del sistema funcionando con los datos de ejemplo (`docs/datos_de_prueba
 [expedientes y documentos](capturas/05_expedientes_documentos.png),
 [calendario de vencimientos](capturas/06_vencimientos.png), [reportes](capturas/07_reportes.png),
 [clientes vistos por un Asistente, sin botones de edicion](capturas/08_clientes_asistente.png) y, en el celular,
-[panel principal](capturas/09_dashboard_movil.png), [menu](capturas/10_menu_movil.png) y [clientes](capturas/11_clientes_movil.png).
+[panel principal](capturas/09_dashboard_movil.png), [menu](capturas/10_menu_movil.png), [clientes](capturas/11_clientes_movil.png) y [calendario](capturas/14_vencimientos_movil.png) (cada fila como tarjeta).
+Tambien: [errores junto a cada campo del formulario](capturas/12_errores_por_campo.png) y [confirmacion al reactivar un cliente](capturas/13_confirmar_reactivar.png).
