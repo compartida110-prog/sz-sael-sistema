@@ -4,6 +4,16 @@
 // Los datos de usuario o de la API nunca se insertan sin pasar por escapeHtml o textContent.
 // =========================================================================
 
+// Fecha legible ("12 dic 2026") a partir de "2026-12-12" o de una marca ISO. Se trabaja en UTC a proposito: un dia
+// calendario no debe correrse por la zona horaria del equipo. Si el valor no tiene forma de fecha, se muestra tal cual.
+function formatearFecha(valor) {
+  if (valor === null || valor === undefined || valor === "") return "";
+  const m = /^(d{4})-(d{2})-(d{2})/.exec(String(valor));
+  if (!m) return String(valor);
+  const fecha = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(fecha);
+}
+
 // ---------- Avisos (reemplazan a alert()) ----------
 // tipo: "exito" | "error" | "info". Los errores usan role="alert" (se leen de inmediato); el resto role="status".
 function mostrarAviso(mensaje, tipo = "info", duracionMs) {

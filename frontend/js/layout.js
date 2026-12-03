@@ -18,7 +18,7 @@ function renderLayout(activo, tituloPagina) {
             aria-expanded="false" aria-controls="sidebar">${icono("menu")}</button>
     <a class="marca" href="dashboard.html">
       <span class="marca__logo" aria-hidden="true">${MARCA.logo}</span>
-      <span class="marca__nombre"><strong>${escapeHtml(MARCA.producto)}</strong><small>${escapeHtml(MARCA.estudio)}</small></span>
+      <span class="marca__nombre" translate="no"><strong>${escapeHtml(MARCA.producto)}</strong><small>${escapeHtml(MARCA.estudio)}</small></span>
     </a>
     <div class="espaciador"></div>
     <div class="usuario">

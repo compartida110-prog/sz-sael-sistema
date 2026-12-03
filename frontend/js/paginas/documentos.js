@@ -36,7 +36,7 @@ function filaExpediente(e) {
 }
 
 function filaDocumento(d) {
-  const fecha = d.fecha_subida ? String(d.fecha_subida).substring(0, 10) : "";
+  const fecha = d.fecha_subida ? formatearFecha(d.fecha_subida) : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(d.nombre_archivo)}</td>
     <td>${escapeHtml(d.tipo_documento)}</td>
@@ -50,7 +50,7 @@ function pintarExpedientes() {
 
 async function cargarExpedientes(idCliente) {
   limpiarDocumentos();
-  estadoLista("expedientes", "cargando", "Cargando expedientes...");
+  estadoLista("expedientes", "cargando", "Cargando expedientes…");
   try {
     const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
     expedientesActuales = expedientes;
@@ -80,7 +80,7 @@ async function seleccionarExpediente(idExpediente, nombre) {
   document.getElementById("titulo-documentos").textContent = `Documentos — ${nombre}`;
   document.getElementById("btn-nuevo-documento").disabled = false;
   pintarExpedientes(); // marca la fila elegida
-  estadoLista("documentos", "cargando", "Cargando documentos...");
+  estadoLista("documentos", "cargando", "Cargando documentos…");
   try {
     const documentos = await apiFetch(`/expedientes/${idExpediente}/documentos`);
     if (documentos.length === 0) {
@@ -128,7 +128,7 @@ document.getElementById("form-expediente").addEventListener("submit", async (e) 
   const errorBox = document.getElementById("error-expediente");
   errorBox.textContent = "";
   try {
-    await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando...", () =>
+    await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando…", () =>
       apiFetch(`/clientes/${clienteActual}/expedientes`, {
         method: "POST",
         body: JSON.stringify({
@@ -151,7 +151,7 @@ document.getElementById("form-documento").addEventListener("submit", async (e) =
   const errorBox = document.getElementById("error-documento");
   errorBox.textContent = "";
   try {
-    await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando...", () =>
+    await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando…", () =>
       apiFetch(`/expedientes/${expedienteActual}/documentos`, {
         method: "POST",
         body: JSON.stringify({

@@ -6,7 +6,12 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  color-scheme: light; /* la interfaz es clara: campos nativos, barras de desplazamiento y selectores tambien */
+  scroll-padding-top: calc(var(--alto-barra) + 1rem); /* la barra superior fija no tapa lo que recibe el foco */
+}
 
 body {
   margin: 0;
@@ -44,11 +49,14 @@ p { margin: 0; text-wrap: pretty; }
 a { color: inherit; text-underline-offset: 3px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* Sin retardo de doble toque ni destello gris al tocar en el movil */
+a, button, input, select, summary, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 img, svg { display: block; max-width: 100%; }
 table { border-collapse: collapse; }
 
-/* Foco siempre visible y consistente (nunca se quita sin reemplazo) */
-:focus { outline: none; }
+/* Foco siempre visible y consistente (nunca se quita sin reemplazo). Solo se omite en <main>, que recibe el
+   foco por programa al usar "Saltar al contenido" y no es un control. */
+main:focus { outline: none; }
 :focus-visible {
   outline: 2px solid var(--color-primario);
   outline-offset: 2px;

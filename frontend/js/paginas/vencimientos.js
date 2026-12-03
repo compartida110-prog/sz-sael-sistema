@@ -40,7 +40,7 @@ function filaVencimiento(v) {
   return `<tr>
     <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
     <td>${escapeHtml(v.tipo_obligacion)}</td>
-    <td class="fecha">${escapeHtml(v.fecha_vencimiento)}</td>
+    <td class="fecha">${escapeHtml(formatearFecha(v.fecha_vencimiento))}</td>
     <td>${insignia(v.estado)}</td>
     <td>${escapeHtml(v.observaciones || "")}</td>
     <td class="acciones">${accion}</td>
@@ -49,7 +49,7 @@ function filaVencimiento(v) {
 
 async function cargar() {
   const estado = document.getElementById("f-estado").value;
-  if (vencimientosActuales.length === 0) estadoLista("vencimientos", "cargando", "Cargando vencimientos...");
+  if (vencimientosActuales.length === 0) estadoLista("vencimientos", "cargando", "Cargando vencimientos…");
   try {
     vencimientosActuales = await apiFetch(estado ? `/vencimientos?estado=${encodeURIComponent(estado)}` : "/vencimientos");
     if (vencimientosActuales.length === 0) {
@@ -79,7 +79,7 @@ document.getElementById("form-vencimiento").addEventListener("submit", async (e)
   const errorBox = document.getElementById("error-vencimiento");
   errorBox.textContent = "";
   try {
-    await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando...", () =>
+    await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando…", () =>
       apiFetch("/vencimientos", {
         method: "POST",
         body: JSON.stringify({

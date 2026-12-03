@@ -6,7 +6,7 @@ function filaReporte(v) {
   return `<tr>
     <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
     <td>${escapeHtml(v.tipo_obligacion)}</td>
-    <td class="fecha">${escapeHtml(v.fecha_vencimiento)}</td>
+    <td class="fecha">${escapeHtml(formatearFecha(v.fecha_vencimiento))}</td>
     <td>${insignia(v.estado)}</td>
   </tr>`;
 }
@@ -28,7 +28,7 @@ function filaAlerta(a) {
   return `<tr>
     <td class="celda-principal">${escapeHtml(a.razon_social_nombres)}</td>
     <td>${escapeHtml(a.tipo_obligacion)}</td>
-    <td class="fecha">${escapeHtml(a.fecha_vencimiento)}</td>
+    <td class="fecha">${escapeHtml(formatearFecha(a.fecha_vencimiento))}</td>
     <td>${escapeHtml(textoDias(a.dias_restantes))}</td>
     <td>${insignia(a.estado)}</td>
     <td class="acciones no-print">${accion}</td>
@@ -45,7 +45,7 @@ async function generarReporte() {
   if (estado) query.push(`estado=${encodeURIComponent(estado)}`);
   const qs = query.length ? `?${query.join("&")}` : "";
 
-  estadoLista("reporte", "cargando", "Generando reporte...");
+  estadoLista("reporte", "cargando", "Generando reporte…");
   try {
     const vencimientos = await apiFetch(`/vencimientos${qs}`);
     document.getElementById("stat-total").textContent = vencimientos.length;
@@ -65,7 +65,7 @@ async function generarReporte() {
 }
 
 async function cargarAlertas() {
-  estadoLista("alertas", "cargando", "Cargando alertas...");
+  estadoLista("alertas", "cargando", "Cargando alertas…");
   try {
     const alertas = await apiFetch("/alertas?activas=true");
     if (alertas.length === 0) {

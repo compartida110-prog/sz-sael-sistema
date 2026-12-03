@@ -8,6 +8,9 @@ document.title = MARCA.titulo("Iniciar sesion");
 const avisoDeSesion = tomarAvisoDeSesion();
 if (avisoDeSesion) mostrarAviso(avisoDeSesion, "info", 12000);
 
+// Foco inicial solo con puntero preciso (escritorio): en el movil abriria el teclado antes de que se vea la pantalla.
+if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) document.getElementById("usuario").focus();
+
 document.getElementById("form-login").addEventListener("submit", async (e) => {
   e.preventDefault();
   const usuario = document.getElementById("usuario").value.trim();
@@ -18,7 +21,7 @@ document.getElementById("form-login").addEventListener("submit", async (e) => {
   document.getElementById("usuario").removeAttribute("aria-invalid");
   document.getElementById("password").removeAttribute("aria-invalid");
   try {
-    await conBotonOcupado(boton, "Ingresando...", () => login(usuario, password));
+    await conBotonOcupado(boton, "Ingresando…", () => login(usuario, password));
     window.location.href = "pages/dashboard.html";
   } catch (err) {
     errorMsg.textContent = err.message;

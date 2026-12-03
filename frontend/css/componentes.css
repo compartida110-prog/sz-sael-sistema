@@ -88,6 +88,7 @@
   transition: border-color var(--dur-normal) var(--ease), box-shadow var(--dur-normal) var(--ease);
 }
 .campo input::placeholder { color: var(--color-texto-suave); opacity: 1; }
+.campo select { background-color: var(--color-superficie); color: var(--color-texto); } /* explicito: el selector nativo no hereda bien en modo oscuro de Windows */
 .campo input:hover, .campo select:hover { border-color: var(--color-tinta); }
 .campo input:focus-visible, .campo select:focus-visible, .campo textarea:focus-visible {
   outline: none;
@@ -364,7 +365,7 @@ body.modal-abierto { overflow: hidden; }
   background: var(--color-fondo);
   border-bottom: 1px solid var(--color-linea);
 }
-.marca { display: inline-flex; align-items: center; gap: var(--espacio-3); text-decoration: none; color: var(--color-tinta); }
+.marca { display: inline-flex; align-items: center; gap: var(--espacio-3); min-height: var(--objetivo-tactil); text-decoration: none; color: var(--color-tinta); }
 .marca__logo { width: 2.5rem; height: 2.5rem; flex: none; }
 .marca__nombre { font-size: var(--texto-base); line-height: 1.2; }
 .marca__nombre strong { font-weight: 700; letter-spacing: 0.02em; }
@@ -462,3 +463,6 @@ body.modal-abierto { overflow: hidden; }
   .tabla-contenedor { max-height: none; overflow: visible; }
   .tabla thead th { position: static; }
 }
+
+/* El desplazamiento dentro de un dialogo o del menu movil no arrastra la pagina de fondo */
+.modal-bg, .modal, .sidebar { overscroll-behavior: contain; }

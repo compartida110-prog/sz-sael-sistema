@@ -88,7 +88,7 @@ function pintarClientes() {
 async function cargarClientes() {
   const filtro = document.getElementById("buscar").value;
   const esta = ++numeroDeCarga;
-  if (clientesActuales.length === 0) estadoLista("clientes", "cargando", "Cargando clientes...");
+  if (clientesActuales.length === 0) estadoLista("clientes", "cargando", "Cargando clientes…");
   try {
     const query = filtro ? `?buscar=${encodeURIComponent(filtro)}` : "";
     const clientes = await apiFetch(`/clientes${query}`);
@@ -115,7 +115,7 @@ document.getElementById("form-cliente").addEventListener("submit", async (e) => 
   errorCliente.textContent = "";
   const boton = document.getElementById("btn-guardar-cliente");
   try {
-    await conBotonOcupado(boton, "Guardando...", async () => {
+    await conBotonOcupado(boton, "Guardando…", async () => {
       if (editandoId) {
         await apiFetch(`/clientes/${editandoId}`, {
           method: "PUT",

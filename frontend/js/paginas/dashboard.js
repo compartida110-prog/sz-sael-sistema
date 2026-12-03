@@ -9,7 +9,7 @@ function filaProximoVencimiento(v) {
   return `<tr>
     <td class="celda-principal">${escapeHtml(v.razon_social_nombres)}</td>
     <td>${escapeHtml(v.tipo_obligacion)}</td>
-    <td class="fecha">${escapeHtml(v.fecha_vencimiento)}</td>
+    <td class="fecha">${escapeHtml(formatearFecha(v.fecha_vencimiento))}</td>
     <td>${insignia(v.estado)}</td>
   </tr>`;
 }
@@ -19,13 +19,13 @@ function filaAlertaPanel(a) {
   return `<tr>
     <td class="celda-principal">${escapeHtml(a.razon_social_nombres)}</td>
     <td>${escapeHtml(a.tipo_obligacion)}</td>
-    <td class="fecha">${escapeHtml(a.fecha_vencimiento)}</td>
+    <td class="fecha">${escapeHtml(formatearFecha(a.fecha_vencimiento))}</td>
     <td>${insignia(estado, textoDias(a.dias_restantes))}</td>
   </tr>`;
 }
 
 async function cargarVencimientos() {
-  estadoLista("proximos", "cargando", "Cargando vencimientos...");
+  estadoLista("proximos", "cargando", "Cargando vencimientos…");
   try {
     const vencimientos = await apiFetch("/vencimientos");
     if (vencimientos.length === 0) {
@@ -41,7 +41,7 @@ async function cargarVencimientos() {
 
 async function cargarAlertas() {
   const statRow = document.getElementById("stat-row-alertas");
-  estadoLista("alertas-dash", "cargando", "Cargando alertas...");
+  estadoLista("alertas-dash", "cargando", "Cargando alertas…");
   try {
     const alertas = await apiFetch("/alertas?activas=true");
     const vencidas = alertas.filter((a) => a.dias_restantes < 0).length;
