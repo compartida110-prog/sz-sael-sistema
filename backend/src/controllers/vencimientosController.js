@@ -1,21 +1,27 @@
 const pool = require("../config/db");
 const { validarTexto, validarEntero, validarEnum, validarFecha, leerIdParam, aEntero, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
+const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
 
 // Largos maximos y valores permitidos = docs/modelo_base_datos.sql (tabla vencimientos_tributarios)
 const MAX = { tipo_obligacion: 100, observaciones: 255 };
 const ESTADOS_VENCIMIENTO = ["Pendiente", "Cumplido", "Vencido"];
 
-// GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
+// GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&estado=Pendiente|Cumplido|Vencido
+// El campo "estado" de la respuesta es el calculado: un Pendiente con fecha anterior a hoy se muestra "Vencido"
+// (ver utils/estadosVencimiento.js). El filtro ?estado usa ese mismo estado calculado.
 async function listarVencimientos(req, res) {
-  const { desde, hasta } = req.query;
+  const { desde, hasta, estado } = req.query;
   const error = primerError(
     validarFecha(desde, "desde", { obligatorio: false }),
-    validarFecha(hasta, "hasta", { obligatorio: false })
+    validarFecha(hasta, "hasta", { obligatorio: false }),
+    validarEnum(estado, "estado", ESTADOS_VENCIMIENTO, { obligatorio: false })
   );
   if (error) return res.status(400).json({ mensaje: error });
   try {
-    let sql = `SELECT v.*, c.razon_social_nombres
+    let sql = `SELECT v.id_vencimiento, v.id_cliente, v.tipo_obligacion, v.fecha_vencimiento,
+                      ${estadoCalculadoSql("v")} AS estado,
+                      v.observaciones, c.razon_social_nombres
                FROM vencimientos_tributarios v
                JOIN clientes c ON c.id_cliente = v.id_cliente`;
     const params = [];
@@ -23,6 +29,7 @@ async function listarVencimientos(req, res) {
 
     if (desde) { condiciones.push("v.fecha_vencimiento >= ?"); params.push(desde); }
     if (hasta) { condiciones.push("v.fecha_vencimiento <= ?"); params.push(hasta); }
+    if (estado) { condiciones.push(`${estadoCalculadoSql("v")} = ?`); params.push(estado); }
     if (condiciones.length) sql += " WHERE " + condiciones.join(" AND ");
     sql += " ORDER BY v.fecha_vencimiento ASC";
 

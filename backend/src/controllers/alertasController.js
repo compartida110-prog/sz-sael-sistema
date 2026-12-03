@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
+const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
 const { registrarAccion } = require("../utils/bitacora");
 
 // GET /api/alertas?estado=Programada&activas=true
@@ -12,7 +13,7 @@ async function listarAlertas(req, res) {
   if (error) return res.status(400).json({ mensaje: error });
   try {
     let sql = `SELECT a.id_alerta, a.dias_anticipacion, a.fecha_envio, a.estado,
-                      v.id_vencimiento, v.tipo_obligacion, v.fecha_vencimiento, v.estado AS estado_vencimiento,
+                      v.id_vencimiento, v.tipo_obligacion, v.fecha_vencimiento, ${estadoCalculadoSql("v")} AS estado_vencimiento,
                       c.id_cliente, c.razon_social_nombres,
                       DATEDIFF(v.fecha_vencimiento, CURDATE()) AS dias_restantes
                FROM alertas a

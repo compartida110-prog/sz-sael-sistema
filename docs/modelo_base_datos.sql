@@ -122,6 +122,7 @@ CREATE TABLE bitacora (
 -- -------------------------------------------------------------------------
 -- Índices adicionales recomendados
 -- -------------------------------------------------------------------------
-CREATE INDEX idx_clientes_documento ON clientes(numero_documento);
+-- (clientes.numero_documento ya tiene indice por su restriccion UNIQUE; no se crea un segundo indice.
+--  Bases creadas con versiones anteriores de este script: ver docs/migraciones/001_quitar_indice_duplicado.sql)
 CREATE INDEX idx_vencimientos_fecha ON vencimientos_tributarios(fecha_vencimiento);
 CREATE INDEX idx_documentos_tipo ON documentos(tipo_documento);
