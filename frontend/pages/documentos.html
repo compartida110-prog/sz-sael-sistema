@@ -2,250 +2,125 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Expedientes y documentos - SZ SAEL</title>
-<link rel="stylesheet" href="../css/styles.css">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
 </head>
 <body>
-  <div class="topbar" id="topbar"></div>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
   <div class="layout">
-    <div class="sidebar" id="sidebar"></div>
-    <div class="content">
-      <h1>Expedientes y documentos</h1>
-      <div class="subtitle">Consulta los expedientes de un cliente y los documentos registrados en cada uno</div>
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <div class="cabecera-pagina">
+        <h1>Expedientes y <span class="acento">documentos</span></h1>
+        <p class="subtitle">Consulte los expedientes de un cliente y los documentos registrados en cada uno.</p>
+      </div>
 
-      <div class="filterbar">
-        <div class="field" style="min-width:280px;">
-          <label>Cliente</label>
+      <div class="herramientas">
+        <div class="campo campo--crece">
+          <label for="select-cliente">Cliente</label>
           <select id="select-cliente">
             <option value="">Seleccione un cliente...</option>
           </select>
         </div>
-        <button class="btn ghost" id="btn-nuevo-expediente" disabled onclick="abrirModalExpediente()">+ Nuevo expediente</button>
+        <button type="button" class="btn btn--secundario" id="btn-nuevo-expediente" disabled><span data-icono="mas" aria-hidden="true"></span>Nuevo expediente</button>
       </div>
 
       <div class="panel-cols">
-        <div>
-          <div class="card" style="padding:0;">
-            <div style="padding:10px 14px; font-size:13px; font-weight:bold; border-bottom:1px solid #eee;">Expedientes</div>
-            <table class="wf" id="tabla-expedientes">
-              <tr><th>Nombre</th><th>Estado</th></tr>
+        <section class="card" aria-labelledby="titulo-expedientes">
+          <div class="card__cabecera"><h2 class="card__titulo" id="titulo-expedientes">Expedientes</h2></div>
+          <div id="estado-expedientes" class="estado-lista" hidden></div>
+          <div id="lista-expedientes" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de expedientes" hidden>
+            <table class="tabla" id="tabla-expedientes">
+              <caption class="solo-lectores">Expedientes del cliente seleccionado</caption>
+              <thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th></tr></thead>
+              <tbody></tbody>
             </table>
           </div>
-        </div>
-        <div>
-          <div class="card" style="padding:0;">
-            <div style="padding:10px 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eee;">
-              <span style="font-size:13px; font-weight:bold;" id="titulo-documentos">Documentos</span>
-              <button class="btn" id="btn-nuevo-documento" disabled onclick="abrirModalDocumento()" style="font-size:12px; padding:5px 10px;">+ Registrar documento</button>
-            </div>
-            <table class="wf" id="tabla-documentos">
-              <tr><th>Archivo</th><th>Tipo</th><th>Fecha</th></tr>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-documentos">
+          <div class="card__cabecera">
+            <h2 class="card__titulo" id="titulo-documentos">Documentos</h2>
+            <button type="button" class="btn btn--sm" id="btn-nuevo-documento" disabled>Registrar documento</button>
+          </div>
+          <div id="estado-documentos" class="estado-lista" hidden></div>
+          <div id="lista-documentos" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de documentos" hidden>
+            <table class="tabla" id="tabla-documentos">
+              <caption class="solo-lectores">Documentos del expediente seleccionado</caption>
+              <thead><tr><th scope="col">Archivo</th><th scope="col">Tipo</th><th scope="col">Fecha</th></tr></thead>
+              <tbody></tbody>
             </table>
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   </div>
 
   <div class="modal-bg" id="modal-bg-expediente">
-    <div class="modal">
-      <h2 style="margin-top:0; font-size:16px;">Nuevo expediente</h2>
-      <form id="form-expediente">
-        <div class="field">
-          <label>Nombre del expediente</label>
-          <input id="exp_nombre" required placeholder="Ej. Declaracion Anual 2026">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-expediente">
+      <h2 class="modal__titulo" id="titulo-modal-expediente">Nuevo expediente</h2>
+      <form id="form-expediente" aria-describedby="error-expediente">
+        <div class="campo">
+          <label for="exp_nombre">Nombre del expediente</label>
+          <input id="exp_nombre" required maxlength="150" placeholder="Ej. Declaración Anual 2026" autocomplete="off">
         </div>
-        <div class="field">
-          <label>Descripcion (opcional)</label>
-          <input id="exp_descripcion">
+        <div class="campo">
+          <label for="exp_descripcion">Descripción <span class="opcional">(opcional)</span></label>
+          <input id="exp_descripcion" maxlength="255" autocomplete="off">
         </div>
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
-          <button type="button" class="btn ghost" onclick="cerrarModalExpediente()">Cancelar</button>
+        <div class="error-msg" id="error-expediente" role="alert"></div>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
           <button type="submit" class="btn">Guardar</button>
         </div>
-        <div class="error-msg" id="error-expediente"></div>
       </form>
     </div>
   </div>
 
   <div class="modal-bg" id="modal-bg-documento">
-    <div class="modal">
-      <h2 style="margin-top:0; font-size:16px;">Registrar documento</h2>
-      <form id="form-documento">
-        <div class="field">
-          <label>Nombre del archivo</label>
-          <input id="doc_nombre" required placeholder="Ej. declaracion_2026.pdf">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-documento">
+      <h2 class="modal__titulo" id="titulo-modal-documento">Registrar documento</h2>
+      <form id="form-documento" aria-describedby="error-documento">
+        <div class="campo">
+          <label for="doc_nombre">Nombre del archivo</label>
+          <input id="doc_nombre" required maxlength="200" placeholder="Ej. declaracion_2026.pdf" autocomplete="off">
         </div>
-        <div class="field">
-          <label>Tipo de documento</label>
+        <div class="campo">
+          <label for="doc_tipo">Tipo de documento</label>
           <select id="doc_tipo">
-            <option value="Declaracion">Declaracion</option>
+            <option value="Declaracion">Declaración</option>
             <option value="Comprobante">Comprobante</option>
             <option value="Contrato">Contrato</option>
             <option value="Otro">Otro</option>
           </select>
         </div>
-        <div class="field">
-          <label>Ruta / referencia del archivo</label>
-          <input id="doc_ruta" required placeholder="Ej. /expedientes/2026/declaracion_2026.pdf">
+        <div class="campo">
+          <label for="doc_ruta">Ruta / referencia del archivo</label>
+          <input id="doc_ruta" required maxlength="255" placeholder="Ej. /expedientes/2026/declaracion_2026.pdf" autocomplete="off">
         </div>
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
-          <button type="button" class="btn ghost" onclick="cerrarModalDocumento()">Cancelar</button>
+        <div class="error-msg" id="error-documento" role="alert"></div>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
           <button type="submit" class="btn">Guardar</button>
         </div>
-        <div class="error-msg" id="error-documento"></div>
       </form>
     </div>
   </div>
 
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
-  <script src="_sidebar.js"></script>
-  <script>
-    requiereSesion();
-    renderLayout("documentos.html");
-    if (!puedeEscribir()) {
-      document.getElementById("btn-nuevo-expediente").style.display = "none";
-      document.getElementById("btn-nuevo-documento").style.display = "none";
-    }
-
-    let clienteActual = null;
-    let expedienteActual = null;
-    let expedientesActuales = [];
-
-    function abrirModalExpediente() { document.getElementById("modal-bg-expediente").classList.add("open"); }
-    function cerrarModalExpediente() { document.getElementById("modal-bg-expediente").classList.remove("open"); }
-    function abrirModalDocumento() { document.getElementById("modal-bg-documento").classList.add("open"); }
-    function cerrarModalDocumento() { document.getElementById("modal-bg-documento").classList.remove("open"); }
-
-    async function cargarClientes() {
-      const select = document.getElementById("select-cliente");
-      try {
-        const clientes = await apiFetch("/clientes");
-        clientes.forEach((c) => {
-          const opt = document.createElement("option");
-          opt.value = c.id_cliente;
-          opt.textContent = `${c.razon_social_nombres} (${c.numero_documento})`;
-          select.appendChild(opt);
-        });
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    function filaExpediente(e) {
-      const tag = e.estado === "Abierto" ? "ok" : "bad";
-      // Se pasa solo el id al handler (nunca el nombre): un nombre con comillas
-      // rompia el atributo onclick y dejaba de funcionar el clic en la fila.
-      return `<tr style="cursor:pointer;" onclick="seleccionarExpedientePorId(${e.id_expediente})">
-        <td>${escapeHtml(e.nombre)}</td>
-        <td><span class="tag ${tag}">${escapeHtml(e.estado)}</span></td>
-      </tr>`;
-    }
-
-    function filaDocumento(d) {
-      const fecha = d.fecha_subida ? d.fecha_subida.substring(0, 10) : "";
-      return `<tr><td>${escapeHtml(d.nombre_archivo)}</td><td>${escapeHtml(d.tipo_documento)}</td><td>${fecha}</td></tr>`;
-    }
-
-    function seleccionarExpedientePorId(idExpediente) {
-      const e = expedientesActuales.find((x) => x.id_expediente === idExpediente);
-      if (e) seleccionarExpediente(idExpediente, e.nombre);
-    }
-
-    async function cargarExpedientes(idCliente) {
-      const tabla = document.getElementById("tabla-expedientes");
-      limpiarFilas(tabla);
-      limpiarDocumentos();
-      try {
-        const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
-        expedientesActuales = expedientes;
-        if (expedientes.length === 0) {
-          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="2">Este cliente aun no tiene expedientes</td></tr>`);
-        }
-        expedientes.forEach((e) => tabla.insertAdjacentHTML("beforeend", filaExpediente(e)));
-      } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="2">No se pudo cargar (${err.message})</td></tr>`);
-      }
-    }
-
-    function limpiarDocumentos() {
-      expedienteActual = null;
-      document.getElementById("titulo-documentos").textContent = "Documentos";
-      document.getElementById("btn-nuevo-documento").disabled = true;
-      const tabla = document.getElementById("tabla-documentos");
-      limpiarFilas(tabla);
-    }
-
-    async function seleccionarExpediente(idExpediente, nombre) {
-      expedienteActual = idExpediente;
-      document.getElementById("titulo-documentos").textContent = `Documentos — ${nombre}`;
-      document.getElementById("btn-nuevo-documento").disabled = false;
-      const tabla = document.getElementById("tabla-documentos");
-      limpiarFilas(tabla);
-      try {
-        const documentos = await apiFetch(`/expedientes/${idExpediente}/documentos`);
-        if (documentos.length === 0) {
-          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="3">Sin documentos registrados</td></tr>`);
-        }
-        documentos.forEach((d) => tabla.insertAdjacentHTML("beforeend", filaDocumento(d)));
-      } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="3">No se pudo cargar (${err.message})</td></tr>`);
-      }
-    }
-
-    document.getElementById("select-cliente").addEventListener("change", (e) => {
-      clienteActual = e.target.value || null;
-      document.getElementById("btn-nuevo-expediente").disabled = !clienteActual;
-      if (clienteActual) {
-        cargarExpedientes(clienteActual);
-      } else {
-        limpiarFilas(document.getElementById("tabla-expedientes"));
-        limpiarDocumentos();
-      }
-    });
-
-    document.getElementById("form-expediente").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errorBox = document.getElementById("error-expediente");
-      errorBox.textContent = "";
-      try {
-        await apiFetch(`/clientes/${clienteActual}/expedientes`, {
-          method: "POST",
-          body: JSON.stringify({
-            nombre: document.getElementById("exp_nombre").value,
-            descripcion: document.getElementById("exp_descripcion").value,
-          }),
-        });
-        cerrarModalExpediente();
-        e.target.reset();
-        cargarExpedientes(clienteActual);
-      } catch (err) {
-        errorBox.textContent = err.message;
-      }
-    });
-
-    document.getElementById("form-documento").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errorBox = document.getElementById("error-documento");
-      errorBox.textContent = "";
-      try {
-        await apiFetch(`/expedientes/${expedienteActual}/documentos`, {
-          method: "POST",
-          body: JSON.stringify({
-            nombre_archivo: document.getElementById("doc_nombre").value,
-            tipo_documento: document.getElementById("doc_tipo").value,
-            ruta_archivo: document.getElementById("doc_ruta").value,
-          }),
-        });
-        cerrarModalDocumento();
-        e.target.reset();
-        seleccionarExpediente(expedienteActual, document.getElementById("titulo-documentos").textContent.replace("Documentos — ", ""));
-      } catch (err) {
-        errorBox.textContent = err.message;
-      }
-    });
-
-    cargarClientes();
-  </script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/documentos.js"></script>
 </body>
 </html>

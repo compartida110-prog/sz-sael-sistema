@@ -94,7 +94,7 @@
 
   /* --- Medidas de estructura --- */
   --objetivo-tactil: 44px;
-  --ancho-lateral: 15.5rem;
+  --ancho-lateral: 17rem;
   --alto-barra: 4rem;
   --ancho-contenido: 76rem;
   --anillo-foco: 0 0 0 3px var(--color-fondo), 0 0 0 5px var(--color-primario);

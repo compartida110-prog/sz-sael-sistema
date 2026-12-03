@@ -47,7 +47,7 @@ function inlinearScripts(html, archivoHtml) {
   });
 }
 
-async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false } = {}) {
+async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuario } = {}) {
   const archivoHtml = path.join(RAIZ, archivo);
   const html = inlinearScripts(fs.readFileSync(archivoHtml, "utf8"), archivoHtml);
   const { fetchFalso, llamadas } = backendFalso(rutas);
@@ -63,7 +63,7 @@ async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false } = {})
       window.confirm = (m) => { confirmaciones.push(m); return true; };
       if (!sinSesion && rol) {
         window.localStorage.setItem("sz_token", "token-de-prueba");
-        window.localStorage.setItem("sz_usuario", JSON.stringify(usuarioDe(rol)));
+        window.localStorage.setItem("sz_usuario", JSON.stringify(usuario || usuarioDe(rol)));
       }
     },
   });

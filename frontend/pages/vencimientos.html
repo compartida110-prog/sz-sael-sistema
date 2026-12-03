@@ -2,156 +2,101 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Calendario tributario - SZ SAEL</title>
-<link rel="stylesheet" href="../css/styles.css">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
 </head>
 <body>
-  <div class="topbar" id="topbar"></div>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
   <div class="layout">
-    <div class="sidebar" id="sidebar"></div>
-    <div class="content">
-      <h1>Calendario tributario</h1>
-      <div class="subtitle">Vencimientos y alertas programadas por cliente</div>
-
-      <div class="filterbar">
-        <button class="btn" id="btn-nuevo-vencimiento" onclick="abrirModal()">+ Nuevo vencimiento</button>
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <div class="cabecera-pagina">
+        <h1>Calendario <span class="acento">tributario</span></h1>
+        <p class="subtitle">Vencimientos y alertas programadas por cliente.</p>
       </div>
 
-      <div class="card" style="padding:0;">
-        <table class="wf" id="tabla-vencimientos">
-          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Estado</th><th>Observaciones</th><th></th></tr>
-        </table>
+      <div class="herramientas">
+        <div class="campo">
+          <label for="f-estado">Estado</label>
+          <select id="f-estado">
+            <option value="">Todos</option>
+            <option value="Pendiente">Pendientes</option>
+            <option value="Vencido">Vencidos</option>
+            <option value="Cumplido">Cumplidos</option>
+          </select>
+        </div>
+        <div class="espaciador"></div>
+        <button type="button" class="btn" id="btn-nuevo-vencimiento"><span data-icono="mas" aria-hidden="true"></span>Nuevo vencimiento</button>
       </div>
-    </div>
+
+      <section class="card" aria-label="Lista de vencimientos">
+        <div id="estado-vencimientos" class="estado-lista" hidden></div>
+        <div id="lista-vencimientos" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de vencimientos" hidden>
+          <table class="tabla" id="tabla-vencimientos">
+            <caption class="solo-lectores">Vencimientos tributarios</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th><th scope="col">Obligación</th><th scope="col">Vence</th><th scope="col">Estado</th><th scope="col">Observaciones</th>
+                <th scope="col"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
   </div>
 
   <div class="modal-bg" id="modal-bg">
-    <div class="modal">
-      <h2 style="margin-top:0; font-size:16px;">Nuevo vencimiento</h2>
-      <form id="form-vencimiento">
-        <div class="field">
-          <label>Cliente</label>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-vencimiento">
+      <h2 class="modal__titulo" id="titulo-modal-vencimiento">Nuevo vencimiento</h2>
+      <form id="form-vencimiento" aria-describedby="error-vencimiento">
+        <div class="campo">
+          <label for="v_id_cliente">Cliente</label>
           <select id="v_id_cliente" required>
             <option value="">Seleccione un cliente...</option>
           </select>
         </div>
-        <div class="field">
-          <label>Obligacion tributaria</label>
-          <input id="v_tipo_obligacion" required placeholder="Ej. Declaracion mensual IGV-Renta">
+        <div class="campo">
+          <label for="v_tipo_obligacion">Obligación tributaria</label>
+          <input id="v_tipo_obligacion" required maxlength="100" placeholder="Ej. Declaración mensual IGV-Renta" autocomplete="off">
         </div>
-        <div class="field">
-          <label>Fecha de vencimiento</label>
+        <div class="campo">
+          <label for="v_fecha_vencimiento">Fecha de vencimiento</label>
           <input id="v_fecha_vencimiento" type="date" required>
         </div>
-        <div class="field">
-          <label>Dias de anticipacion para la alerta</label>
-          <input id="v_dias_anticipacion" type="number" min="0" value="5">
+        <div class="campo">
+          <label for="v_dias_anticipacion">Días de anticipación para la alerta</label>
+          <input id="v_dias_anticipacion" type="number" min="0" max="365" value="5" aria-describedby="ayuda-dias">
+          <span class="campo__ayuda" id="ayuda-dias">La alerta se activa estos días antes de la fecha. Use 0 para avisar el mismo día.</span>
         </div>
-        <div class="field">
-          <label>Observaciones (opcional)</label>
-          <input id="v_observaciones">
+        <div class="campo">
+          <label for="v_observaciones">Observaciones <span class="opcional">(opcional)</span></label>
+          <input id="v_observaciones" maxlength="255" autocomplete="off">
         </div>
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
-          <button type="button" class="btn ghost" onclick="cerrarModal()">Cancelar</button>
+        <div class="error-msg" id="error-vencimiento" role="alert"></div>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
           <button type="submit" class="btn">Guardar</button>
         </div>
-        <div class="error-msg" id="error-vencimiento"></div>
       </form>
     </div>
   </div>
 
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
-  <script src="_sidebar.js"></script>
-  <script>
-    requiereSesion();
-    renderLayout("vencimientos.html");
-    if (!puedeEscribir()) document.getElementById("btn-nuevo-vencimiento").style.display = "none";
-
-    function abrirModal() { document.getElementById("modal-bg").classList.add("open"); }
-    function cerrarModal() { document.getElementById("modal-bg").classList.remove("open"); }
-
-    async function cargarClientesEnSelect() {
-      const select = document.getElementById("v_id_cliente");
-      try {
-        const clientes = await apiFetch("/clientes");
-        clientes.filter((c) => c.estado === "Activo").forEach((c) => {
-          const opt = document.createElement("option");
-          opt.value = c.id_cliente;
-          opt.textContent = `${c.razon_social_nombres} (${c.numero_documento})`;
-          select.appendChild(opt);
-        });
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    async function marcarCumplido(id) {
-      try {
-        await apiFetch(`/vencimientos/${id}/estado`, {
-          method: "PATCH",
-          body: JSON.stringify({ estado: "Cumplido" }),
-        });
-        cargar();
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    function filaVencimiento(v) {
-      const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
-      const accion = v.estado === "Pendiente" && puedeEscribir()
-        ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="marcarCumplido(${v.id_vencimiento})">Marcar cumplido</button>`
-        : "";
-      return `<tr>
-        <td>${escapeHtml(v.razon_social_nombres)}</td>
-        <td>${escapeHtml(v.tipo_obligacion)}</td>
-        <td>${v.fecha_vencimiento}</td>
-        <td><span class="tag ${tag}">${escapeHtml(v.estado)}</span></td>
-        <td>${escapeHtml(v.observaciones || "")}</td>
-        <td>${accion}</td>
-      </tr>`;
-    }
-
-    async function cargar() {
-      const tabla = document.getElementById("tabla-vencimientos");
-      limpiarFilas(tabla);
-      try {
-        const vencimientos = await apiFetch("/vencimientos");
-        if (vencimientos.length === 0) {
-          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="6">No hay vencimientos registrados</td></tr>`);
-        }
-        vencimientos.forEach((v) => tabla.insertAdjacentHTML("beforeend", filaVencimiento(v)));
-      } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="6">No se pudo cargar (${err.message})</td></tr>`);
-      }
-    }
-
-    document.getElementById("form-vencimiento").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errorBox = document.getElementById("error-vencimiento");
-      errorBox.textContent = "";
-      try {
-        await apiFetch("/vencimientos", {
-          method: "POST",
-          body: JSON.stringify({
-            id_cliente: document.getElementById("v_id_cliente").value,
-            tipo_obligacion: document.getElementById("v_tipo_obligacion").value,
-            fecha_vencimiento: document.getElementById("v_fecha_vencimiento").value,
-            dias_anticipacion_alerta: document.getElementById("v_dias_anticipacion").value,
-            observaciones: document.getElementById("v_observaciones").value,
-          }),
-        });
-        cerrarModal();
-        e.target.reset();
-        document.getElementById("v_dias_anticipacion").value = 5;
-        cargar();
-      } catch (err) {
-        errorBox.textContent = err.message;
-      }
-    });
-
-    cargarClientesEnSelect();
-    cargar();
-  </script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/vencimientos.js"></script>
 </body>
 </html>

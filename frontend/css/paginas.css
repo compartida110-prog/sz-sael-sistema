@@ -1,0 +1,107 @@
+/* =========================================================================
+   COMPOSICIONES DE PAGINA: acceso (login), pagina 404 y detalles propios de pantallas.
+   Los componentes reutilizables estan en css/componentes.css; aqui solo disposicion.
+   ========================================================================= */
+
+.estado-lista__icono { display: block; width: 2.5rem; height: 2.5rem; }
+.estado-lista__icono svg { width: 100%; height: 100%; }
+
+/* ---------- Acceso (index.html) ---------- */
+.acceso {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  min-height: 100dvh;
+}
+.acceso__marca {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--espacio-6);
+  padding: var(--espacio-6) clamp(1.5rem, 5vw, 5rem) var(--espacio-7);
+}
+.acceso__texto { max-width: 36rem; }
+.acceso__texto .subtitle { max-width: 30rem; }
+.sobretitulo {
+  margin-bottom: var(--espacio-4);
+  font-size: var(--texto-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-acento-texto);
+}
+.acceso h1 {
+  margin-bottom: var(--espacio-4);
+  font-size: clamp(2.25rem, 4.4vw, var(--texto-4xl));
+  font-weight: 400;
+}
+.acceso__formulario {
+  display: grid;
+  place-items: center;
+  padding: var(--espacio-6) var(--espacio-5);
+  background: var(--color-superficie-2);
+  border-left: 1px solid var(--color-linea);
+}
+.acceso__tarjeta { width: min(26rem, 100%); margin: 0; padding: var(--espacio-6); }
+.acceso__tarjeta h2 { margin-bottom: var(--espacio-1); font-size: var(--texto-2xl); }
+.acceso__tarjeta .subtitle { margin-bottom: var(--espacio-5); font-size: var(--texto-sm); }
+.acceso__tarjeta .error-msg { margin-top: var(--espacio-4); }
+
+/* Tarjeta de ejemplo del acceso: datos ficticios, solo decorativa */
+.resumen-ejemplo {
+  width: min(100%, 22rem);
+  padding: var(--espacio-5);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-linea);
+  border-radius: var(--radio-md);
+  box-shadow: var(--sombra-lg);
+  transform: rotate(-1.6deg);
+}
+.resumen-ejemplo__cabecera {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: var(--espacio-3);
+  border-bottom: 1px solid var(--color-linea);
+  font-size: var(--texto-xs);
+  letter-spacing: 0.08em;
+  color: var(--color-texto-suave);
+}
+.resumen-ejemplo__titulo { margin-top: var(--espacio-4); font-family: var(--fuente-titulo); font-size: var(--texto-2xl); color: var(--color-tinta); }
+.resumen-ejemplo__nota { margin-top: var(--espacio-1); font-size: var(--texto-sm); color: var(--color-texto-suave); }
+.resumen-ejemplo__lista { margin: var(--espacio-4) 0 0; padding: 0; list-style: none; }
+.resumen-ejemplo__lista li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3) 0;
+  border-top: 1px solid var(--color-linea);
+  font-size: var(--texto-sm);
+}
+.resumen-ejemplo__lista .estado { font-size: var(--texto-xs); color: var(--color-texto-suave); }
+.punto { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.punto--salvia { background: var(--color-acento); }
+.punto--ambar { background: var(--color-ambar); }
+
+@media (max-width: 64rem) {
+  .acceso { grid-template-columns: 1fr; min-height: 0; }
+  .acceso__marca { gap: var(--espacio-5); padding: var(--espacio-5) var(--espacio-5) var(--espacio-6); }
+  .acceso__formulario { border-left: 0; border-top: 1px solid var(--color-linea); padding-bottom: var(--espacio-7); }
+}
+@media (max-width: 48rem) {
+  .resumen-ejemplo, .acceso__texto .subtitle { display: none; }
+  .acceso h1 { font-size: var(--texto-3xl); }
+}
+
+/* ---------- Pagina 404 ---------- */
+.pagina-vacia {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--espacio-4);
+  min-height: 100dvh;
+  padding: var(--espacio-6) var(--espacio-5);
+  text-align: center;
+}
+.pagina-vacia .marca__logo { width: 3.5rem; height: 3.5rem; }
+.pagina-vacia__codigo { font-family: var(--fuente-titulo); font-size: var(--texto-4xl); line-height: 1; color: var(--color-acento); }
+.pagina-vacia .subtitle { margin-bottom: var(--espacio-2); }

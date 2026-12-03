@@ -2,96 +2,62 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Panel principal - SZ SAEL</title>
-<link rel="stylesheet" href="../css/styles.css">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
 </head>
 <body>
-  <div class="topbar" id="topbar"></div>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
   <div class="layout">
-    <div class="sidebar" id="sidebar"></div>
-    <div class="content">
-      <h1>Panel principal</h1>
-      <div class="subtitle">Resumen general del estudio contable</div>
-
-      <div class="stat-row" id="stat-row-alertas"></div>
-
-      <div class="card">
-        <b style="font-size:13px;">Proximos vencimientos</b>
-        <table class="wf" id="tabla-vencimientos" style="margin-top:10px;">
-          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Estado</th></tr>
-        </table>
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <div class="cabecera-pagina">
+        <h1>Panel <span class="acento">principal</span></h1>
+        <p class="subtitle">Resumen general del estudio contable.</p>
       </div>
 
-      <div class="card">
-        <b style="font-size:13px;">Alertas activas</b>
-        <div class="subtitle" style="margin-bottom:10px;">Vencimientos dentro de su ventana de aviso. Ver el detalle completo en Reportes.</div>
-        <table class="wf" id="tabla-alertas-dash">
-          <tr><th>Cliente</th><th>Obligacion</th><th>Vence</th><th>Dias restantes</th></tr>
-        </table>
-      </div>
-    </div>
+      <div class="stat-row" id="stat-row-alertas" role="group" aria-label="Resumen de alertas"></div>
+
+      <section class="card" aria-labelledby="titulo-alertas">
+        <div class="card__cabecera"><h2 class="card__titulo" id="titulo-alertas">Alertas activas</h2></div>
+        <p class="card__nota">Vencimientos dentro de su ventana de aviso. El detalle completo está en Reportes.</p>
+        <div id="estado-alertas-dash" class="estado-lista" hidden></div>
+        <div id="lista-alertas-dash" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de alertas activas" hidden>
+          <table class="tabla" id="tabla-alertas-dash">
+            <caption class="solo-lectores">Alertas activas</caption>
+            <thead><tr><th scope="col">Cliente</th><th scope="col">Obligación</th><th scope="col">Vence</th><th scope="col">Plazo</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="titulo-proximos">
+        <div class="card__cabecera"><h2 class="card__titulo" id="titulo-proximos">Próximos vencimientos</h2></div>
+        <div id="estado-proximos" class="estado-lista" hidden></div>
+        <div id="lista-proximos" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de próximos vencimientos" hidden>
+          <table class="tabla" id="tabla-vencimientos">
+            <caption class="solo-lectores">Próximos vencimientos tributarios</caption>
+            <thead><tr><th scope="col">Cliente</th><th scope="col">Obligación</th><th scope="col">Vence</th><th scope="col">Estado</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
   </div>
 
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
-  <script src="_sidebar.js"></script>
-  <script>
-    requiereSesion();
-    renderLayout("dashboard.html");
-
-    async function cargarVencimientos() {
-      const tabla = document.getElementById("tabla-vencimientos");
-      try {
-        const vencimientos = await apiFetch("/vencimientos");
-        vencimientos.slice(0, 8).forEach((v) => {
-          const tag = v.estado === "Vencido" ? "bad" : v.estado === "Cumplido" ? "ok" : "warn";
-          tabla.insertAdjacentHTML("beforeend", `
-            <tr>
-              <td>${escapeHtml(v.razon_social_nombres)}</td>
-              <td>${escapeHtml(v.tipo_obligacion)}</td>
-              <td>${v.fecha_vencimiento}</td>
-              <td><span class="tag ${tag}">${escapeHtml(v.estado)}</span></td>
-            </tr>
-          `);
-        });
-      } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No se pudo cargar (${err.message})</td></tr>`);
-      }
-    }
-
-    async function cargarAlertas() {
-      const statRow = document.getElementById("stat-row-alertas");
-      const tabla = document.getElementById("tabla-alertas-dash");
-      try {
-        const alertas = await apiFetch("/alertas?activas=true");
-        const vencidas = alertas.filter((a) => a.dias_restantes < 0).length;
-        const porVencer = alertas.length - vencidas;
-
-        statRow.innerHTML = `
-          <div class="stat-card bad"><div class="num">${alertas.length}</div><div class="label">Alertas activas</div></div>
-          <div class="stat-card warn"><div class="num">${porVencer}</div><div class="label">Por vencer</div></div>
-          <div class="stat-card bad"><div class="num">${vencidas}</div><div class="label">Ya vencidas</div></div>
-        `;
-
-        if (alertas.length === 0) {
-          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No hay alertas activas por el momento</td></tr>`);
-        }
-        alertas.slice(0, 6).forEach((a) => {
-          tabla.insertAdjacentHTML("beforeend", `
-            <tr>
-              <td>${escapeHtml(a.razon_social_nombres)}</td>
-              <td>${escapeHtml(a.tipo_obligacion)}</td>
-              <td>${a.fecha_vencimiento}</td>
-              <td>${a.dias_restantes}</td>
-            </tr>
-          `);
-        });
-      } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="4">No se pudo cargar (${err.message})</td></tr>`);
-      }
-    }
-
-    cargarVencimientos();
-    cargarAlertas();
-  </script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/dashboard.js"></script>
 </body>
 </html>

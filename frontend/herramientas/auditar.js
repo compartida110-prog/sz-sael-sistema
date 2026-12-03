@@ -1,0 +1,131 @@
+// Auditoria automatica con Playwright + axe-core: accesibilidad (WCAG 2.1 A/AA), consola del navegador,
+// violaciones de CSP y peticiones a hosts externos, en cada pantalla (escritorio y movil) y con los modales abiertos.
+// Falla (codigo 1) si hay violaciones serias/criticas de axe, errores de consola o peticiones externas.
+//   $env:AUDIT_USUARIO="admin_prueba"; $env:AUDIT_CLAVE="<clave>"; npm run auditar
+// Opcionales: FRONT_URL (http://localhost:5500), NAVEGADOR (msedge | chrome | chromium)
+const { chromium } = require("playwright");
+const AxeBuilder = require("@axe-core/playwright").default;
+
+const FRONT = process.env.FRONT_URL || "http://localhost:5500";
+const USUARIO = process.env.AUDIT_USUARIO;
+const CLAVE = process.env.AUDIT_CLAVE;
+const HOSTS_PERMITIDOS = new Set([new URL(FRONT).host, "localhost:4000"]);
+const PAGINAS = ["pages/dashboard.html", "pages/clientes.html", "pages/documentos.html", "pages/vencimientos.html", "pages/reportes.html"];
+// [pagina, boton que abre un modal]
+const MODALES = [
+  ["pages/clientes.html", "#btn-nuevo-cliente"],
+  ["pages/documentos.html", null], // requiere elegir cliente y expediente primero (se hace en el codigo)
+  ["pages/vencimientos.html", "#btn-nuevo-vencimiento"],
+];
+const VIEWPORTS = [
+  { nombre: "escritorio", width: 1440, height: 900 },
+  { nombre: "movil", width: 390, height: 844 },
+];
+
+let problemas = 0;
+const resumen = [];
+
+function observarPagina(pagina) {
+  const hallazgos = [];
+  pagina.on("console", (m) => {
+    if (pagina.ignorarConsola) return; // la visita a una ruta inexistente (prueba de la pagina 404) genera su propio error 404
+    if (["error", "warning"].includes(m.type())) hallazgos.push(`consola ${m.type()}: ${m.text()}`);
+  });
+  pagina.on("pageerror", (e) => hallazgos.push(`error de pagina: ${e.message}`));
+  pagina.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.protocol.startsWith("http") && !HOSTS_PERMITIDOS.has(u.host)) hallazgos.push(`peticion externa: ${r.url()}`);
+  });
+  return hallazgos;
+}
+
+async function auditarAxe(pagina, etiqueta, extra = {}) {
+  const r = await new AxeBuilder({ page: pagina }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+  const graves = r.violations.filter((v) => ["serious", "critical"].includes(v.impact));
+  const otras = r.violations.filter((v) => !["serious", "critical"].includes(v.impact));
+  resumen.push({ pantalla: etiqueta, serias_criticas: graves.length, menores: otras.length, reglas_ok: r.passes.length, ...extra });
+  for (const v of graves) {
+    problemas++;
+    console.log(`  [${v.impact}] ${etiqueta}: ${v.id} - ${v.help}`);
+    v.nodes.slice(0, 3).forEach((n) => console.log(`      ${n.target.join(" ")}  ${n.failureSummary.split("\n")[1] || ""}`));
+  }
+  for (const v of otras) console.log(`  [${v.impact}] (menor) ${etiqueta}: ${v.id} - ${v.help} (${v.nodes.length})`);
+}
+
+(async () => {
+  if (!USUARIO || !CLAVE) {
+    console.error("Defina AUDIT_USUARIO y AUDIT_CLAVE.");
+    process.exit(2);
+  }
+  const canal = process.env.NAVEGADOR || "msedge";
+  const navegador = await chromium.launch({ channel: canal === "chromium" ? undefined : canal });
+
+  for (const vp of VIEWPORTS) {
+    const contexto = await navegador.newContext({ viewport: { width: vp.width, height: vp.height } });
+    const pagina = await contexto.newPage();
+    const hallazgos = observarPagina(pagina);
+
+    // Acceso (sin sesion)
+    await pagina.goto(`${FRONT}/index.html`);
+    await pagina.waitForLoadState("networkidle");
+    await auditarAxe(pagina, `acceso (${vp.nombre})`);
+    pagina.ignorarConsola = true;
+    await pagina.goto(`${FRONT}/ruta-que-no-existe`);
+    await auditarAxe(pagina, `404 (${vp.nombre})`);
+    pagina.ignorarConsola = false;
+
+    await pagina.goto(`${FRONT}/index.html`);
+    await pagina.fill("#usuario", USUARIO);
+    await pagina.fill("#password", CLAVE);
+    await pagina.click("#btn-login");
+    await pagina.waitForURL("**/dashboard.html");
+
+    for (const ruta of PAGINAS) {
+      await pagina.goto(`${FRONT}/${ruta}`);
+      await pagina.waitForLoadState("networkidle");
+      await pagina.waitForTimeout(250);
+      await auditarAxe(pagina, `${ruta.replace("pages/", "").replace(".html", "")} (${vp.nombre})`);
+    }
+
+    // Modales abiertos
+    for (const [ruta, boton] of MODALES) {
+      await pagina.goto(`${FRONT}/${ruta}`);
+      await pagina.waitForLoadState("networkidle");
+      if (boton) {
+        await pagina.click(boton);
+      } else {
+        await pagina.selectOption("#select-cliente", { index: 1 });
+        await pagina.waitForSelector("#tabla-expedientes tbody tr");
+        await pagina.click("#tabla-expedientes tbody tr .enlace-fila");
+        await pagina.waitForSelector("#tabla-documentos tbody tr, #estado-documentos:not([hidden])");
+        await pagina.click("#btn-nuevo-documento");
+      }
+      await pagina.waitForTimeout(350);
+      await auditarAxe(pagina, `modal de ${ruta.replace("pages/", "").replace(".html", "")} (${vp.nombre})`);
+      await pagina.keyboard.press("Escape");
+    }
+
+    // Menu movil abierto
+    if (vp.nombre === "movil") {
+      await pagina.goto(`${FRONT}/pages/dashboard.html`);
+      await pagina.waitForLoadState("networkidle");
+      await pagina.click("#btn-menu");
+      await pagina.waitForTimeout(350);
+      await auditarAxe(pagina, "menu movil abierto");
+    }
+
+    const unicos = [...new Set(hallazgos)];
+    if (unicos.length) {
+      problemas += unicos.length;
+      console.log(`\nConsola / red (${vp.nombre}):`);
+      unicos.forEach((h) => console.log(`  ${h}`));
+    }
+    await contexto.close();
+  }
+  await navegador.close();
+
+  console.log("");
+  console.table(resumen);
+  console.log(problemas === 0 ? "AUDITORIA OK: 0 violaciones serias/criticas, consola limpia, sin peticiones externas." : `AUDITORIA CON ${problemas} PROBLEMA(S).`);
+  process.exit(problemas === 0 ? 0 : 1);
+})();

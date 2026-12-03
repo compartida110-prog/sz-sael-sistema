@@ -160,8 +160,26 @@ server {
 }
 ```
 
-Si se prefiere alojar la API en otro dominio, definir `window.API_BASE_URL = "https://api.tu-dominio.com/api"`
-en un `<script>` antes de cargar `js/api.js`.
+Si se prefiere alojar la API en otro dominio, descomentar y ajustar la linea `window.API_BASE_URL = "https://api.tu-dominio.com/api";`
+en `frontend/js/config.js` (las paginas ya no admiten scripts en linea, ver la politica de seguridad de abajo) y permitir ese origen en
+`CORS_ORIGIN` del backend y en `connect-src` de la politica de seguridad.
+
+### Politica de seguridad de contenido (CSP)
+
+Cada pagina del frontend incluye una `<meta http-equiv="Content-Security-Policy">` estricta: solo se cargan scripts, estilos, fuentes e
+imagenes del propio sitio (sin CDN, sin scripts ni estilos en linea). La meta trae `connect-src self http://localhost:4000`:
+el segundo origen solo sirve para desarrollar en la PC. **En produccion** con nginx y `/api` en el mismo dominio basta `connect-src self`
+(se puede dejar la meta tal cual: `localhost:4000` no se usa). Si la API esta en otro dominio, agregar su origen a `connect-src` en las metas.
+
+Ademas, en nginx conviene enviar la misma politica como cabecera (la cabecera es la que cubre tambien las directivas que una meta no admite,
+como `frame-ancestors`) y la pagina 404 propia:
+
+```nginx
+    add_header Content-Security-Policy "default-src self; script-src self; style-src self; font-src self; img-src self data:; connect-src self; object-src none; base-uri self; form-action self; frame-ancestors none" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    error_page 404 /404.html;
+```
 
 ### Probar el frontend en la propia PC (sin nginx)
 

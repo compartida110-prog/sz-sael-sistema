@@ -136,6 +136,7 @@
 
 /* ---------- Tarjetas ---------- */
 .card, .tarjeta {
+  overflow: hidden; /* las esquinas redondeadas recortan encabezados de tabla y contenido */
   background: var(--color-superficie);
   border: 1px solid var(--color-linea);
   border-radius: var(--radio-md);
@@ -152,7 +153,7 @@
   border-bottom: 1px solid var(--color-linea);
 }
 .card__titulo { font-family: var(--fuente-titulo); font-size: var(--texto-lg); font-weight: 500; color: var(--color-tinta); }
-.card__nota { padding: var(--espacio-3) var(--espacio-5) 0; font-size: var(--texto-sm); color: var(--color-texto-suave); }
+.card__nota { padding: var(--espacio-3) var(--espacio-5); font-size: var(--texto-sm); color: var(--color-texto-suave); }
 
 /* Cifras de resumen (panel y reportes) */
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--espacio-4); margin-bottom: var(--espacio-5); }
@@ -412,18 +413,25 @@ body.modal-abierto { overflow: hidden; }
 .subtitle { font-size: var(--texto-base); color: var(--color-texto-suave); max-width: 46rem; }
 
 .panel-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-5); align-items: start; }
+.sidebar__usuario { display: none; }
 
 .fondo-menu { display: none; }
 
 /* ---------- Adaptacion a tablet y movil ---------- */
 @media (max-width: 64rem) {
   .content { padding: var(--espacio-5) var(--espacio-4) var(--espacio-7); }
-  .panel-cols { grid-template-columns: 1fr; }
+  .panel-cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 48rem) {
   .topbar { padding: 0 var(--espacio-3); }
   .topbar__menu { display: inline-grid; }
-  .marca__nombre small, .topbar .usuario span { display: none; }
+  .marca__nombre small, .topbar .usuario { display: none; }
+  .topbar .espaciador { flex: 1; }
+  .sidebar__usuario { display: block; margin-top: var(--espacio-5); padding: var(--espacio-4) var(--espacio-3) 0; border-top: 1px solid var(--color-linea); font-size: var(--texto-sm); }
+  .sidebar__usuario strong { display: block; color: var(--color-tinta); }
+  .sidebar__usuario span { color: var(--color-texto-suave); font-size: var(--texto-xs); }
+  .tabla { min-width: 34rem; }
+  .stat-row { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .sidebar {
     position: fixed;
     top: var(--alto-barra);

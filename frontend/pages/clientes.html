@@ -2,195 +2,112 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Clientes - SZ SAEL</title>
-<link rel="stylesheet" href="../css/styles.css">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
 </head>
 <body>
-  <div class="topbar" id="topbar"></div>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
   <div class="layout">
-    <div class="sidebar" id="sidebar"></div>
-    <div class="content">
-      <h1>Clientes</h1>
-      <div class="subtitle">Listado y registro de clientes del estudio contable</div>
-
-      <div class="searchbar">
-        <input id="buscar" placeholder="Buscar por nombre, RUC o DNI...">
-        <button class="btn" id="btn-nuevo-cliente" onclick="abrirModal()">+ Nuevo cliente</button>
+    <nav class="sidebar" id="sidebar" aria-label="Principal"></nav>
+    <main class="content" id="contenido" tabindex="-1">
+      <div class="cabecera-pagina">
+        <h1>Clientes del <span class="acento">estudio</span></h1>
+        <p class="subtitle">Listado y registro de los clientes del estudio contable.</p>
       </div>
 
-      <div class="card" style="padding:0;">
-        <table class="wf" id="tabla-clientes">
-          <tr><th>Cliente</th><th>Tipo</th><th>RUC / DNI</th><th>Estado</th><th></th></tr>
-        </table>
+      <div class="herramientas">
+        <div class="campo campo--crece">
+          <label for="buscar">Buscar</label>
+          <div class="busqueda">
+            <span data-icono="buscar" aria-hidden="true"></span>
+            <input id="buscar" type="search" placeholder="Nombre, RUC o DNI" autocomplete="off">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="f-estado">Estado</label>
+          <select id="f-estado">
+            <option value="">Todos</option>
+            <option value="Activo">Activos</option>
+            <option value="Inactivo">Inactivos</option>
+          </select>
+        </div>
+        <div class="espaciador"></div>
+        <button type="button" class="btn" id="btn-nuevo-cliente"><span data-icono="mas" aria-hidden="true"></span>Nuevo cliente</button>
       </div>
-    </div>
+
+      <section class="card" aria-label="Lista de clientes">
+        <div id="estado-clientes" class="estado-lista" hidden></div>
+        <div id="lista-clientes" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de clientes" hidden>
+          <table class="tabla" id="tabla-clientes">
+            <caption class="solo-lectores">Clientes registrados</caption>
+            <thead>
+              <tr>
+                <th scope="col">Cliente</th><th scope="col">Tipo</th><th scope="col">RUC / DNI</th><th scope="col">Estado</th>
+                <th scope="col"><span class="solo-lectores">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
   </div>
 
   <div class="modal-bg" id="modal-bg">
-    <div class="modal">
-      <h2 style="margin-top:0; font-size:16px;" id="titulo-modal-cliente">Nuevo cliente</h2>
-      <form id="form-cliente">
-        <div class="field">
-          <label>Tipo de cliente</label>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-cliente">
+      <h2 class="modal__titulo" id="titulo-modal-cliente">Nuevo cliente</h2>
+      <form id="form-cliente" aria-describedby="error-cliente">
+        <div class="campo">
+          <label for="tipo_cliente">Tipo de cliente</label>
           <select id="tipo_cliente">
             <option value="Natural">Persona natural</option>
-            <option value="Juridica">Persona juridica</option>
+            <option value="Juridica">Persona jurídica</option>
           </select>
         </div>
-        <div class="field">
-          <label>Razon social / Nombres y apellidos</label>
-          <input id="razon_social_nombres" required>
+        <div class="campo">
+          <label for="razon_social_nombres">Razón social / Nombres y apellidos</label>
+          <input id="razon_social_nombres" required maxlength="200" autocomplete="off">
         </div>
-        <div class="field">
-          <label>RUC / DNI</label>
-          <input id="numero_documento" required>
+        <div class="campo">
+          <label for="numero_documento">RUC / DNI</label>
+          <input id="numero_documento" required inputmode="numeric" maxlength="20" autocomplete="off" aria-describedby="ayuda-documento">
+          <span class="campo__ayuda" id="ayuda-documento">Persona natural: DNI de 8 dígitos. Persona jurídica: RUC de 11 dígitos.</span>
         </div>
-        <div class="field">
-          <label>Telefono</label>
-          <input id="telefono">
+        <div class="campo">
+          <label for="telefono">Teléfono <span class="opcional">(opcional)</span></label>
+          <input id="telefono" type="tel" maxlength="20" autocomplete="off">
         </div>
-        <div class="field">
-          <label>Correo</label>
-          <input id="correo" type="email">
+        <div class="campo">
+          <label for="correo">Correo <span class="opcional">(opcional)</span></label>
+          <input id="correo" type="email" maxlength="120" autocomplete="off">
         </div>
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
-          <button type="button" class="btn ghost" onclick="cerrarModal()">Cancelar</button>
+        <div class="campo">
+          <label for="direccion">Dirección <span class="opcional">(opcional)</span></label>
+          <input id="direccion" maxlength="200" autocomplete="off">
+        </div>
+        <div class="error-msg" id="error-cliente" role="alert"></div>
+        <div class="modal__acciones">
+          <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
           <button type="submit" class="btn" id="btn-guardar-cliente">Guardar</button>
         </div>
-        <div class="error-msg" id="error-cliente"></div>
       </form>
     </div>
   </div>
 
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
-  <script src="_sidebar.js"></script>
-  <script>
-    requiereSesion();
-    renderLayout("clientes.html");
-    if (!puedeEscribir()) document.getElementById("btn-nuevo-cliente").style.display = "none";
-
-    let editandoId = null;
-    let clientesActuales = [];
-
-    function buscarClientePorId(id) {
-      return clientesActuales.find((c) => c.id_cliente === id);
-    }
-
-    function editarClientePorId(id) {
-      const c = buscarClientePorId(id);
-      if (c) editarCliente(c);
-    }
-
-    function darDeBajaPorId(id) {
-      const c = buscarClientePorId(id);
-      if (c) darDeBaja(id, c.razon_social_nombres);
-    }
-
-    function abrirModal() {
-      editandoId = null;
-      document.getElementById("titulo-modal-cliente").textContent = "Nuevo cliente";
-      document.getElementById("btn-guardar-cliente").textContent = "Guardar";
-      document.getElementById("tipo_cliente").disabled = false;
-      document.getElementById("numero_documento").disabled = false;
-      document.getElementById("form-cliente").reset();
-      document.getElementById("modal-bg").classList.add("open");
-    }
-    function cerrarModal() { document.getElementById("modal-bg").classList.remove("open"); }
-
-    function editarCliente(c) {
-      editandoId = c.id_cliente;
-      document.getElementById("titulo-modal-cliente").textContent = "Editar cliente";
-      document.getElementById("btn-guardar-cliente").textContent = "Guardar cambios";
-      document.getElementById("tipo_cliente").value = c.tipo_cliente;
-      document.getElementById("tipo_cliente").disabled = true; // el tipo no se cambia una vez creado
-      document.getElementById("razon_social_nombres").value = c.razon_social_nombres;
-      document.getElementById("numero_documento").value = c.numero_documento;
-      document.getElementById("numero_documento").disabled = true; // el documento no se edita, solo se registra
-      document.getElementById("telefono").value = c.telefono || "";
-      document.getElementById("correo").value = c.correo || "";
-      document.getElementById("error-cliente").textContent = "";
-      document.getElementById("modal-bg").classList.add("open");
-    }
-
-    async function darDeBaja(id, nombre) {
-      if (!confirm(`¿Dar de baja a "${nombre}"? Podra reactivarse mas adelante editando su estado.`)) return;
-      try {
-        await apiFetch(`/clientes/${id}`, { method: "DELETE" });
-        cargarClientes(document.getElementById("buscar").value);
-      } catch (err) {
-        alert(err.message);
-      }
-    }
-
-    function filaCliente(c) {
-      const tag = c.estado === "Activo" ? "ok" : "bad";
-      const accionBaja = c.estado === "Activo" && esAdministrador()
-        ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="darDeBajaPorId(${c.id_cliente})">Dar de baja</button>`
-        : "";
-      return `<tr>
-        <td>${escapeHtml(c.razon_social_nombres)}</td>
-        <td>${c.tipo_cliente === "Juridica" ? "Juridica" : "Natural"}</td>
-        <td>${escapeHtml(c.numero_documento)}</td>
-        <td><span class="tag ${tag}">${escapeHtml(c.estado)}</span></td>
-        <td style="display:flex; gap:6px;">
-          ${puedeEscribir() ? `<button class="btn ghost" style="font-size:11px; padding:4px 8px;" onclick="editarClientePorId(${c.id_cliente})">Editar</button>` : ""}
-          ${accionBaja}
-        </td>
-      </tr>`;
-    }
-
-    async function cargarClientes(filtro) {
-      const tabla = document.getElementById("tabla-clientes");
-      limpiarFilas(tabla);
-      try {
-        const query = filtro ? `?buscar=${encodeURIComponent(filtro)}` : "";
-        const clientes = await apiFetch(`/clientes${query}`);
-        clientesActuales = clientes;
-        if (clientes.length === 0) {
-          tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No se encontraron clientes</td></tr>`);
-        }
-        clientes.forEach((c) => tabla.insertAdjacentHTML("beforeend", filaCliente(c)));
-      } catch (err) {
-        tabla.insertAdjacentHTML("beforeend", `<tr><td colspan="5">No se pudo cargar (${err.message})</td></tr>`);
-      }
-    }
-
-    document.getElementById("buscar").addEventListener("input", (e) => cargarClientes(e.target.value));
-
-    document.getElementById("form-cliente").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errorCliente = document.getElementById("error-cliente");
-      errorCliente.textContent = "";
-      try {
-        if (editandoId) {
-          await apiFetch(`/clientes/${editandoId}`, {
-            method: "PUT",
-            body: JSON.stringify({
-              razon_social_nombres: document.getElementById("razon_social_nombres").value,
-              telefono: document.getElementById("telefono").value,
-              correo: document.getElementById("correo").value,
-            }),
-          });
-        } else {
-          await apiFetch("/clientes", {
-            method: "POST",
-            body: JSON.stringify({
-              tipo_cliente: document.getElementById("tipo_cliente").value,
-              razon_social_nombres: document.getElementById("razon_social_nombres").value,
-              numero_documento: document.getElementById("numero_documento").value,
-              telefono: document.getElementById("telefono").value,
-              correo: document.getElementById("correo").value,
-            }),
-          });
-        }
-        cerrarModal();
-        cargarClientes(document.getElementById("buscar").value);
-      } catch (err) {
-        errorCliente.textContent = err.message;
-      }
-    });
-
-    cargarClientes();
-  </script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/paginas/clientes.js"></script>
 </body>
 </html>

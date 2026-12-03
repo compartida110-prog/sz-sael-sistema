@@ -1,0 +1,24 @@
+// Pantalla de ingreso (index.html). Requiere marca.js, iconos.js, api.js y ui.js.
+document.getElementById("logo-marca").innerHTML = MARCA.logo;
+document.getElementById("nombre-producto").textContent = MARCA.producto;
+document.getElementById("nombre-estudio").textContent = MARCA.estudio;
+document.title = MARCA.titulo("Iniciar sesion");
+
+document.getElementById("form-login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const usuario = document.getElementById("usuario").value.trim();
+  const password = document.getElementById("password").value;
+  const errorMsg = document.getElementById("error-msg");
+  const boton = document.getElementById("btn-login");
+  errorMsg.textContent = "";
+  document.getElementById("usuario").removeAttribute("aria-invalid");
+  document.getElementById("password").removeAttribute("aria-invalid");
+  try {
+    await conBotonOcupado(boton, "Ingresando...", () => login(usuario, password));
+    window.location.href = "pages/dashboard.html";
+  } catch (err) {
+    errorMsg.textContent = err.message;
+    document.getElementById("usuario").setAttribute("aria-invalid", "true");
+    document.getElementById("password").setAttribute("aria-invalid", "true");
+  }
+});

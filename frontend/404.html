@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Página no encontrada - SZ SAEL</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!-- Rutas desde la raiz: esta pagina la sirve el servidor para cualquier direccion inexistente (nginx: error_page 404 /404.html;) -->
+<link rel="stylesheet" href="/css/marca.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/componentes.css">
+<link rel="stylesheet" href="/css/paginas.css">
+</head>
+<body>
+  <main class="pagina-vacia">
+    <span class="marca__logo" aria-hidden="true">
+      <svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" focusable="false">
+        <rect width="40" height="40" rx="11" fill="#1b3a3a"/>
+        <g fill="none" stroke="#fcfbf6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.2 14.4c-1.5-1.6-6-1.8-6 1.4 0 3.4 6.9 2.3 6.9 6 0 3.2-4.7 3.5-6.9 1.4"/>
+          <path d="M22.2 14.2h7.4l-7.4 9.4h7.6"/>
+        </g>
+      </svg>
+    </span>
+    <p class="pagina-vacia__codigo" aria-hidden="true">404</p>
+    <h1>Esta página <span class="acento">no existe</span></h1>
+    <p class="subtitle">La dirección que abrió no está disponible o fue movida. Puede volver al inicio y continuar desde allí.</p>
+    <a class="btn" href="/index.html">Volver al inicio</a>
+  </main>
+</body>
+</html>
