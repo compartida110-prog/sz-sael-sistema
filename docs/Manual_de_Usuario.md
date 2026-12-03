@@ -58,7 +58,7 @@ Lista todos los vencimientos con cliente, obligacion, fecha, estado y observacio
 ## 7. Reportes
 
 - Elegir un rango **Desde / Hasta** y pulsar *Filtrar* para ver el total de vencimientos y cuantos estan pendientes, cumplidos y vencidos.
-- La tabla de **alertas activas** muestra los vencimientos que ya entraron en su ventana de aviso; con *Marcar enviada* se registra que el cliente ya fue avisado.
+- La tabla de **alertas activas** muestra los vencimientos que ya entraron en su ventana de aviso; con *Marcar enviada* se registra que el cliente ya fue avisado y la alerta sale de esa lista (y deja de contarse en el Panel).
 - *Imprimir reporte* abre la impresion del navegador (los botones de accion no se imprimen). Desde ahi tambien se puede guardar como PDF.
 
 ## 8. Problemas frecuentes

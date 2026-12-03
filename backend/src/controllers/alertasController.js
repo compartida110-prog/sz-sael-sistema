@@ -30,8 +30,9 @@ async function listarAlertas(req, res) {
 
     const resultado = rows.map((r) => ({
       ...r,
-      // Un vencimiento ya cumplido no necesita aviso, aunque este dentro de su ventana.
-      alerta_activa: r.estado_vencimiento !== "Cumplido" && r.dias_restantes <= r.dias_anticipacion,
+      // Activa = pendiente de avisar: aun no se marco como enviada, el vencimiento no esta cumplido (no necesita aviso)
+      // y ya entro en su ventana de anticipacion. Marcar una alerta como enviada la saca de las activas.
+      alerta_activa: r.estado === "Programada" && r.estado_vencimiento !== "Cumplido" && r.dias_restantes <= r.dias_anticipacion,
     }));
 
     const filtrado = activas === "true" ? resultado.filter((r) => r.alerta_activa) : resultado;

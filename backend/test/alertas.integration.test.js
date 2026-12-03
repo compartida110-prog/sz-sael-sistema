@@ -73,6 +73,27 @@ test("GET /api/alertas", async (t) => {
     assert.deepEqual(data.map((a) => a.id_alerta), [2]); // el vencido sigue activo; el cumplido no
   });
 
+  await t.test("marca alerta_activa=false si la alerta ya fue enviada, aunque este dentro de la ventana", async (t) => {
+    t.mock.method(pool, "query", async () => [[filaAlerta({ estado: "Enviada", fecha_envio: "2026-12-03T10:00:00Z", dias_restantes: 3, dias_anticipacion: 5 })]]);
+    const resp = await fetch(`${baseUrl}/api/alertas`, {
+      headers: { Authorization: `Bearer ${tokenPara("Asistente")}` },
+    });
+    const data = await resp.json();
+    assert.equal(data[0].alerta_activa, false);
+  });
+
+  await t.test("?activas=true no incluye las alertas ya enviadas", async (t) => {
+    t.mock.method(pool, "query", async () => [[
+      filaAlerta({ id_alerta: 1, estado: "Enviada", dias_restantes: 3 }),
+      filaAlerta({ id_alerta: 2, estado: "Programada", dias_restantes: 3 }),
+    ]]);
+    const resp = await fetch(`${baseUrl}/api/alertas?activas=true`, {
+      headers: { Authorization: `Bearer ${tokenPara("Asistente")}` },
+    });
+    const data = await resp.json();
+    assert.deepEqual(data.map((a) => a.id_alerta), [2]);
+  });
+
   await t.test("?activas=true deja solo las alertas activas", async (t) => {
     t.mock.method(pool, "query", async () => [[
       filaAlerta({ id_alerta: 1, dias_restantes: 3, dias_anticipacion: 5 }),
