@@ -29,6 +29,12 @@ Ver `backend/README.md` para instrucciones de instalacion, ejecucion de la API y
 Ver `docs/Guia_de_Despliegue.md` (instalacion en servidor) y `docs/Manual_de_Usuario.md` (uso del sistema).
 Ver `docs/Trabajo_futuro.md` para las mejoras pendientes.
 
+## Integracion continua
+
+Cada subida a `master` y cada pull request ejecutan en GitHub Actions (`.github/workflows/pruebas.yml`) las pruebas del backend y del frontend en Node 20 y 22, y la comprobacion de formato del frontend (`npm run formato`). No usan MySQL ni secretos: las pruebas simulan la base de datos. Dependabot (`.github/dependabot.yml`) propone cada semana las actualizaciones de dependencias.
+
+![Pruebas](https://github.com/compartida110-prog/sz-sael-sistema/actions/workflows/pruebas.yml/badge.svg)
+
 ## Modulos del frontend
 
 | Pagina | Descripcion | A cargo de |

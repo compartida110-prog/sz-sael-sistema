@@ -37,6 +37,7 @@ npm test
 Incluye pruebas unitarias (`src/utils/validadores.js`, middleware de autenticacion/autorizacion) y pruebas
 de integracion de los endpoints de login y clientes, levantando la app de Express sobre un puerto
 local y simulando la base de datos (mock de `pool.query`). No requieren una conexion real a MySQL.
+Las mismas pruebas corren solas en GitHub Actions en cada subida (`.github/workflows/pruebas.yml`, Node 20 y 22).
 
 ## Endpoints principales
 

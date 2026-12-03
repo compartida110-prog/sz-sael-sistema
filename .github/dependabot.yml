@@ -1,0 +1,22 @@
+# Dependabot abre una solicitud semanal por carpeta con las actualizaciones de dependencias (las de seguridad llegan
+# aparte, apenas se publican). Las menores y los parches van juntos para no recibir una por paquete.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      menores-y-parches:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -125,6 +125,7 @@ Con la API y el frontend encendidos (`npm start` en `frontend/`) y un usuario de
 ```powershell
 cd frontend
 npm test                      # pruebas automaticas (jsdom), no necesitan servidor
+npm run formato               # comprueba Prettier en JS y CSS (lo mismo que hace la integracion continua)
 npm run contraste             # contraste de los pares de color reales
 $env:AUDIT_USUARIO="admin_prueba"; $env:AUDIT_CLAVE="<clave>"
 npm run auditar               # axe (WCAG A/AA) + consola + CSP + peticiones externas
@@ -139,4 +140,4 @@ ultima auditoria estan en `docs/Auditoria_Accesibilidad_Frontend.md`.
 ## 8. Formato del codigo
 
 Prettier con `frontend/.prettierrc.json` (ancho 140) para JS y CSS: `npx prettier --write <archivo>`. Los HTML se
-mantienen a mano.
+mantienen a mano. `npm run formato` solo comprueba (no cambia nada) y la integracion continua lo exige: una subida con archivos sin formato falla.

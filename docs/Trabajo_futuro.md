@@ -14,7 +14,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Politica de contrasenas mas fuerte (lista de claves comunes, caducidad) | Hoy se exige de 8 a 72 caracteres y que no sea igual al usuario | Bajo |
 | Recuperar la contrasena sin ayuda del administrador (enlace por correo) | Hoy quien la olvida debe pedir al administrador que la restablezca; requiere envio de correo | Medio |
 | Subida real de archivos con antivirus, limite de tamano y almacenamiento fuera del servidor web | Hoy solo se registra la ruta del documento (metadatos) | Alto |
-| Revisar dependencias de forma periodica (`npm audit`, Dependabot) | Las vulnerabilidades aparecen con el tiempo; hoy se revisan a mano | Bajo |
+| Atender los avisos de Dependabot y de `npm audit` | La integracion continua los muestra y Dependabot propone las actualizaciones, pero alguien debe revisarlas y probarlas | Bajo |
 
 ## Datos y rendimiento
 
@@ -38,7 +38,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Integracion continua (ejecutar `npm test` en cada subida) | Hoy las pruebas se ejecutan a mano | Bajo |
+| Exigir que la integracion continua pase antes de unir a `master` (proteccion de rama en GitHub) | Hoy el flujo corre y avisa, pero nada impide subir con pruebas rotas; es un ajuste del repositorio en GitHub, no del codigo | Bajo |
 | Pruebas de integracion contra una base MySQL real automatizadas | Las pruebas actuales simulan la base; `npm run prueba-humo` cubre el recorrido a mano | Medio |
 | Registro de eventos estructurado y monitoreo (por ejemplo, avisar si `/api/salud` falla) | Hoy los errores salen solo por la consola del proceso | Medio |
 | Contenedor (Docker) para instalar con un solo comando | Simplifica el despliegue y evita diferencias entre equipos | Medio |

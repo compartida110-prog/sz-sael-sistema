@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node servir.js",
     "test": "node --test --test-force-exit",
+    "formato": "prettier --check \"js/**/*.js\" \"css/*.css\" \"test/*.js\" \"herramientas/*.js\" servir.js",
     "contraste": "node herramientas/contraste.js",
     "capturas": "node herramientas/capturas.js",
     "auditar": "node herramientas/auditar.js",
