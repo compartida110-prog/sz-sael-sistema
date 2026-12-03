@@ -1,6 +1,7 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
+const helmet = require("helmet");
 
 const authRoutes = require("./routes/authRoutes");
 const clientesRoutes = require("./routes/clientesRoutes");
@@ -8,15 +9,43 @@ const expedientesRoutes = require("./routes/expedientesRoutes");
 const vencimientosRoutes = require("./routes/vencimientosRoutes");
 const alertasRoutes = require("./routes/alertasRoutes");
 const { validarEntrada } = require("./middleware/validarEntrada");
+const pool = require("./config/db");
+const { origenesPermitidos } = require("./config/cors");
 
 const app = express();
 
-app.use(cors());
+app.disable("x-powered-by");
+
+// Detras de nginx (u otro proxy) la IP real del cliente viene en X-Forwarded-For. TRUST_PROXY = numero de proxies
+// de confianza delante de la app (normalmente 1). Sin esto, el limite de intentos de login vera siempre la IP del
+// proxy y todos los usuarios compartirian el mismo cupo. Si no hay proxy, dejarlo sin definir.
+if (process.env.TRUST_PROXY) {
+  const saltos = Number(process.env.TRUST_PROXY);
+  app.set("trust proxy", Number.isInteger(saltos) && saltos >= 0 ? saltos : process.env.TRUST_PROXY);
+}
+
+app.use(helmet());
+app.use(cors({ origin: origenesPermitidos() }));
 app.use(express.json());
 app.use("/api", validarEntrada);
 
-app.get("/api/salud", (req, res) => {
-  res.json({ estado: "ok", sistema: "SZ SAEL - Gestion de Clientes y Expedientes" });
+// Salud real: ademas de responder, comprueba que la base de datos conteste (SELECT 1, con limite de 3 s).
+// Antes devolvia siempre "ok", incluso con MySQL caido.
+app.get("/api/salud", async (req, res) => {
+  const sistema = "SZ SAEL - Gestion de Clientes y Expedientes";
+  let temporizador;
+  try {
+    await Promise.race([
+      pool.query("SELECT 1"),
+      new Promise((_, rechazar) => { temporizador = setTimeout(() => rechazar(new Error("tiempo agotado")), 3000); }),
+    ]);
+    return res.json({ estado: "ok", bd: "ok", sistema });
+  } catch (err) {
+    console.error("Salud: la base de datos no responde:", err.message);
+    return res.status(503).json({ estado: "error", bd: "sin conexion", sistema });
+  } finally {
+    clearTimeout(temporizador);
+  }
 });
 
 app.use("/api/auth", authRoutes);
