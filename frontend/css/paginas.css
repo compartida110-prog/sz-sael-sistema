@@ -21,14 +21,6 @@
 }
 .acceso__texto { max-width: 36rem; }
 .acceso__texto .subtitle { max-width: 30rem; }
-.sobretitulo {
-  margin-bottom: var(--espacio-4);
-  font-size: var(--texto-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-acento-texto);
-}
 .acceso h1 {
   margin-bottom: var(--espacio-4);
   font-size: clamp(2.25rem, 4.4vw, var(--texto-4xl));
@@ -61,8 +53,7 @@
   justify-content: space-between;
   padding-bottom: var(--espacio-3);
   border-bottom: 1px solid var(--color-linea);
-  font-size: var(--texto-xs);
-  letter-spacing: 0.08em;
+  font-size: var(--texto-sm);
   color: var(--color-texto-suave);
 }
 .resumen-ejemplo__titulo { margin-top: var(--espacio-4); font-family: var(--fuente-titulo); font-size: var(--texto-2xl); color: var(--color-tinta); }
@@ -77,7 +68,7 @@
   border-top: 1px solid var(--color-linea);
   font-size: var(--texto-sm);
 }
-.resumen-ejemplo__lista .estado { font-size: var(--texto-xs); color: var(--color-texto-suave); }
+.resumen-ejemplo__lista .estado { font-size: var(--texto-xs); font-weight: 600; color: var(--color-texto-suave); white-space: nowrap; }
 .punto { width: 0.6rem; height: 0.6rem; border-radius: 50%; }
 .punto--salvia { background: var(--color-acento); }
 .punto--ambar { background: var(--color-ambar); }
