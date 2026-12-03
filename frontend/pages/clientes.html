@@ -141,7 +141,7 @@
 
     async function cargarClientes(filtro) {
       const tabla = document.getElementById("tabla-clientes");
-      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      limpiarFilas(tabla);
       try {
         const query = filtro ? `?buscar=${encodeURIComponent(filtro)}` : "";
         const clientes = await apiFetch(`/clientes${query}`);

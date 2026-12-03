@@ -154,7 +154,7 @@
 
     async function cargarExpedientes(idCliente) {
       const tabla = document.getElementById("tabla-expedientes");
-      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      limpiarFilas(tabla);
       limpiarDocumentos();
       try {
         const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
@@ -173,7 +173,7 @@
       document.getElementById("titulo-documentos").textContent = "Documentos";
       document.getElementById("btn-nuevo-documento").disabled = true;
       const tabla = document.getElementById("tabla-documentos");
-      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      limpiarFilas(tabla);
     }
 
     async function seleccionarExpediente(idExpediente, nombre) {
@@ -181,7 +181,7 @@
       document.getElementById("titulo-documentos").textContent = `Documentos — ${nombre}`;
       document.getElementById("btn-nuevo-documento").disabled = false;
       const tabla = document.getElementById("tabla-documentos");
-      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      limpiarFilas(tabla);
       try {
         const documentos = await apiFetch(`/expedientes/${idExpediente}/documentos`);
         if (documentos.length === 0) {
@@ -199,7 +199,7 @@
       if (clienteActual) {
         cargarExpedientes(clienteActual);
       } else {
-        document.getElementById("tabla-expedientes").querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+        limpiarFilas(document.getElementById("tabla-expedientes"));
         limpiarDocumentos();
       }
     });

@@ -90,3 +90,11 @@ function esAdministrador() {
   const u = getUsuario();
   return !!u && u.rol === "Administrador";
 }
+
+// Borra las filas de datos de una tabla y deja solo el encabezado (la fila con <th>).
+// Importante: al insertar <tr> con insertAdjacentHTML sobre un <table>, el navegador crea un
+// <tbody> nuevo por cada fila, asi que "tr:not(:first-child)" no encontraba nada que borrar y
+// las filas viejas se acumulaban (la busqueda de clientes y los refrescos mostraban duplicados).
+function limpiarFilas(tabla) {
+  tabla.querySelectorAll("tr").forEach((tr) => { if (!tr.querySelector("th")) tr.remove(); });
+}

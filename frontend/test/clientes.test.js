@@ -69,3 +69,19 @@ test("clientes: si la API rechaza el alta (400) el mensaje se muestra en el form
   await esperarHasta(() => p.document.getElementById("error-cliente").textContent !== "");
   assert.equal(p.document.getElementById("error-cliente").textContent, "El DNI debe tener 8 digitos");
 });
+
+test("clientes: al buscar o recargar la tabla reemplaza las filas (no las acumula)", async () => {
+  // Regresion: las filas se agregan con insertAdjacentHTML sobre <table>, y el navegador crea un
+  // <tbody> por cada una. Antes la limpieza no las encontraba y cada busqueda duplicaba resultados.
+  let respuestas = clientes;
+  const p = await abrirPagina("pages/clientes.html", { rol: "Administrador", rutas: { "GET /clientes": () => respuestas } });
+  await esperarHasta(() => filas(p.document, "tabla-clientes").length === 2);
+  respuestas = [clientes[1]];
+  const buscar = p.document.getElementById("buscar");
+  buscar.value = "Juan";
+  buscar.dispatchEvent(new p.window.Event("input", { bubbles: true }));
+  await esperarHasta(() => filas(p.document, "tabla-clientes").length === 1);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(filas(p.document, "tabla-clientes").length, 1, "debe quedar solo el resultado de la busqueda");
+  assert.match(filas(p.document, "tabla-clientes")[0].textContent, /Juan Perez/);
+});

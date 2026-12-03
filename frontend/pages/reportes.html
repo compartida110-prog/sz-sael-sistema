@@ -99,7 +99,7 @@
       const qs = query.length ? `?${query.join("&")}` : "";
 
       const tabla = document.getElementById("tabla-reporte");
-      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      limpiarFilas(tabla);
 
       try {
         const vencimientos = await apiFetch(`/vencimientos${qs}`);
@@ -124,7 +124,7 @@
 
     async function cargarAlertas() {
       const tabla = document.getElementById("tabla-alertas");
-      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      limpiarFilas(tabla);
       try {
         const alertas = await apiFetch("/alertas?activas=true");
         if (alertas.length === 0) {

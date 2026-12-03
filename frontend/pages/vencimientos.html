@@ -114,7 +114,7 @@
 
     async function cargar() {
       const tabla = document.getElementById("tabla-vencimientos");
-      tabla.querySelectorAll("tr:not(:first-child)").forEach((tr) => tr.remove());
+      limpiarFilas(tabla);
       try {
         const vencimientos = await apiFetch("/vencimientos");
         if (vencimientos.length === 0) {
