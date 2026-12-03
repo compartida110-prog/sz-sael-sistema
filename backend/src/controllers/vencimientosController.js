@@ -1,10 +1,19 @@
 const pool = require("../config/db");
-const { esFechaValida } = require("../utils/validadores");
+const { validarTexto, validarEntero, validarEnum, validarFecha, leerIdParam, aEntero, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
+
+// Largos maximos y valores permitidos = docs/modelo_base_datos.sql (tabla vencimientos_tributarios)
+const MAX = { tipo_obligacion: 100, observaciones: 255 };
+const ESTADOS_VENCIMIENTO = ["Pendiente", "Cumplido", "Vencido"];
 
 // GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD
 async function listarVencimientos(req, res) {
   const { desde, hasta } = req.query;
+  const error = primerError(
+    validarFecha(desde, "desde", { obligatorio: false }),
+    validarFecha(hasta, "hasta", { obligatorio: false })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
   try {
     let sql = `SELECT v.*, c.razon_social_nombres
                FROM vencimientos_tributarios v
@@ -32,59 +41,63 @@ async function crearVencimiento(req, res) {
     return res.status(400).json({ mensaje: "id_cliente, tipo_obligacion y fecha_vencimiento son obligatorios" });
   }
 
-  if (!esFechaValida(fecha_vencimiento)) {
-    return res.status(400).json({ mensaje: "fecha_vencimiento debe tener el formato YYYY-MM-DD" });
-  }
+  const error = primerError(
+    validarEntero(id_cliente, "id_cliente"),
+    validarTexto(tipo_obligacion, "tipo_obligacion", { max: MAX.tipo_obligacion, obligatorio: true }),
+    validarFecha(fecha_vencimiento, "fecha_vencimiento"),
+    validarTexto(observaciones, "observaciones", { max: MAX.observaciones }),
+    validarEntero(dias_anticipacion_alerta, "dias_anticipacion_alerta", { min: 0, max: 365, obligatorio: false })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
 
-  if (
-    dias_anticipacion_alerta !== undefined &&
-    dias_anticipacion_alerta !== null &&
-    (Number.isNaN(Number(dias_anticipacion_alerta)) || Number(dias_anticipacion_alerta) < 0)
-  ) {
-    return res.status(400).json({ mensaje: "dias_anticipacion_alerta debe ser un numero mayor o igual a 0" });
-  }
+  // 0 es un valor valido (avisar el mismo dia): antes "|| 5" lo convertia en 5. Solo si no viene (o viene vacio) se usa 5.
+  const dias = aEntero(dias_anticipacion_alerta) ?? 5;
 
-  const conn = await pool.getConnection();
+  // getConnection va dentro del try: si la base esta caida debe responder 500, no dejar una promesa rechazada.
+  let conn;
   try {
+    conn = await pool.getConnection();
     await conn.beginTransaction();
     const [result] = await conn.query(
       "INSERT INTO vencimientos_tributarios (id_cliente, tipo_obligacion, fecha_vencimiento, observaciones) VALUES (?, ?, ?, ?)",
-      [id_cliente, tipo_obligacion, fecha_vencimiento, observaciones || null]
+      [aEntero(id_cliente), tipo_obligacion.trim(), fecha_vencimiento, observaciones && observaciones.trim() ? observaciones.trim() : null]
     );
     await conn.query(
       "INSERT INTO alertas (id_vencimiento, dias_anticipacion) VALUES (?, ?)",
-      [result.insertId, dias_anticipacion_alerta || 5]
+      [result.insertId, dias]
     );
     await conn.commit();
     registrarAccion(req.usuario.id_usuario, "Registro de vencimiento", `vencimiento:${result.insertId}`);
     return res.status(201).json({ id_vencimiento: result.insertId });
   } catch (err) {
-    await conn.rollback();
+    if (conn) await conn.rollback().catch(() => {});
     if (err.code === "ER_NO_REFERENCED_ROW_2") {
       return res.status(400).json({ mensaje: "El cliente indicado no existe" });
     }
     console.error(err);
     return res.status(500).json({ mensaje: "Error al crear el vencimiento" });
   } finally {
-    conn.release();
+    if (conn) conn.release();
   }
 }
 
 // PATCH /api/vencimientos/:id/estado
 async function actualizarEstado(req, res) {
+  const { id, error: errorId } = leerIdParam(req.params.id);
+  if (errorId) return res.status(400).json({ mensaje: errorId });
   const { estado } = req.body;
-  if (!["Pendiente", "Cumplido", "Vencido"].includes(estado)) {
+  if (validarEnum(estado, "estado", ESTADOS_VENCIMIENTO)) {
     return res.status(400).json({ mensaje: "Estado invalido" });
   }
   try {
     const [result] = await pool.query(
       "UPDATE vencimientos_tributarios SET estado = ? WHERE id_vencimiento = ?",
-      [estado, req.params.id]
+      [estado, id]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ mensaje: "Vencimiento no encontrado" });
     }
-    registrarAccion(req.usuario.id_usuario, `Vencimiento marcado como ${estado}`, `vencimiento:${req.params.id}`);
+    registrarAccion(req.usuario.id_usuario, `Vencimiento marcado como ${estado}`, `vencimiento:${id}`);
     return res.json({ mensaje: "Estado actualizado" });
   } catch (err) {
     console.error(err);

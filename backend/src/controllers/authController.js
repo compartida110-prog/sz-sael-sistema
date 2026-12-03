@@ -10,6 +10,14 @@ async function login(req, res) {
     return res.status(400).json({ mensaje: "Usuario y contrasena son obligatorios" });
   }
 
+  // Deben ser texto: un objeto o arreglo en estos campos no puede llegar nunca a la consulta SQL.
+  if (typeof usuario !== "string" || typeof password !== "string") {
+    return res.status(400).json({ mensaje: "Usuario y contrasena deben ser texto" });
+  }
+  if (usuario.length > 50 || password.length > 200) {
+    return res.status(400).json({ mensaje: "Usuario o contrasena demasiado largos" });
+  }
+
   try {
     const [rows] = await pool.query(
       `SELECT u.id_usuario, u.nombres_apellidos, u.usuario, u.password_hash, u.estado, r.nombre_rol

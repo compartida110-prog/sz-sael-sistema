@@ -103,7 +103,7 @@ test("POST /api/expedientes/:id/documentos", async (t) => {
     const resp = await fetch(`${baseUrl}/api/expedientes/1/documentos`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenPara("Asistente")}` },
-      body: JSON.stringify({ nombre_archivo: "a.pdf", tipo_documento: "DDJJ", ruta_archivo: "/x/a.pdf" }),
+      body: JSON.stringify({ nombre_archivo: "a.pdf", tipo_documento: "Declaracion", ruta_archivo: "/x/a.pdf" }),
     });
     assert.equal(resp.status, 403);
   });
@@ -122,7 +122,7 @@ test("POST /api/expedientes/:id/documentos", async (t) => {
     const resp = await fetch(`${baseUrl}/api/expedientes/1/documentos`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenPara("Administrador")}` },
-      body: JSON.stringify({ nombre_archivo: "ddjj_igv_octubre.pdf", tipo_documento: "DDJJ", ruta_archivo: "/exp/1/ddjj_igv_octubre.pdf" }),
+      body: JSON.stringify({ nombre_archivo: "ddjj_igv_octubre.pdf", tipo_documento: "Declaracion", ruta_archivo: "/exp/1/ddjj_igv_octubre.pdf" }),
     });
     assert.equal(resp.status, 201);
     const data = await resp.json();

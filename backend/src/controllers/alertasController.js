@@ -1,9 +1,15 @@
 const pool = require("../config/db");
+const { validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
 
 // GET /api/alertas?estado=Programada&activas=true
 async function listarAlertas(req, res) {
   const { estado, activas } = req.query;
+  const error = primerError(
+    validarEnum(estado, "estado", ["Programada", "Enviada"], { obligatorio: false }),
+    validarEnum(activas, "activas", ["true", "false"], { obligatorio: false })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
   try {
     let sql = `SELECT a.id_alerta, a.dias_anticipacion, a.fecha_envio, a.estado,
                       v.id_vencimiento, v.tipo_obligacion, v.fecha_vencimiento, v.estado AS estado_vencimiento,
@@ -37,15 +43,17 @@ async function listarAlertas(req, res) {
 
 // PATCH /api/alertas/:id/enviar
 async function marcarEnviada(req, res) {
+  const { id, error } = leerIdParam(req.params.id);
+  if (error) return res.status(400).json({ mensaje: error });
   try {
     const [result] = await pool.query(
       "UPDATE alertas SET estado = 'Enviada', fecha_envio = NOW() WHERE id_alerta = ?",
-      [req.params.id]
+      [id]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ mensaje: "Alerta no encontrada" });
     }
-    registrarAccion(req.usuario.id_usuario, "Alerta marcada como enviada", `alerta:${req.params.id}`);
+    registrarAccion(req.usuario.id_usuario, "Alerta marcada como enviada", `alerta:${id}`);
     return res.json({ mensaje: "Alerta marcada como enviada" });
   } catch (err) {
     console.error(err);

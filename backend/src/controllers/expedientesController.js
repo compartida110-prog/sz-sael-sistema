@@ -1,11 +1,18 @@
 const pool = require("../config/db");
+const { validarTexto, validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
+
+// Largos maximos y valores permitidos = docs/modelo_base_datos.sql (tablas expedientes y documentos)
+const MAX = { nombre: 150, descripcion: 255, nombre_archivo: 200, ruta_archivo: 255 };
+const TIPOS_DOCUMENTO = ["Declaracion", "Comprobante", "Contrato", "Otro"];
 
 // GET /api/clientes/:idCliente/expedientes
 async function listarPorCliente(req, res) {
+  const { id, error } = leerIdParam(req.params.idCliente, "idCliente");
+  if (error) return res.status(400).json({ mensaje: error });
   try {
     const [rows] = await pool.query(
       "SELECT * FROM expedientes WHERE id_cliente = ? ORDER BY fecha_creacion DESC",
-      [req.params.idCliente]
+      [id]
     );
     return res.json(rows);
   } catch (err) {
@@ -16,14 +23,23 @@ async function listarPorCliente(req, res) {
 
 // POST /api/clientes/:idCliente/expedientes
 async function crearExpediente(req, res) {
+  const { id, error: errorId } = leerIdParam(req.params.idCliente, "idCliente");
+  if (errorId) return res.status(400).json({ mensaje: errorId });
+
   const { nombre, descripcion } = req.body;
   if (!nombre) {
     return res.status(400).json({ mensaje: "El nombre del expediente es obligatorio" });
   }
+  const error = primerError(
+    validarTexto(nombre, "nombre", { max: MAX.nombre, obligatorio: true }),
+    validarTexto(descripcion, "descripcion", { max: MAX.descripcion })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
+
   try {
     const [result] = await pool.query(
       "INSERT INTO expedientes (id_cliente, nombre, descripcion) VALUES (?, ?, ?)",
-      [req.params.idCliente, nombre, descripcion || null]
+      [id, nombre.trim(), descripcion && descripcion.trim() ? descripcion.trim() : null]
     );
     return res.status(201).json({ id_expediente: result.insertId });
   } catch (err) {
@@ -37,10 +53,12 @@ async function crearExpediente(req, res) {
 
 // GET /api/expedientes/:id/documentos
 async function listarDocumentos(req, res) {
+  const { id, error } = leerIdParam(req.params.id);
+  if (error) return res.status(400).json({ mensaje: error });
   try {
     const [rows] = await pool.query(
       "SELECT * FROM documentos WHERE id_expediente = ? ORDER BY fecha_subida DESC",
-      [req.params.id]
+      [id]
     );
     return res.json(rows);
   } catch (err) {
@@ -51,14 +69,24 @@ async function listarDocumentos(req, res) {
 
 // POST /api/expedientes/:id/documentos  (metadata; la carga real de archivos se implementara con almacenamiento en la siguiente etapa)
 async function registrarDocumento(req, res) {
+  const { id, error: errorId } = leerIdParam(req.params.id);
+  if (errorId) return res.status(400).json({ mensaje: errorId });
+
   const { nombre_archivo, tipo_documento, ruta_archivo } = req.body;
   if (!nombre_archivo || !tipo_documento || !ruta_archivo) {
     return res.status(400).json({ mensaje: "nombre_archivo, tipo_documento y ruta_archivo son obligatorios" });
   }
+  const error = primerError(
+    validarTexto(nombre_archivo, "nombre_archivo", { max: MAX.nombre_archivo, obligatorio: true }),
+    validarEnum(tipo_documento, "tipo_documento", TIPOS_DOCUMENTO),
+    validarTexto(ruta_archivo, "ruta_archivo", { max: MAX.ruta_archivo, obligatorio: true })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
+
   try {
     const [result] = await pool.query(
       "INSERT INTO documentos (id_expediente, nombre_archivo, tipo_documento, ruta_archivo, id_usuario_subio) VALUES (?, ?, ?, ?, ?)",
-      [req.params.id, nombre_archivo, tipo_documento, ruta_archivo, req.usuario.id_usuario]
+      [id, nombre_archivo.trim(), tipo_documento, ruta_archivo.trim(), req.usuario.id_usuario]
     );
     return res.status(201).json({ id_documento: result.insertId });
   } catch (err) {

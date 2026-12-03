@@ -16,10 +16,13 @@ function esNumeroDocumentoValido(tipoCliente, numeroDocumento) {
   return /^\d{8,11}$/.test(limpio); // fallback si no se especifica el tipo
 }
 
+// Fecha real AAAA-MM-DD. Antes solo se comprobaba que Date la pudiera leer, y "2026-02-31" pasaba;
+// ahora se compara el dia reconstruido con el escrito, asi que los dias que no existen se rechazan.
 function esFechaValida(fecha) {
-  if (!fecha || !REGEX_FECHA.test(fecha)) return false;
-  const d = new Date(`${fecha}T00:00:00`);
-  return !Number.isNaN(d.getTime());
+  if (!fecha || typeof fecha !== "string" || !REGEX_FECHA.test(fecha)) return false;
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
 }
 
 module.exports = { esCorreoValido, esNumeroDocumentoValido, esFechaValida };
