@@ -10,6 +10,19 @@ pool.getConnection = async () => {
   throw new Error("La prueba no simulo pool.getConnection (las pruebas no usan base de datos real)");
 };
 
+// La sesion consulta en la base si el usuario sigue activo y cual es su rol actual (utils/sesion.js). Por defecto las
+// pruebas simulan que el usuario del token existe, esta activo y conserva el rol que trae el token, asi que no hay
+// que reescribir cada prueba. Para probar una baja o un cambio de rol, una prueba reemplaza esta funcion con
+// t.mock.method(sesion, "cargarUsuarioVigente", ...). `sesionReal` es la implementacion verdadera (con pool simulado).
+const sesion = require("../src/utils/sesion");
+const sesionReal = sesion.cargarUsuarioVigente;
+sesion.cargarUsuarioVigente = async (payload) => ({
+  id_usuario: payload.id_usuario,
+  usuario: payload.usuario,
+  rol: payload.rol,
+  estado: "Activo",
+});
+
 // Arranca la app de Express en un puerto libre del sistema, para poder
 // hacerle peticiones HTTP reales desde los tests de integracion.
 function iniciarServidor(app) {
@@ -30,4 +43,4 @@ function iniciarServidor(app) {
   });
 }
 
-module.exports = { iniciarServidor };
+module.exports = { iniciarServidor, sesionReal };
