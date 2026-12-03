@@ -8,6 +8,9 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD || "",
   database: process.env.DB_NAME || "sz_sael_gestion",
   waitForConnections: true,
+  // Las columnas DATE se devuelven como texto "YYYY-MM-DD". Con el valor por defecto (objeto Date)
+  // el JSON salia como "2026-12-10T00:00:00.000Z" y, segun la zona horaria del servidor, podia mostrar un dia menos.
+  dateStrings: ["DATE"],
   connectionLimit: 10,
 });
 

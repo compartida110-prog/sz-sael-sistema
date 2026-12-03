@@ -60,6 +60,9 @@ async function crearVencimiento(req, res) {
     return res.status(201).json({ id_vencimiento: result.insertId });
   } catch (err) {
     await conn.rollback();
+    if (err.code === "ER_NO_REFERENCED_ROW_2") {
+      return res.status(400).json({ mensaje: "El cliente indicado no existe" });
+    }
     console.error(err);
     return res.status(500).json({ mensaje: "Error al crear el vencimiento" });
   } finally {

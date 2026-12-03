@@ -27,6 +27,9 @@ async function crearExpediente(req, res) {
     );
     return res.status(201).json({ id_expediente: result.insertId });
   } catch (err) {
+    if (err.code === "ER_NO_REFERENCED_ROW_2") {
+      return res.status(404).json({ mensaje: "El cliente no existe" });
+    }
     console.error(err);
     return res.status(500).json({ mensaje: "Error al crear el expediente" });
   }
@@ -59,6 +62,9 @@ async function registrarDocumento(req, res) {
     );
     return res.status(201).json({ id_documento: result.insertId });
   } catch (err) {
+    if (err.code === "ER_NO_REFERENCED_ROW_2") {
+      return res.status(404).json({ mensaje: "El expediente no existe" });
+    }
     console.error(err);
     return res.status(500).json({ mensaje: "Error al registrar el documento" });
   }

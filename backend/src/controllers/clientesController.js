@@ -88,7 +88,7 @@ async function actualizarCliente(req, res) {
   }
 
   try {
-    await pool.query(
+    const [result] = await pool.query(
       `UPDATE clientes SET
          razon_social_nombres = COALESCE(?, razon_social_nombres),
          telefono = COALESCE(?, telefono),
@@ -98,6 +98,9 @@ async function actualizarCliente(req, res) {
        WHERE id_cliente = ?`,
       [razon_social_nombres, telefono, correo, direccion, estado, req.params.id]
     );
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ mensaje: "Cliente no encontrado" });
+    }
     registrarAccion(req.usuario.id_usuario, "Actualizacion de cliente", `cliente:${req.params.id}`);
     return res.json({ mensaje: "Cliente actualizado" });
   } catch (err) {
@@ -109,7 +112,10 @@ async function actualizarCliente(req, res) {
 // DELETE /api/clientes/:id (baja logica)
 async function eliminarCliente(req, res) {
   try {
-    await pool.query("UPDATE clientes SET estado = 'Inactivo' WHERE id_cliente = ?", [req.params.id]);
+    const [result] = await pool.query("UPDATE clientes SET estado = 'Inactivo' WHERE id_cliente = ?", [req.params.id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ mensaje: "Cliente no encontrado" });
+    }
     registrarAccion(req.usuario.id_usuario, "Baja de cliente", `cliente:${req.params.id}`);
     return res.json({ mensaje: "Cliente dado de baja" });
   } catch (err) {
