@@ -5,6 +5,7 @@ const { leerPeriodo, validarPeriodo, normalizarFechas } = require("../utils/cron
 const generacion = require("../utils/generacionCronograma");
 const log = require("../utils/log");
 
+const TIPOS = ["Juridica", "Natural"]; // a quien se aplica cada fecha (clientes.tipo_cliente); sin indicarlo, Juridica
 const MAX_OBLIGACION = 100; // = vencimientos_tributarios.tipo_obligacion (la generacion copia este texto)
 
 // GET /api/cronograma?periodo=AAAA-MM
@@ -15,13 +16,13 @@ async function listarCronograma(req, res) {
   if (error) return res.status(400).json({ mensaje: error });
   try {
     const params = [];
-    let sql = `SELECT id_cronograma, obligacion, DATE_FORMAT(periodo, '%Y-%m') AS periodo, ultimo_digito, fecha_vencimiento
+    let sql = `SELECT id_cronograma, obligacion, DATE_FORMAT(periodo, '%Y-%m') AS periodo, aplica_a, ultimo_digito, fecha_vencimiento
                FROM cronograma_obligaciones`;
     if (periodo) {
       sql += " WHERE periodo = ?";
       params.push(leerPeriodo(periodo).inicio);
     }
-    sql += " ORDER BY periodo, obligacion, ultimo_digito";
+    sql += " ORDER BY periodo, aplica_a, obligacion, ultimo_digito";
     const [rows] = await pool.query(sql, params);
     return res.json(rows);
   } catch (err) {
@@ -30,14 +31,16 @@ async function listarCronograma(req, res) {
   }
 }
 
-// POST /api/cronograma   { obligacion, periodo: "AAAA-MM", fechas: { "0": "AAAA-MM-DD", ... } }
+// POST /api/cronograma   { obligacion, periodo: "AAAA-MM", aplica_a?: "Juridica" | "Natural", fechas: { "0": "AAAA-MM-DD", ... } }
 // Carga (o corrige) las fechas de una obligacion para un periodo. Si un digito ya tenia fecha, se reemplaza.
 // Los vencimientos que ya se hubieran generado con la fecha anterior no cambian.
 async function guardarCronograma(req, res) {
   const { obligacion, periodo, fechas } = req.body;
+  const aplicaA = req.body.aplica_a ?? "Juridica";
   const error = primerError(
     validarTexto(obligacion, "obligacion", { max: MAX_OBLIGACION, obligatorio: true }),
-    validarPeriodo(periodo)
+    validarPeriodo(periodo),
+    TIPOS.includes(aplicaA) ? null : "aplica_a debe ser Juridica o Natural"
   );
   if (error) return res.status(400).json({ mensaje: error });
   const p = leerPeriodo(periodo);
@@ -45,14 +48,14 @@ async function guardarCronograma(req, res) {
   if (errorFechas) return res.status(400).json({ mensaje: errorFechas });
 
   try {
-    const valores = filas.map(([digito, fecha]) => [obligacion.trim(), p.inicio, digito, fecha]);
+    const valores = filas.map(([digito, fecha]) => [obligacion.trim(), p.inicio, aplicaA, digito, fecha]);
     await pool.query(
-      `INSERT INTO cronograma_obligaciones (obligacion, periodo, ultimo_digito, fecha_vencimiento) VALUES ?
+      `INSERT INTO cronograma_obligaciones (obligacion, periodo, aplica_a, ultimo_digito, fecha_vencimiento) VALUES ?
        ON DUPLICATE KEY UPDATE fecha_vencimiento = VALUES(fecha_vencimiento)`,
       [valores]
     );
     registrarAccion(req.usuario.id_usuario, "Carga de cronograma", `cronograma:${periodo}`, {
-      datos: { obligacion: obligacion.trim(), fechas_cargadas: filas.length },
+      datos: { obligacion: obligacion.trim(), aplica_a: aplicaA, fechas_cargadas: filas.length },
     });
     return res.status(201).json({ guardadas: filas.length });
   } catch (err) {
@@ -61,25 +64,27 @@ async function guardarCronograma(req, res) {
   }
 }
 
-// DELETE /api/cronograma?obligacion=...&periodo=AAAA-MM&fecha=AAAA-MM-DD
+// DELETE /api/cronograma?obligacion=...&periodo=AAAA-MM&fecha=AAAA-MM-DD[&aplica_a=Juridica|Natural]
 // Quita del cronograma los digitos de esa obligacion y periodo que tienen esa fecha (una fila de la tabla en pantalla).
 // No toca los vencimientos ya generados.
 async function quitarCronograma(req, res) {
   const { obligacion, periodo, fecha } = req.query;
+  const aplicaA = req.query.aplica_a ?? "Juridica";
   const error = primerError(
     validarTexto(obligacion, "obligacion", { max: MAX_OBLIGACION, obligatorio: true }),
     validarPeriodo(periodo),
-    validarFecha(fecha, "fecha")
+    validarFecha(fecha, "fecha"),
+    TIPOS.includes(aplicaA) ? null : "aplica_a debe ser Juridica o Natural"
   );
   if (error) return res.status(400).json({ mensaje: error });
   try {
     const [result] = await pool.query(
-      "DELETE FROM cronograma_obligaciones WHERE obligacion = ? AND periodo = ? AND fecha_vencimiento = ?",
-      [obligacion.trim(), leerPeriodo(periodo).inicio, fecha]
+      "DELETE FROM cronograma_obligaciones WHERE obligacion = ? AND periodo = ? AND fecha_vencimiento = ? AND aplica_a = ?",
+      [obligacion.trim(), leerPeriodo(periodo).inicio, fecha, aplicaA]
     );
     if (result.affectedRows === 0) return res.status(404).json({ mensaje: "No hay fechas del cronograma con esos datos" });
     registrarAccion(req.usuario.id_usuario, "Quitar fechas del cronograma", `cronograma:${periodo}`, {
-      datos: { obligacion: obligacion.trim(), fecha, digitos_quitados: result.affectedRows },
+      datos: { obligacion: obligacion.trim(), aplica_a: aplicaA, fecha, digitos_quitados: result.affectedRows },
     });
     return res.json({ eliminadas: result.affectedRows });
   } catch (err) {
@@ -89,8 +94,8 @@ async function quitarCronograma(req, res) {
 }
 
 // POST /api/cronograma/generar   { periodo: "AAAA-MM", dias_anticipacion?: 0-365, simular?: true }
-// Crea (con su alerta) el vencimiento de cada cliente juridico activo para cada obligacion del periodo, con la fecha que
-// corresponde al ultimo digito de su RUC. No duplica: si el cliente ya tiene esa obligacion con esa fecha, se omite.
+// Crea (con su alerta) el vencimiento de cada cliente activo (juridico o natural, segun a quien aplique la fecha) para cada
+// obligacion del periodo, con la fecha que corresponde al ultimo digito de su RUC. No duplica: si el cliente ya tiene esa obligacion con esa fecha, se omite.
 // Con simular=true solo cuenta lo que se crearia, sin escribir nada (la pantalla lo usa para pedir confirmacion).
 async function generarVencimientos(req, res) {
   const { periodo, dias_anticipacion, simular } = req.body;

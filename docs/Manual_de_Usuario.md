@@ -85,13 +85,14 @@ Hay tres **vistas**, que se eligen con los botones *Lista*, *Semana* y *Mes*:
 Sirve para no registrar los vencimientos de cada cliente uno por uno. SUNAT fija cada mes una fecha segun el **ultimo digito del RUC**; el contador la carga una sola vez y el sistema crea el vencimiento (con su alerta) de todos los clientes.
 
 1. Elegir el **periodo tributario** (por defecto, el mes anterior). Se listan las fechas ya cargadas para ese mes.
-2. **Cargar fechas**: escribir la obligacion (por ejemplo *Declaracion mensual IGV-Renta*) y, en cada fila, los digitos y la fecha. Los digitos se escriben como `5`, `2, 3`, `2 y 3` o un rango `4-6`; cada digito va en una sola fila, y se pueden agregar hasta 10 filas. La fecha no puede ser anterior al periodo. Si una fecha estaba mal, se vuelve a cargar y reemplaza la anterior.
+2. **Cargar fechas**: escribir la obligacion (por ejemplo *Declaracion mensual IGV-Renta*), elegir **Se aplica a** (empresas o personas naturales con RUC; cada tipo lleva sus propias fechas aunque la obligacion se llame igual) y, en cada fila, los digitos y la fecha. Los digitos se escriben como `5`, `2, 3`, `2 y 3` o un rango `4-6`; cada digito va en una sola fila, y se pueden agregar hasta 10 filas. La fecha no puede ser anterior al periodo. Si una fecha estaba mal, se vuelve a cargar y reemplaza la anterior.
 3. **Generar vencimientos**: indicar los *dias antes* de la alerta (por defecto 5) y pulsar el boton. Antes de crear nada, el sistema muestra un resumen (cuantos vencimientos, para cuantos clientes) y pide confirmacion. Los vencimientos aparecen en el [Calendario tributario](#6-calendario-tributario) con la observacion *Periodo MM/AAAA (cronograma), RUC termina en D*.
 4. **Quitar** borra una fila del cronograma (con confirmacion).
 
 Reglas que conviene conocer:
 
-- Solo reciben vencimientos los **clientes juridicos activos con RUC de 11 digitos**. Las personas naturales (DNI) y los clientes dados de baja se omiten.
+- Solo reciben vencimientos los **clientes activos con RUC de 11 digitos**, segun el tipo al que se aplico la fecha: las fechas cargadas para empresas van a los clientes juridicos y las cargadas para personas naturales, a los naturales con RUC (los que empiezan en 10). Los clientes con DNI y los dados de baja se omiten.
+- Las obligaciones **anuales o trimestrales** se cargan solo en los meses en que vencen (por ejemplo, la declaracion anual en marzo o abril); no hace falta nada mas.
 - Se puede generar mas de una vez: lo que ya existe (mismo cliente, obligacion y fecha) **no se duplica**. Sirve para completar el cronograma a medias o para clientes nuevos.
 - Si algun digito no tiene fecha ese mes, el resumen avisa que clientes quedan sin vencimiento.
 - Los vencimientos ya generados **no cambian** si despues se corrige una fecha del cronograma: se editan en el Calendario o se quitan y se generan de nuevo.

@@ -41,7 +41,7 @@
       <section class="card" aria-labelledby="titulo-cronograma">
         <div class="card__cabecera"><h2 class="card__titulo" id="titulo-cronograma">Fechas del período</h2></div>
         <p class="card__nota">
-          Cada cliente jurídico activo recibe la fecha que corresponde al último dígito de su RUC (11 dígitos). Los vencimientos generados
+          Cada cliente activo con RUC (11 dígitos) recibe la fecha que corresponde a su último dígito, según sea empresa o persona natural. Los vencimientos generados
           aparecen en el <a href="vencimientos.html">Calendario tributario</a>.
         </p>
         <div id="estado-cronograma" class="estado-lista" hidden></div>
@@ -50,7 +50,7 @@
             <caption class="solo-lectores">Fechas del cronograma del período seleccionado</caption>
             <thead>
               <tr>
-                <th scope="col">Obligación</th><th scope="col">Último dígito del RUC</th><th scope="col">Vence</th>
+                <th scope="col">Obligación</th><th scope="col">Clientes</th><th scope="col">Último dígito del RUC</th><th scope="col">Vence</th>
                 <th scope="col"><span class="solo-lectores">Acciones</span></th>
               </tr>
             </thead>
@@ -77,6 +77,14 @@
         <div class="campo">
           <label for="cr_periodo">Período tributario</label>
           <input type="month" id="cr_periodo" required placeholder="AAAA-MM">
+        </div>
+        <div class="campo">
+          <label for="cr_aplica_a">Se aplica a</label>
+          <select id="cr_aplica_a">
+            <option value="Juridica">Empresas (personas jurídicas)</option>
+            <option value="Natural">Personas naturales con RUC</option>
+          </select>
+          <p class="campo__ayuda">Las obligaciones anuales o trimestrales se cargan solo en los meses en que vencen.</p>
         </div>
 
         <fieldset class="fechas-digitos">

@@ -30,7 +30,8 @@ async function abrirCronograma(rol = "Contador", extra = {}) {
   await esperarHasta(() => filas(p.document, "tabla-cronograma").length > 0);
   return p;
 }
-const celdas = (p) => filas(p.document, "tabla-cronograma").map((f) => [...f.children].slice(0, 3).map((c) => c.textContent));
+// obligacion, ultimo digito y vence (la columna Clientes se prueba aparte)
+const celdas = (p) => filas(p.document, "tabla-cronograma").map((f) => [0, 2, 3].map((i) => f.children[i].textContent));
 const enviar = (p, id) => p.document.getElementById(id).dispatchEvent(new p.window.Event("submit", { cancelable: true }));
 const errorDe = (p, id) => p.document.getElementById(`error-campo-${id}`)?.textContent;
 const poner = (p, id, valor) => (p.document.getElementById(id).value = valor);
@@ -138,6 +139,7 @@ test("cargar fechas: envia un objeto digito -> fecha con lo escrito en las filas
   assert.deepEqual(post.body, {
     obligacion: "Declaración mensual IGV-Renta",
     periodo: PERIODO,
+    aplica_a: "Juridica",
     fechas: { 0: fecha(14), 1: fecha(14), 2: fecha(15), 3: fecha(15) },
   });
   await esperarHasta(() => !p.document.getElementById("modal-bg").classList.contains("open"));
@@ -228,6 +230,7 @@ test("quitar: pide confirmacion y borra solo las fechas de esa fila", async () =
   );
   assert.equal(q.searchParams.get("periodo"), PERIODO);
   assert.equal(q.searchParams.get("fecha"), fecha(15));
+  assert.equal(q.searchParams.get("aplica_a"), "Juridica");
 });
 
 test("quitar: cancelar no borra nada", async () => {
@@ -349,4 +352,43 @@ test("generar: un error de la API al calcular se muestra y no abre el dialogo", 
   await esperarHasta(() => /Error al generar/.test(document_avisos(p)));
   assert.equal(dialogoAbierto(p), undefined);
   assert.equal(p.document.getElementById("btn-generar").disabled, false);
+});
+
+// ---------- Personas naturales ----------
+test("personas naturales: se cargan aparte, se muestran en su propia fila y se quitan con su tipo", async () => {
+  const conNaturales = [
+    ...entradas,
+    {
+      id_cronograma: 6,
+      obligacion: "Declaracion mensual IGV-Renta",
+      periodo: PERIODO,
+      aplica_a: "Natural",
+      ultimo_digito: 0,
+      fecha_vencimiento: fecha(20),
+    },
+  ];
+  const p = await abrirPagina("pages/cronograma.html", {
+    rol: "Contador",
+    rutas: { "GET /cronograma": conNaturales, "POST /cronograma": { guardadas: 1 }, "DELETE /cronograma": { eliminadas: 1 } },
+  });
+  await esperarHasta(() => filas(p.document, "tabla-cronograma").length > 0);
+  const tipos = filas(p.document, "tabla-cronograma").map((f) => f.children[1].textContent);
+  assert.deepEqual(tipos, ["Empresas", "Empresas", "Personas naturales", "Empresas"], "las entradas sin tipo cuentan como empresas");
+  assert.equal(p.document.getElementById("cr_aplica_a").value, "Juridica", "por defecto empresas");
+
+  abrirFormulario(p);
+  poner(p, "cr_obligacion", "Declaración mensual IGV-Renta");
+  poner(p, "cr_aplica_a", "Natural");
+  poner(p, "cr_digitos_1", "0");
+  poner(p, "cr_fecha_1", fecha(20));
+  enviar(p, "form-cronograma");
+  await esperarHasta(() => p.llamadas.some((l) => l.metodo === "POST"));
+  assert.equal(p.llamadas.find((l) => l.metodo === "POST").body.aplica_a, "Natural");
+
+  botonesCon(p.document, "Quitar")[2].click(); // la fila de personas naturales
+  await esperarHasta(() => dialogoAbierto(p));
+  assert.match(p.document.getElementById("dialogo-confirmar-texto").textContent, /personas naturales/);
+  p.document.getElementById("dialogo-confirmar-ok").click();
+  await esperarHasta(() => p.llamadas.some((l) => l.metodo === "DELETE"));
+  assert.equal(new URL(`http://x${p.llamadas.find((l) => l.metodo === "DELETE").ruta}`).searchParams.get("aplica_a"), "Natural");
 });

@@ -113,8 +113,8 @@ test("POST /api/cronograma (cargar fechas)", async (t) => {
     const llamada = consulta.mock.calls.find((c) => /INSERT INTO cronograma_obligaciones/.test(c.arguments[0]));
     assert.match(llamada.arguments[0], /ON DUPLICATE KEY UPDATE/);
     assert.deepEqual(llamada.arguments[1][0], [
-      ["Declaración mensual IGV-Renta", "2026-11-01", 0, "2026-12-14"],
-      ["Declaración mensual IGV-Renta", "2026-11-01", 1, "2026-12-15"],
+      ["Declaración mensual IGV-Renta", "2026-11-01", "Juridica", 0, "2026-12-14"],
+      ["Declaración mensual IGV-Renta", "2026-11-01", "Juridica", 1, "2026-12-15"],
     ]);
   });
 
@@ -154,7 +154,7 @@ test("DELETE /api/cronograma (quitar fechas)", async (t) => {
     assert.equal(r.status, 200);
     assert.deepEqual(await r.json(), { eliminadas: 2 });
     const llamada = consulta.mock.calls.find((c) => /DELETE FROM cronograma_obligaciones/.test(c.arguments[0]));
-    assert.deepEqual(llamada.arguments[1], ["IGV", "2026-11-01", "2026-12-14"]);
+    assert.deepEqual(llamada.arguments[1], ["IGV", "2026-11-01", "2026-12-14", "Juridica"]);
   });
 
   await t.test("si no hay nada que quitar responde 404", async (t) => {
@@ -311,4 +311,43 @@ test("POST /api/cronograma/generar", async (t) => {
       assert.equal(getConnection.mock.callCount(), 0);
     });
   }
+});
+
+test("cronograma por tipo de cliente (aplica_a): personas naturales aparte de las juridicas", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const enviar = (cuerpo) => fetch(`${baseUrl}/api/cronograma`, { method: "POST", headers: auth("Contador"), body: JSON.stringify(cuerpo) });
+  const base = { obligacion: "IGV-Renta", periodo: "2026-11", fechas: { 0: "2026-12-14" } };
+
+  await t.test("guarda la fecha para el tipo pedido", async (t) => {
+    const consulta = t.mock.method(pool, "query", async () => [{ affectedRows: 1 }]);
+    assert.equal((await enviar({ ...base, aplica_a: "Natural" })).status, 201);
+    const llamada = consulta.mock.calls.find((c) => /INSERT INTO cronograma_obligaciones/.test(c.arguments[0]));
+    assert.deepEqual(llamada.arguments[1][0], [["IGV-Renta", "2026-11-01", "Natural", 0, "2026-12-14"]]);
+  });
+
+  await t.test("un tipo desconocido se rechaza (400)", async () => {
+    for (const malo of ["Otro", "natural", 5]) {
+      const r = await enviar({ ...base, aplica_a: malo });
+      assert.equal(r.status, 400, String(malo));
+      assert.match((await r.json()).mensaje, /aplica_a debe ser Juridica o Natural/);
+    }
+  });
+
+  await t.test("la lista devuelve aplica_a", async (t) => {
+    const consulta = t.mock.method(pool, "query", async () => [[{ id_cronograma: 1, obligacion: "IGV-Renta", periodo: "2026-11", aplica_a: "Natural", ultimo_digito: 0, fecha_vencimiento: "2026-12-14" }]]);
+    const r = await fetch(`${baseUrl}/api/cronograma?periodo=2026-11`, { headers: auth("Contador") });
+    assert.equal((await r.json())[0].aplica_a, "Natural");
+    assert.match(consulta.mock.calls[0].arguments[0], /aplica_a/);
+  });
+
+  await t.test("quitar respeta el tipo", async (t) => {
+    const consulta = t.mock.method(pool, "query", async () => [{ affectedRows: 1 }]);
+    const r = await fetch(`${baseUrl}/api/cronograma?obligacion=IGV-Renta&periodo=2026-11&fecha=2026-12-14&aplica_a=Natural`, { method: "DELETE", headers: auth("Contador") });
+    assert.equal(r.status, 200);
+    const llamada = consulta.mock.calls.find((c) => /DELETE FROM cronograma_obligaciones/.test(c.arguments[0]));
+    assert.deepEqual(llamada.arguments[1], ["IGV-Renta", "2026-11-01", "2026-12-14", "Natural"]);
+    const mala = await fetch(`${baseUrl}/api/cronograma?obligacion=IGV&periodo=2026-11&fecha=2026-12-14&aplica_a=x`, { method: "DELETE", headers: auth("Contador") });
+    assert.equal(mala.status, 400);
+  });
 });

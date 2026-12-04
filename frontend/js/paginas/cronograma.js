@@ -63,12 +63,18 @@ function textoDigitos(digitos) {
 function agruparEntradas(entradas) {
   const grupos = new Map();
   for (const e of entradas) {
-    const clave = `${e.obligacion}|${e.fecha_vencimiento}`;
-    if (!grupos.has(clave)) grupos.set(clave, { obligacion: e.obligacion, periodo: e.periodo, fecha: e.fecha_vencimiento, digitos: [] });
+    const aplicaA = e.aplica_a || "Juridica";
+    const clave = `${e.obligacion}|${aplicaA}|${e.fecha_vencimiento}`;
+    if (!grupos.has(clave))
+      grupos.set(clave, { obligacion: e.obligacion, periodo: e.periodo, aplicaA, fecha: e.fecha_vencimiento, digitos: [] });
     grupos.get(clave).digitos.push(e.ultimo_digito);
   }
-  return [...grupos.values()].sort((a, b) => compararTexto(a.obligacion, b.obligacion) || a.fecha.localeCompare(b.fecha));
+  return [...grupos.values()].sort(
+    (a, b) => compararTexto(a.obligacion, b.obligacion) || a.aplicaA.localeCompare(b.aplicaA) || a.fecha.localeCompare(b.fecha),
+  );
 }
+
+const ETIQUETA_TIPO = { Juridica: "Empresas", Natural: "Personas naturales" };
 
 function filaGrupo(g, i) {
   const dias = diasHasta(g.fecha);
@@ -78,6 +84,7 @@ function filaGrupo(g, i) {
     : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(textoVisible(g.obligacion))}</td>
+    <td>${ETIQUETA_TIPO[g.aplicaA]}</td>
     <td>${escapeHtml(textoDigitos(g.digitos))}</td>
     <td class="fecha"><span class="fecha__valor">${escapeHtml(formatearFecha(g.fecha))}${plazo ? `<span class="fecha__plazo">${escapeHtml(plazo)}</span>` : ""}</span></td>
     <td class="acciones">${quitar}</td>
@@ -203,7 +210,12 @@ document.getElementById("form-cronograma").addEventListener("submit", async (e) 
     await conBotonOcupado(document.getElementById("btn-guardar-cronograma"), "Guardando…", () =>
       apiFetch("/cronograma", {
         method: "POST",
-        body: JSON.stringify({ obligacion: document.getElementById("cr_obligacion").value, periodo, fechas }),
+        body: JSON.stringify({
+          obligacion: document.getElementById("cr_obligacion").value,
+          periodo,
+          aplica_a: document.getElementById("cr_aplica_a").value,
+          fechas,
+        }),
       }),
     );
     const n = Object.keys(fechas).length;
@@ -236,14 +248,14 @@ async function quitarGrupo(indice, disparador) {
   if (!g) return;
   const acepto = await confirmar({
     titulo: "¿Quitar estas fechas del cronograma?",
-    mensaje: `${textoVisible(g.obligacion)}, dígitos ${textoDigitos(g.digitos)}, vence ${formatearFecha(g.fecha)}. Los vencimientos que ya se generaron con esta fecha no se borran.`,
+    mensaje: `${textoVisible(g.obligacion)} (${ETIQUETA_TIPO[g.aplicaA].toLowerCase()}), dígitos ${textoDigitos(g.digitos)}, vence ${formatearFecha(g.fecha)}. Los vencimientos que ya se generaron con esta fecha no se borran.`,
     confirmar: "Quitar",
     peligro: true,
     disparador,
   });
   if (!acepto) return;
   try {
-    const query = `obligacion=${encodeURIComponent(g.obligacion)}&periodo=${encodeURIComponent(g.periodo)}&fecha=${encodeURIComponent(g.fecha)}`;
+    const query = `obligacion=${encodeURIComponent(g.obligacion)}&periodo=${encodeURIComponent(g.periodo)}&fecha=${encodeURIComponent(g.fecha)}&aplica_a=${encodeURIComponent(g.aplicaA)}`;
     await apiFetch(`/cronograma?${query}`, { method: "DELETE" });
     mostrarAviso("Fechas quitadas del cronograma.", "exito");
     cargarCronograma();
@@ -298,7 +310,7 @@ async function generarVencimientos(disparador) {
     mostrarAviso(
       vista.ya_existian > 0
         ? `No hay nada por crear: los ${plural(vista.ya_existian, "vencimiento", "vencimientos")} de ${etiquetaPeriodo(periodo)} ya están registrados.`
-        : "No hay clientes jurídicos activos a los que les corresponda alguna de estas fechas.",
+        : "No hay clientes activos a los que les corresponda alguna de estas fechas.",
       "info",
     );
     return;

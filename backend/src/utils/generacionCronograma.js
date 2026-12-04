@@ -2,7 +2,8 @@
 // (npm run generar-cronograma). Recibe el pool para poder probarse sin base de datos real.
 const { observacionGenerada, leerPeriodo } = require("./cronograma");
 
-// Clientes que recibiran un vencimiento: juridicos activos con RUC de 11 digitos cuyo ultimo digito tiene fecha en el periodo.
+// Clientes que recibiran un vencimiento: activos con RUC de 11 digitos, del tipo al que aplica la fecha (aplica_a), cuyo ultimo
+// digito tiene fecha en el periodo.
 // ya_existe = el cliente ya tiene un vencimiento con esa obligacion y esa fecha (cargado a mano o en una generacion anterior).
 const SQL_CANDIDATOS = `
   SELECT cr.id_cronograma, cr.obligacion, cr.ultimo_digito, cr.fecha_vencimiento,
@@ -11,19 +12,21 @@ const SQL_CANDIDATOS = `
                  WHERE v.id_cliente = c.id_cliente AND v.tipo_obligacion = cr.obligacion
                    AND v.fecha_vencimiento = cr.fecha_vencimiento) AS ya_existe
   FROM cronograma_obligaciones cr
-  JOIN clientes c ON c.tipo_cliente = 'Juridica' AND c.estado = 'Activo'
+  JOIN clientes c ON c.tipo_cliente = cr.aplica_a AND c.estado = 'Activo'
                  AND c.numero_documento REGEXP '^[0-9]{11}$'
                  AND CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED) = cr.ultimo_digito
   WHERE cr.periodo = ?
   ORDER BY cr.obligacion, c.razon_social_nombres`;
 
-// Clientes juridicos activos que NO reciben nada porque su ultimo digito no tiene fecha en ninguna obligacion del periodo.
+// Clientes activos con RUC de 11 digitos que NO reciben nada porque su ultimo digito no tiene fecha en el periodo. Solo cuenta a los
+// de un tipo para el que se cargo algun cronograma en el periodo (si no hay fechas de naturales, no se avisa de cada natural).
 const SQL_SIN_FECHA = `
   SELECT c.id_cliente, c.razon_social_nombres, CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED) AS ultimo_digito
   FROM clientes c
-  WHERE c.tipo_cliente = 'Juridica' AND c.estado = 'Activo' AND c.numero_documento REGEXP '^[0-9]{11}$'
+  WHERE c.estado = 'Activo' AND c.numero_documento REGEXP '^[0-9]{11}$'
+    AND EXISTS (SELECT 1 FROM cronograma_obligaciones t WHERE t.periodo = ? AND t.aplica_a = c.tipo_cliente)
     AND NOT EXISTS (SELECT 1 FROM cronograma_obligaciones cr
-                    WHERE cr.periodo = ? AND cr.ultimo_digito = CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED))
+                    WHERE cr.periodo = ? AND cr.aplica_a = c.tipo_cliente AND cr.ultimo_digito = CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED))
   ORDER BY c.razon_social_nombres`;
 
 function resumir(candidatos, sinFecha) {
@@ -41,7 +44,7 @@ function resumir(candidatos, sinFecha) {
 async function simularGeneracion(pool, periodo) {
   const p = leerPeriodo(periodo);
   const [candidatos] = await pool.query(SQL_CANDIDATOS, [p.inicio]);
-  const [sinFecha] = await pool.query(SQL_SIN_FECHA, [p.inicio]);
+  const [sinFecha] = await pool.query(SQL_SIN_FECHA, [p.inicio, p.inicio]);
   return { simulado: true, ...resumir(candidatos, sinFecha) };
 }
 
@@ -53,7 +56,7 @@ async function generarVencimientos(pool, periodo, dias) {
   try {
     await conn.beginTransaction();
     const [candidatos] = await conn.query(SQL_CANDIDATOS, [p.inicio]);
-    const [sinFecha] = await conn.query(SQL_SIN_FECHA, [p.inicio]);
+    const [sinFecha] = await conn.query(SQL_SIN_FECHA, [p.inicio, p.inicio]);
     let creados = 0;
     for (const c of candidatos) {
       if (c.ya_existe) continue;

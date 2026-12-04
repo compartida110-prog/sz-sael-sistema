@@ -73,6 +73,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 
 > **`010_sesiones_renovables.sql` es obligatoria** en una base anterior: crea la tabla `sesiones`, que el inicio de sesion y cada peticion autenticada consultan (sin ella, nadie puede ingresar). **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir y no toca datos. Las sesiones abiertas antes de actualizar siguen valiendo hasta que venzan (8 horas como maximo) y se cambian por una sesion nueva en la primera renovacion.
 
+> **`012_cronograma_por_tipo_de_cliente.sql` es obligatoria** en una base anterior: agrega `cronograma_obligaciones.aplica_a` (empresas o personas naturales), que leen la lista y la carga del cronograma. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; las fechas ya cargadas quedan como de empresas, que es a quienes se aplicaban.
+
 > **`011_correo_recuperacion_y_alertas.sql` solo hace falta antes de configurar el correo** (`SMTP_HOST`): crea la tabla `recuperaciones_password` y agrega a `alertas` las columnas `canal`, `destinatario` y `error_envio`. Sin correo configurado el sistema no las usa. `npm run migrar` ya la incluye y es segura de repetir.
 
 ## 3. Backend

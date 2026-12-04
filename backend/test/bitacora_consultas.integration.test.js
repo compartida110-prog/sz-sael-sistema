@@ -182,8 +182,8 @@ test("cargar, quitar y generar el cronograma anotan cuantas fechas y vencimiento
   assert.equal(r.status, 201, JSON.stringify(await r.json()));
   await esperarAnotaciones();
   assert.deepEqual(anotaciones(consultas), [
-    { usuario: 1, accion: "Carga de cronograma", entidad: "cronograma:2026-11", detalle: { datos: { obligacion: "IGV", fechas_cargadas: 2 } } },
-    { usuario: 1, accion: "Quitar fechas del cronograma", entidad: "cronograma:2026-11", detalle: { datos: { obligacion: "IGV", fecha: "2026-12-14", digitos_quitados: 3 } } },
+    { usuario: 1, accion: "Carga de cronograma", entidad: "cronograma:2026-11", detalle: { datos: { obligacion: "IGV", aplica_a: "Juridica", fechas_cargadas: 2 } } },
+    { usuario: 1, accion: "Quitar fechas del cronograma", entidad: "cronograma:2026-11", detalle: { datos: { obligacion: "IGV", aplica_a: "Juridica", fecha: "2026-12-14", digitos_quitados: 3 } } },
     { usuario: 1, accion: "Generacion de 1 vencimientos del cronograma", entidad: "cronograma:2026-11", detalle: { datos: { creados: 1, ya_existian: 1, clientes_sin_fecha: 1 } } },
   ]);
 });
