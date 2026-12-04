@@ -1,9 +1,13 @@
 const pool = require("../config/db");
 const { validarTexto, validarEnum, validarEntero, validarFecha, aEntero, primerError } = require("../utils/validaciones");
+const { registrarAccion } = require("../utils/bitacora");
 const { LIMITE_POR_DEFECTO, leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 
 // Tipos de registro que se pueden filtrar (?entidad=): coinciden con el prefijo de entidad_afectada ("cliente:12").
-const ENTIDADES = ["cliente", "vencimiento", "alerta", "cronograma", "usuario"];
+const ENTIDADES = ["cliente", "vencimiento", "alerta", "cronograma", "usuario", "expediente", "exportacion"];
+
+// Conjuntos de datos que la pantalla puede exportar a CSV (POST /bitacora/exportaciones); coinciden con el nombre base del archivo.
+const CONJUNTOS_EXPORTABLES = ["clientes", "vencimientos", "reporte-vencimientos", "bitacora"];
 
 // Ordenes permitidos (?orden=). Terminan en id_bitacora para que la paginacion sea estable.
 const ORDENES_BITACORA = {
@@ -50,8 +54,9 @@ async function listarBitacora(req, res) {
     const params = [];
     if (buscar && buscar.trim()) {
       const texto = `%${buscar.trim()}%`;
-      condiciones.push("(b.accion LIKE ? OR b.entidad_afectada LIKE ? OR u.nombres_apellidos LIKE ? OR u.usuario LIKE ?)");
-      params.push(texto, texto, texto, texto);
+      // Tambien busca dentro del detalle del cambio (valores de antes y despues), por ejemplo un telefono o un correo antiguo.
+      condiciones.push("(b.accion LIKE ? OR b.entidad_afectada LIKE ? OR u.nombres_apellidos LIKE ? OR u.usuario LIKE ? OR CAST(b.detalle AS CHAR) LIKE ?)");
+      params.push(texto, texto, texto, texto, texto);
     }
     if (id_usuario !== undefined && id_usuario !== "") {
       condiciones.push("b.id_usuario = ?");
@@ -84,4 +89,18 @@ async function listarBitacora(req, res) {
   }
 }
 
-module.exports = { listarBitacora, ENTIDADES };
+// POST /api/bitacora/exportaciones   { conjunto, filas }   (cualquier usuario autenticado)
+// El CSV se arma en el navegador con datos que la persona ya podia ver; esta llamada solo deja constancia de que los descargo,
+// porque un listado exportado sale del sistema y ya no se puede controlar. No devuelve datos.
+async function registrarExportacion(req, res) {
+  const { conjunto, filas } = req.body;
+  const error = primerError(
+    validarEnum(conjunto, "conjunto", CONJUNTOS_EXPORTABLES),
+    validarEntero(filas, "filas", { min: 0, max: 1000000 })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
+  await registrarAccion(req.usuario.id_usuario, "Exportacion de datos a CSV", `exportacion:${conjunto}`, { datos: { filas: aEntero(filas) } });
+  return res.status(201).json({ mensaje: "Exportacion registrada" });
+}
+
+module.exports = { listarBitacora, registrarExportacion, ENTIDADES, CONJUNTOS_EXPORTABLES };

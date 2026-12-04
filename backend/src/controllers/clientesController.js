@@ -125,7 +125,9 @@ async function crearCliente(req, res) {
        VALUES (?, ?, ?, ?, ?, ?)`,
       [tipo_cliente, razon_social_nombres.trim(), numero_documento.trim(), opcional(telefono), opcional(correo), opcional(direccion)]
     );
-    registrarAccion(req.usuario.id_usuario, "Registro de cliente", `cliente:${result.insertId}`);
+    registrarAccion(req.usuario.id_usuario, "Registro de cliente", `cliente:${result.insertId}`, {
+      datos: { tipo_cliente, razon_social_nombres: razon_social_nombres.trim(), numero_documento: numero_documento.trim() },
+    });
     return res.status(201).json({ id_cliente: result.insertId });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") {
@@ -204,11 +206,14 @@ async function eliminarCliente(req, res) {
   const { id, error } = leerIdParam(req.params.id);
   if (error) return res.status(400).json({ mensaje: error });
   try {
+    const [previo] = await pool.query("SELECT estado FROM clientes WHERE id_cliente = ? LIMIT 1", [id]);
     const [result] = await pool.query("UPDATE clientes SET estado = 'Inactivo' WHERE id_cliente = ?", [id]);
     if (result.affectedRows === 0) {
       return res.status(404).json({ mensaje: "Cliente no encontrado" });
     }
-    registrarAccion(req.usuario.id_usuario, "Baja de cliente", `cliente:${id}`);
+    // Sin lectura previa (por ejemplo, en una prueba) el estado de antes se toma como Activo: asi la baja queda con su detalle.
+    const estadoAntes = previo && previo[0] && previo[0].estado ? previo[0].estado : "Activo";
+    registrarAccion(req.usuario.id_usuario, "Baja de cliente", `cliente:${id}`, diferencias({ estado: estadoAntes }, { estado: "Inactivo" }, ["estado"]));
     return res.json({ mensaje: "Cliente dado de baja" });
   } catch (err) {
     console.error(err);

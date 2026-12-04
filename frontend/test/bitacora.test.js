@@ -197,6 +197,10 @@ test("bitacora: con muchas filas pide la pagina elegida y exportar trae todas la
   assert.equal(lineas[0], "Fecha y hora,Acción,Persona,Usuario,Sobre,Cambios");
   assert.match(descargas[0].nombre, /^bitacora-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.match(texto(p.document.getElementById("avisos")), /Se exportaron 130 registros/);
+  // La descarga queda anotada en la bitacora (conjunto y cantidad, sin el contenido)
+  await esperarHasta(() => p.llamadas.some((l) => l.metodo === "POST" && l.ruta === "/bitacora/exportaciones"));
+  const aviso = p.llamadas.find((l) => l.metodo === "POST" && l.ruta === "/bitacora/exportaciones");
+  assert.deepEqual(aviso.body, { conjunto: "bitacora", filas: 130 });
 });
 
 test("bitacora: un Contador que llega a la direccion no ve nada ni llama a la API", async () => {
@@ -241,6 +245,48 @@ test("bitacora: el detalle del cambio se muestra bajo la accion como texto, con 
   assert.deepEqual(items(celdas[1]), [], "sin detalle no hay lista");
   assert.deepEqual(items(celdas[2]), ["campo_nuevo: (vacío) → x"], "un campo desconocido se muestra con su nombre");
   assert.deepEqual(items(celdas[3]), [], "un detalle que no es objeto se ignora");
+});
+
+test("bitacora: las altas, descargas y consultas muestran sus datos (no un antes/despues)", async () => {
+  const datos = [
+    {
+      ...registros[1],
+      id_bitacora: 9,
+      accion: "Registro de vencimiento",
+      entidad_afectada: "vencimiento:3",
+      detalle: { datos: { id_cliente: 12, tipo_obligacion: "PDT <i>621</i>", fecha_vencimiento: "2030-01-15" } },
+    },
+    {
+      ...registros[1],
+      id_bitacora: 10,
+      accion: "Exportacion de datos a CSV",
+      entidad_afectada: "exportacion:clientes",
+      detalle: { datos: { filas: 31 } },
+    },
+    {
+      ...registros[1],
+      id_bitacora: 11,
+      accion: "Consulta de documentos del expediente",
+      entidad_afectada: "expediente:4",
+      detalle: { datos: { documentos: 0 } },
+    },
+    { ...registros[2], id_bitacora: 12, detalle: { datos: "no es un objeto" } },
+  ];
+  const p = await abrirBitacora("Administrador", { "GET /bitacora": datos });
+  // Se busca cada fila por su accion: el orden en pantalla no importa para lo que se prueba
+  const fila = (accion) => filas(p.document, "tabla-bitacora").find((tr) => texto(tr.children[1]).startsWith(accion));
+  const items = (tr) => [...tr.children[1].querySelectorAll(".bitacora-cambios li")].map((li) => li.textContent);
+  assert.deepEqual(items(fila("Registro de vencimiento")), [
+    "Cliente n.º: 12",
+    "Obligación: PDT <i>621</i>",
+    "Fecha de vencimiento: 2030-01-15",
+  ]);
+  assert.equal(fila("Registro de vencimiento").querySelector("i"), null, "los valores se muestran como texto");
+  assert.deepEqual(items(fila("Exportación de datos")), ["Filas: 31"]);
+  assert.deepEqual(items(fila("Consulta de documentos")), ["Documentos: 0"], "un cero es un dato, no un vacio");
+  assert.deepEqual(items(fila("Rol de usuario")), [], "un detalle sin forma conocida se ignora");
+  assert.match(texto(fila("Exportación de datos").children[3]), /Exportación clientes/);
+  assert.match(texto(fila("Consulta de documentos").children[3]), /Expediente 4/);
 });
 
 test("bitacora: exportar incluye los cambios en su propia columna", async () => {

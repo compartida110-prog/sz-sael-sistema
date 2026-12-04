@@ -38,6 +38,7 @@ const PALABRAS_CON_TILDE = {
   ultimo: "último",
   digito: "dígito",
   generacion: "generación",
+  exportacion: "exportación",
   actualizacion: "actualización",
   sesion: "sesión",
   contrasena: "contraseña",

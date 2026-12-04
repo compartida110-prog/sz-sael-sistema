@@ -49,7 +49,9 @@ async function guardarCronograma(req, res) {
        ON DUPLICATE KEY UPDATE fecha_vencimiento = VALUES(fecha_vencimiento)`,
       [valores]
     );
-    registrarAccion(req.usuario.id_usuario, "Carga de cronograma", `cronograma:${periodo}`);
+    registrarAccion(req.usuario.id_usuario, "Carga de cronograma", `cronograma:${periodo}`, {
+      datos: { obligacion: obligacion.trim(), fechas_cargadas: filas.length },
+    });
     return res.status(201).json({ guardadas: filas.length });
   } catch (err) {
     console.error(err);
@@ -74,7 +76,9 @@ async function quitarCronograma(req, res) {
       [obligacion.trim(), leerPeriodo(periodo).inicio, fecha]
     );
     if (result.affectedRows === 0) return res.status(404).json({ mensaje: "No hay fechas del cronograma con esos datos" });
-    registrarAccion(req.usuario.id_usuario, "Quitar fechas del cronograma", `cronograma:${periodo}`);
+    registrarAccion(req.usuario.id_usuario, "Quitar fechas del cronograma", `cronograma:${periodo}`, {
+      datos: { obligacion: obligacion.trim(), fecha, digitos_quitados: result.affectedRows },
+    });
     return res.json({ eliminadas: result.affectedRows });
   } catch (err) {
     console.error(err);
@@ -161,7 +165,9 @@ async function generarVencimientos(req, res) {
       }
     }
     await conn.commit();
-    registrarAccion(req.usuario.id_usuario, `Generacion de ${creados} vencimientos del cronograma`, `cronograma:${periodo}`);
+    registrarAccion(req.usuario.id_usuario, `Generacion de ${creados} vencimientos del cronograma`, `cronograma:${periodo}`, {
+      datos: { creados, ya_existian: candidatos.length - creados, clientes_sin_fecha: sinFecha.length },
+    });
     const resumen = resumir(candidatos, sinFecha);
     return res.status(201).json({ simulado: false, creados, ...resumen, por_crear: 0, ya_existian: candidatos.length - creados });
   } catch (err) {

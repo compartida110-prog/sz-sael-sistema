@@ -182,7 +182,14 @@ function descargarArchivo(nombre, contenido, tipo) {
 }
 
 // Descarga "nombre-2026-12-03.csv" con las filas indicadas. Devuelve la cantidad exportada.
+// Tambien deja constancia en la bitacora de que se descargo (quien, que conjunto y cuantas filas): un archivo exportado sale del
+// sistema y ya no se puede controlar. Se avisa sin esperar y un fallo no cambia nada: la descarga ya ocurrio.
 function exportarCsv(nombreBase, columnas, filas) {
   descargarArchivo(`${nombreBase}-${hoyIso()}.csv`, construirCsv(columnas, filas), "text/csv;charset=utf-8");
+  if (typeof apiFetch === "function") {
+    apiFetch("/bitacora/exportaciones", { method: "POST", body: JSON.stringify({ conjunto: nombreBase, filas: filas.length }) }).catch(
+      () => {},
+    );
+  }
   return filas.length;
 }

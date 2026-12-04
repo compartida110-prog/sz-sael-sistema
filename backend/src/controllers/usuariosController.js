@@ -102,7 +102,9 @@ async function crearUsuarioNuevo(req, res) {
       rol,
       debeCambiarPassword: true,
     });
-    registrarAccion(req.usuario.id_usuario, "Usuario creado", `usuario:${usuarioLimpio} rol:${rol}`);
+    registrarAccion(req.usuario.id_usuario, "Usuario creado", `usuario:${usuarioLimpio} rol:${rol}`, {
+      datos: { nombres_apellidos: nombre, correo: correoLimpio, rol },
+    });
     return res.status(201).json({ id_usuario, mensaje: "Usuario creado. Debera elegir su propia contrasena al ingresar." });
   } catch (err) {
     if (err.duplicado) return res.status(409).json({ mensaje: err.message });
@@ -168,7 +170,7 @@ async function actualizarUsuario(req, res) {
       registrarAccion(req.usuario.id_usuario, "Rol de usuario cambiado", `${detalle} ${actual.rol}->${rol}`, diferencias(actual, { rol }, ["rol"]));
     }
     if (hayEstado && estado !== actual.estado) {
-      registrarAccion(req.usuario.id_usuario, estado === "Inactivo" ? "Usuario dado de baja" : "Usuario reactivado", detalle);
+      registrarAccion(req.usuario.id_usuario, estado === "Inactivo" ? "Usuario dado de baja" : "Usuario reactivado", detalle, diferencias(actual, { estado }, ["estado"]));
     }
     if (hayNombre || hayCorreo) {
       const nuevos = {};

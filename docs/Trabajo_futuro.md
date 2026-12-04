@@ -28,7 +28,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
 | Envio real de alertas (correo o WhatsApp) | Hoy una alerta solo se "marca como enviada"; nadie recibe el aviso | Alto |
-| Registrar tambien las consultas sensibles (ver un expediente, exportar) y ampliar el antes/despues a las altas, las bajas y el cronograma | La bitacora ya guarda el antes y el despues de editar clientes, cambiar el estado de un vencimiento y cambiar el rol, nombre o correo de un usuario; faltan las consultas y las exportaciones (hoy no dejan huella), el detalle de las demas acciones, y buscar dentro del detalle | Medio |
+| Registrar tambien las consultas de lectura corrientes (ver la ficha de un cliente, listar expedientes) y las descargas hechas fuera del navegador | Hoy se anotan las consultas mas sensibles (abrir los documentos de un expediente) y las descargas CSV, pero esta ultima constancia la envia el navegador: quien llame a la API directamente y arme su propio archivo no deja descarga anotada. Cerrarlo exigiria generar el CSV en el servidor | Bajo |
 | Generar el cronograma sin intervencion (tarea programada cada mes) y traer las fechas oficiales de SUNAT | Hoy el contador carga las fechas del mes y pulsa *Generar vencimientos*; los vencimientos ya generados no se actualizan si despues cambia una fecha | Medio |
 | Vencimientos recurrentes de otras periodicidades (anuales, trimestrales) y de personas naturales | El cronograma cubre las obligaciones mensuales de clientes juridicos con RUC de 11 digitos | Medio |
 

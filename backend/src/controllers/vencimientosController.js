@@ -151,7 +151,9 @@ async function crearVencimiento(req, res) {
       [result.insertId, dias]
     );
     await conn.commit();
-    registrarAccion(req.usuario.id_usuario, "Registro de vencimiento", `vencimiento:${result.insertId}`);
+    registrarAccion(req.usuario.id_usuario, "Registro de vencimiento", `vencimiento:${result.insertId}`, {
+      datos: { id_cliente: aEntero(id_cliente), tipo_obligacion: tipo_obligacion.trim(), fecha_vencimiento },
+    });
     return res.status(201).json({ id_vencimiento: result.insertId });
   } catch (err) {
     if (conn) await conn.rollback().catch(() => {});

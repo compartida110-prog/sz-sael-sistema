@@ -122,7 +122,7 @@ test("POST /api/usuarios", async (t) => {
     assert.notEqual(hash, usuarioNuevo.password);
     assert.equal(await bcrypt.compare(usuarioNuevo.password, hash), true);
     await new Promise((ok) => setImmediate(ok));
-    assert.deepEqual(bitacora(consultas), [[ID_ADMIN, "Usuario creado", "usuario:mquispe rol:Contador"]]);
+    assert.deepEqual(bitacora(consultas), [[ID_ADMIN, "Usuario creado", "usuario:mquispe rol:Contador", '{"datos":{"nombres_apellidos":"Maria Quispe","correo":"maria@estudio.pe","rol":"Contador"}}']]);
   });
 
   await t.test("rechaza datos invalidos con 400 y no inserta nada", async (t) => {
@@ -180,6 +180,7 @@ test("PATCH /api/usuarios/:id", async (t) => {
     await new Promise((ok) => setImmediate(ok));
     // el usuario simulado esta Activo: solo el primer cambio es un cambio real
     assert.deepEqual(bitacora(consultas).map((p) => p[1]), ["Usuario dado de baja"]);
+    assert.equal(bitacora(consultas)[0][3], '{"antes":{"estado":"Activo"},"despues":{"estado":"Inactivo"}}');
   });
 
   await t.test("un administrador no puede quitarse su propio rol ni darse de baja", async (t) => {

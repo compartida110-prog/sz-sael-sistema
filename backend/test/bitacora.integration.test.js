@@ -80,14 +80,14 @@ test("los filtros se pasan como parametros, nunca dentro del SQL", async (t) => 
   const r = await pedir(baseUrl, "?buscar=baja&id_usuario=2&entidad=cliente&desde=2026-12-01&hasta=2026-12-03");
   assert.equal(r.status, 200);
   const q = lista(consultas);
-  assert.deepEqual(q.params, ["%baja%", "%baja%", "%baja%", "%baja%", 2, "cliente:%", "2026-12-01", "2026-12-03", 25, 0]);
+  assert.deepEqual(q.params, ["%baja%", "%baja%", "%baja%", "%baja%", "%baja%", 2, "cliente:%", "2026-12-01", "2026-12-03", 25, 0]);
   assert.match(q.sql, /b\.id_usuario = \?/);
   assert.match(q.sql, /b\.fecha_hora >= \?/);
   assert.match(q.sql, /b\.fecha_hora < DATE_ADD\(\?, INTERVAL 1 DAY\)/);
   assert.ok(!q.sql.includes("baja") && !q.sql.includes("2026-12"), "los valores no se pegan al SQL");
   // el conteo usa los mismos filtros
   const conteo = consultas.find((c) => c.sql.includes("COUNT(*)"));
-  assert.equal(conteo.params.length, 8);
+  assert.equal(conteo.params.length, 9);
 });
 
 test("valores invalidos responden 400 sin tocar la base", async (t) => {

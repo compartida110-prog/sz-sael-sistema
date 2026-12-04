@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { registrarAccion } = require("../utils/bitacora");
 const { validarTexto, validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
 
 // Largos maximos y valores permitidos = docs/modelo_base_datos.sql (tablas expedientes y documentos)
@@ -41,6 +42,9 @@ async function crearExpediente(req, res) {
       "INSERT INTO expedientes (id_cliente, nombre, descripcion) VALUES (?, ?, ?)",
       [id, nombre.trim(), descripcion && descripcion.trim() ? descripcion.trim() : null]
     );
+    registrarAccion(req.usuario.id_usuario, "Registro de expediente", `expediente:${result.insertId}`, {
+      datos: { id_cliente: id, nombre: nombre.trim() },
+    });
     return res.status(201).json({ id_expediente: result.insertId });
   } catch (err) {
     if (err.code === "ER_NO_REFERENCED_ROW_2") {
@@ -60,6 +64,8 @@ async function listarDocumentos(req, res) {
       "SELECT * FROM documentos WHERE id_expediente = ? ORDER BY fecha_subida DESC",
       [id]
     );
+    // Consulta sensible: los documentos de un cliente. Queda anotado quien los abrio y cuantos habia.
+    registrarAccion(req.usuario.id_usuario, "Consulta de documentos del expediente", `expediente:${id}`, { datos: { documentos: rows.length } });
     return res.json(rows);
   } catch (err) {
     console.error(err);
@@ -88,6 +94,9 @@ async function registrarDocumento(req, res) {
       "INSERT INTO documentos (id_expediente, nombre_archivo, tipo_documento, ruta_archivo, id_usuario_subio) VALUES (?, ?, ?, ?, ?)",
       [id, nombre_archivo.trim(), tipo_documento, ruta_archivo.trim(), req.usuario.id_usuario]
     );
+    registrarAccion(req.usuario.id_usuario, "Registro de documento", `expediente:${id}`, {
+      datos: { nombre_archivo: nombre_archivo.trim(), tipo_documento },
+    });
     return res.status(201).json({ id_documento: result.insertId });
   } catch (err) {
     if (err.code === "ER_NO_REFERENCED_ROW_2") {

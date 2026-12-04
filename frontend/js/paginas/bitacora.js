@@ -13,6 +13,8 @@ const ENTIDADES = {
   alerta: "Alerta",
   cronograma: "Cronograma",
   usuario: "Usuario",
+  expediente: "Expediente",
+  exportacion: "Exportación",
 };
 
 // Solo el Administrador ve esta pantalla; si otro rol llega por una direccion escrita a mano, se le explica.
@@ -68,18 +70,39 @@ const CAMPOS = {
   estado: "Estado",
   fecha_cumplimiento: "Fecha de cumplimiento",
   rol: "Rol",
+  tipo_cliente: "Tipo de cliente",
+  numero_documento: "RUC / DNI",
+  id_cliente: "Cliente n.º",
+  tipo_obligacion: "Obligación",
+  fecha_vencimiento: "Fecha de vencimiento",
+  nombre: "Nombre",
+  nombre_archivo: "Archivo",
+  tipo_documento: "Tipo de documento",
+  documentos: "Documentos",
+  filas: "Filas",
+  obligacion: "Obligación",
+  fecha: "Fecha",
+  fechas_cargadas: "Fechas cargadas",
+  digitos_quitados: "Dígitos quitados",
+  creados: "Vencimientos creados",
+  ya_existian: "Ya existían",
+  clientes_sin_fecha: "Clientes sin fecha en el cronograma",
 };
 
-// { antes: {telefono: "900"}, despues: {telefono: "911"} } -> ["Teléfono: 900 → 911"]. Sin valor se lee "(vacío)".
-// Los registros anteriores a esta columna (o las acciones que no cambian datos) no traen detalle: no hay lineas.
+// Dos formas de detalle:
+//   cambio:  { antes: {telefono: "900"}, despues: {telefono: "911"} } -> ["Teléfono: 900 → 911"]. Sin valor se lee "(vacío)".
+//   datos:   { datos: {tipo_obligacion: "IGV", fecha_vencimiento: "2030-01-15"} } (altas, descargas, cronograma) -> ["Obligación: IGV", ...]
+// Los registros anteriores a esta columna (o las acciones sin datos que mostrar) no traen detalle: no hay lineas.
 function lineasDeDetalle(detalle) {
-  if (!detalle || typeof detalle !== "object" || !detalle.despues || typeof detalle.despues !== "object") return [];
-  const antes = detalle.antes && typeof detalle.antes === "object" ? detalle.antes : {};
+  if (!detalle || typeof detalle !== "object") return [];
   const valor = (v) => (v === null || v === undefined || v === "" ? "(vacío)" : String(v));
-  return Object.keys(detalle.despues).map((campo) => {
-    const nombre = Object.prototype.hasOwnProperty.call(CAMPOS, campo) ? CAMPOS[campo] : campo;
-    return `${nombre}: ${valor(antes[campo])} → ${valor(detalle.despues[campo])}`;
-  });
+  const nombreDe = (campo) => (Object.prototype.hasOwnProperty.call(CAMPOS, campo) ? CAMPOS[campo] : campo);
+  if (detalle.datos && typeof detalle.datos === "object") {
+    return Object.keys(detalle.datos).map((campo) => `${nombreDe(campo)}: ${valor(detalle.datos[campo])}`);
+  }
+  if (!detalle.despues || typeof detalle.despues !== "object") return [];
+  const antes = detalle.antes && typeof detalle.antes === "object" ? detalle.antes : {};
+  return Object.keys(detalle.despues).map((campo) => `${nombreDe(campo)}: ${valor(antes[campo])} → ${valor(detalle.despues[campo])}`);
 }
 
 function celdaSobre(entidad) {
