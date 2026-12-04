@@ -44,6 +44,22 @@ CREATE TABLE usuarios (
 );
 
 -- -------------------------------------------------------------------------
+-- Tabla: intentos_login
+-- Contrasenas incorrectas por usuario y direccion IP (migracion 006). Un bloqueo por intentos fallidos
+-- vale solo desde la direccion que se equivoco; el tope de todo el usuario vive en usuarios (migracion 004).
+-- -------------------------------------------------------------------------
+CREATE TABLE intentos_login (
+  id_usuario      INT NOT NULL,
+  ip              VARCHAR(45) NOT NULL COMMENT 'direccion desde la que se intento ingresar',
+  intentos        INT NOT NULL DEFAULT 0 COMMENT 'contrasenas incorrectas seguidas de este usuario desde esta direccion',
+  bloqueado_hasta DATETIME NULL COMMENT 'bloqueo temporal de este usuario desde esta direccion',
+  ultimo_intento  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_usuario, ip),
+  KEY idx_intentos_login_ultimo (ultimo_intento),
+  CONSTRAINT fk_intentos_login_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+-- -------------------------------------------------------------------------
 -- Tabla: clientes
 -- -------------------------------------------------------------------------
 CREATE TABLE clientes (

@@ -205,6 +205,7 @@ async function restablecerPassword(req, res) {
        intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = ?`,
       [hash, id]
     );
+    await pool.query("DELETE FROM intentos_login WHERE id_usuario = ?", [id]);
     registrarAccion(req.usuario.id_usuario, "Contrasena de usuario restablecida", `usuario:${actual.usuario}`);
     return res.json({ mensaje: "Contrasena restablecida. El usuario debera elegir una nueva al ingresar." });
   } catch (err) {
@@ -222,6 +223,7 @@ async function desbloquearUsuario(req, res) {
     const actual = await buscarUsuario(id);
     if (!actual) return res.status(404).json({ mensaje: "Usuario no encontrado" });
     await pool.query("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = ?", [id]);
+    await pool.query("DELETE FROM intentos_login WHERE id_usuario = ?", [id]);
     registrarAccion(req.usuario.id_usuario, "Usuario desbloqueado", `usuario:${actual.usuario}`);
     return res.json({ mensaje: "Usuario desbloqueado" });
   } catch (err) {

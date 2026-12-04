@@ -36,7 +36,7 @@ function validarConfiguracion(env = process.env, { exigirJwt = true } = {}) {
     errores.push(`PORT debe ser un numero entre 1 y 65535 (valor actual: "${env.PORT}").`);
   }
 
-  for (const nombre of ["LOGIN_MAX_INTENTOS", "LOGIN_VENTANA_MIN"]) {
+  for (const nombre of ["LOGIN_MAX_INTENTOS", "LOGIN_VENTANA_MIN", "LOGIN_USUARIO_MAX_INTENTOS", "LOGIN_USUARIO_MAX_INTENTOS_TOTAL", "LOGIN_USUARIO_BLOQUEO_MIN"]) {
     if (!vacio(env[nombre]) && !enteroPositivo(env[nombre])) {
       errores.push(`${nombre} debe ser un numero entero mayor que 0 (valor actual: "${env[nombre]}").`);
     }

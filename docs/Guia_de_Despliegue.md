@@ -62,6 +62,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > **`004_sesiones_revocables_y_bloqueo_por_usuario.sql` tambien es obligatoria** en una base anterior: agrega `version_sesion`, `intentos_fallidos` y `bloqueado_hasta` a `usuarios`, que el login y cada peticion autenticada leen. **Aplicarla antes de arrancar la version nueva de la API** (sin ella, nadie puede ingresar). Es segura de repetir; las sesiones abiertas siguen valiendo hasta que venzan o se cierren.
 >
 > **`005_bitacora_detalle_del_cambio.sql` tambien es obligatoria** en una base anterior: agrega la columna `bitacora.detalle` (JSON) donde se guarda el antes y el despues de cada cambio; la API la lee en cada consulta de la bitacora y la escribe al editar clientes, vencimientos y usuarios. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; las filas antiguas quedan sin detalle.
+>
+> **`006_bloqueo_por_usuario_y_equipo.sql` tambien es obligatoria** en una base anterior: crea la tabla `intentos_login` (contrasenas incorrectas por usuario y direccion IP), que el inicio de sesion consulta. **Aplicarla antes de arrancar la version nueva de la API** (sin ella, nadie puede ingresar; `npm run migrar` ya la incluye). Es segura de repetir y no toca datos. **Detras de nginx hay que definir `TRUST_PROXY=1`**: el bloqueo por equipo usa la direccion IP real de quien ingresa; sin eso todos compartirian la del proxy y se comportaria como un bloqueo del usuario entero.
 
 ## 3. Backend
 
@@ -84,8 +86,9 @@ Editar `.env` con los valores reales:
 | `CORS_ORIGIN` | Origenes del frontend que pueden llamar a la API desde el navegador, separados por comas y sin `/` final (por ejemplo `https://sistema.tu-dominio.com`). **Nunca `*`**. Si no se define, solo se acepta `http://localhost:8080` y `http://127.0.0.1:8080`. **No hace falta** si nginx publica el frontend y `/api` en el mismo dominio (como en el paso 4). Para probar en la PC con `npm start` del frontend, usar `http://localhost:5500` |
 | `LOGIN_MAX_INTENTOS` | Intentos de inicio de sesion **fallidos** permitidos por direccion IP en cada ventana (por defecto `10`). Pasado el limite la API responde 429 |
 | `LOGIN_VENTANA_MIN` | Duracion de esa ventana en minutos (por defecto `15`) |
-| `LOGIN_USUARIO_MAX_INTENTOS` | Contrasenas incorrectas **seguidas de un mismo usuario** antes de bloquearlo (por defecto `5`). Es aparte del limite por IP |
-| `LOGIN_USUARIO_BLOQUEO_MIN` | Minutos que dura ese bloqueo (por defecto `15`). Un administrador puede levantarlo antes desde *Usuarios* |
+| `LOGIN_USUARIO_MAX_INTENTOS` | Contrasenas incorrectas **seguidas de un mismo usuario desde una misma direccion IP** antes de bloquearlo **solo desde esa direccion** (por defecto `5`): el usuario sigue pudiendo ingresar desde otro equipo, asi que nadie puede dejar fuera a otra persona repitiendo su nombre. Es aparte del limite por IP |
+| `LOGIN_USUARIO_MAX_INTENTOS_TOTAL` | Contrasenas incorrectas seguidas de un mismo usuario **desde cualquier direccion** antes de bloquearlo en todas (por defecto `25`; debe ser mayor que el anterior). Frena un ataque repartido entre muchas direcciones |
+| `LOGIN_USUARIO_BLOQUEO_MIN` | Minutos que dura cualquiera de los dos bloqueos (por defecto `15`). Un administrador puede levantarlos antes desde *Usuarios* |
 | `EXIGIR_MIGRACIONES` | `true` o `false` (por defecto `false`). Al arrancar, la API siempre avisa si faltan migraciones de la base; con `true` ademas **no arranca** hasta que se apliquen (`npm run migrar`). Recomendado en produccion: evita levantar una version nueva sobre una base sin actualizar |
 | `TRUST_PROXY` | Numero de proxies de confianza delante de la API. **Con nginx poner `1`**; sin proxy dejarlo sin definir. Sin esto, el limite de intentos veria siempre la IP de nginx y todos los usuarios compartirian el mismo cupo |
 

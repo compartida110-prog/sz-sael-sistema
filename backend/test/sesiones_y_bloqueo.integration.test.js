@@ -32,6 +32,10 @@ function filaLogin(hash, extra = {}) {
     intentos_fallidos: 0,
     bloqueado: 0,
     segundos_de_bloqueo: 0,
+    ip_registrada: 0,
+    ip_intentos: 0,
+    ip_bloqueado: 0,
+    ip_segundos_de_bloqueo: 0,
     nombre_rol: "Administrador",
     ...extra,
   };
@@ -48,6 +52,10 @@ function baseDeLogin(t, fila) {
   return consultas;
 }
 const actualizaciones = (consultas) => consultas.filter((c) => c.sql.includes("UPDATE usuarios"));
+const porEquipo = (consultas) => consultas.filter((c) => c.sql.includes("INSERT INTO intentos_login"));
+const borrados = (consultas) => consultas.filter((c) => c.sql.startsWith("DELETE FROM intentos_login"));
+const bitacoraDe = (consultas) => consultas.filter((c) => c.sql.startsWith("INSERT INTO bitacora")).map((c) => c.params);
+const siguienteTurno = () => new Promise((ok) => setImmediate(ok));
 
 test("el token del login lleva la version de sesion del usuario", async (t) => {
   const { server, baseUrl } = await iniciarServidor(app);
@@ -146,7 +154,7 @@ test("cambiar la propia contrasena sube la version y entrega un token nuevo que 
   assert.match(actualizaciones(consultas)[0].sql, /version_sesion = version_sesion \+ 1/);
 });
 
-test("login: cada clave incorrecta suma un intento; al llegar al maximo se bloquea y se anota en la bitacora", async (t) => {
+test("login: cada clave incorrecta suma un intento del usuario; al llegar al tope de todo el usuario se bloquea y se anota en la bitacora", async (t) => {
   const { server, baseUrl } = await iniciarServidor(app);
   t.after(() => server.close());
   const hash = await bcrypt.hash("clave-buena-1", 4);
@@ -155,20 +163,71 @@ test("login: cada clave incorrecta suma un intento; al llegar al maximo se bloqu
   let r = await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" });
   assert.equal(r.status, 401);
   let u = actualizaciones(consultas)[0];
-  assert.deepEqual(u.params, [false, 15, false, 7], "no llega al maximo: solo suma");
+  assert.deepEqual(u.params, [false, 15, false, 7], "no llega al tope: solo suma");
   t.mock.restoreAll();
 
-  consultas = baseDeLogin(t, filaLogin(hash, { intentos_fallidos: 4 }));
+  consultas = baseDeLogin(t, filaLogin(hash, { intentos_fallidos: 24 }));
   r = await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" });
   assert.equal(r.status, 401, "el intento que bloquea sigue siendo una credencial invalida");
   u = actualizaciones(consultas)[0];
-  assert.deepEqual(u.params, [true, 15, true, 7], "es el quinto: bloquea 15 minutos y reinicia el contador");
+  assert.deepEqual(u.params, [true, 15, true, 7], "es el 25: bloquea al usuario 15 minutos y reinicia el contador");
   assert.match(u.sql, /bloqueado_hasta = IF\(\? , DATE_ADD\(NOW\(\), INTERVAL \? MINUTE\), bloqueado_hasta\)/);
-  await new Promise((ok) => setImmediate(ok));
-  assert.deepEqual(
-    consultas.filter((c) => c.sql.startsWith("INSERT INTO bitacora")).map((c) => c.params),
-    [[7, "Usuario bloqueado por intentos fallidos", "usuario:pepe"]],
-  );
+  await siguienteTurno();
+  assert.deepEqual(bitacoraDe(consultas), [[7, "Usuario bloqueado por intentos fallidos", "usuario:pepe"]]);
+});
+
+test("login: cinco claves incorrectas desde un mismo equipo lo bloquean solo desde ese equipo (el usuario no queda bloqueado)", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const hash = await bcrypt.hash("clave-buena-1", 4);
+
+  let consultas = baseDeLogin(t, filaLogin(hash, { intentos_fallidos: 1, ip_registrada: 1, ip_intentos: 1 }));
+  assert.equal((await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" })).status, 401);
+  let e = porEquipo(consultas)[0];
+  assert.equal(e.params[0], 7);
+  assert.match(e.params[1], /127\.0\.0\.1|::1/, "la direccion sale de la peticion");
+  assert.deepEqual([e.params[2], e.params[3]], [1, false], "no llega al maximo: suma un intento");
+  assert.deepEqual(actualizaciones(consultas)[0].params, [false, 15, false, 7], "el tope de todo el usuario no se alcanza");
+  t.mock.restoreAll();
+
+  consultas = baseDeLogin(t, filaLogin(hash, { intentos_fallidos: 4, ip_registrada: 1, ip_intentos: 4 }));
+  assert.equal((await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" })).status, 401);
+  e = porEquipo(consultas)[0];
+  assert.deepEqual([e.params[2], e.params[3], e.params[4], e.params[5], e.params[6], e.params[7]], [0, true, 15, true, 15, true], "es el quinto de este equipo: bloquea 15 minutos y reinicia");
+  assert.deepEqual(actualizaciones(consultas)[0].params, [false, 15, false, 7], "el usuario, visto desde cualquier equipo, sigue sin bloquearse");
+  await siguienteTurno();
+  assert.deepEqual(bitacoraDe(consultas), [[7, "Usuario bloqueado desde un equipo por intentos fallidos", "usuario:pepe"]]);
+});
+
+test("login: el conteo del equipo se pide por usuario y direccion; un intento de hace mas de un dia no cuenta", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const consultas = baseDeLogin(t, filaLogin(await bcrypt.hash("clave-buena-1", 4)));
+  await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" });
+  const seleccion = consultas.find((c) => c.sql.includes("FROM usuarios u"));
+  assert.match(seleccion.sql, /LEFT JOIN intentos_login il ON il\.id_usuario = u\.id_usuario AND il\.ip = \?/);
+  assert.match(seleccion.sql, /IF\(il\.ultimo_intento > DATE_SUB\(NOW\(\), INTERVAL 1 DAY\), il\.intentos, 0\) AS ip_intentos/);
+  assert.equal(seleccion.params.length, 2);
+  assert.equal(seleccion.params[1], "pepe");
+  assert.match(porEquipo(consultas)[0].sql, /intentos = IF\(\?, 0, IF\(ultimo_intento > DATE_SUB\(NOW\(\), INTERVAL 1 DAY\), intentos, 0\) \+ 1\)/);
+});
+
+test("login: desde un equipo bloqueado recibe 429 con su propio mensaje aunque la clave sea correcta, sin sumar ni emitir token", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const hash = await bcrypt.hash("clave-buena-1", 4);
+  const consultas = baseDeLogin(t, filaLogin(hash, { ip_registrada: 1, ip_bloqueado: 1, ip_segundos_de_bloqueo: 590 }));
+  for (const password of ["clave-buena-1", "mala"]) {
+    const r = await post(baseUrl, "/api/auth/login", { usuario: "pepe", password });
+    assert.equal(r.status, 429, password);
+    const cuerpo = await r.json();
+    assert.equal(cuerpo.codigo, "USUARIO_BLOQUEADO", "el frontend ya muestra el mensaje con ese codigo");
+    assert.match(cuerpo.mensaje, /desde este equipo.*10 minutos/);
+    assert.doesNotMatch(cuerpo.mensaje, /administrador/, "no pide restablecer nada: el usuario no esta bloqueado");
+    assert.equal(cuerpo.token, undefined);
+  }
+  assert.equal(actualizaciones(consultas).length, 0);
+  assert.equal(porEquipo(consultas).length, 0);
 });
 
 test("login: un usuario bloqueado recibe 429 aunque la clave sea correcta, y no suma intentos ni emite token", async (t) => {
@@ -182,9 +241,11 @@ test("login: un usuario bloqueado recibe 429 aunque la clave sea correcta, y no 
     const cuerpo = await r.json();
     assert.equal(cuerpo.codigo, "USUARIO_BLOQUEADO");
     assert.match(cuerpo.mensaje, /10 minutos/);
+    assert.match(cuerpo.mensaje, /Usuario bloqueado/);
     assert.equal(cuerpo.token, undefined);
   }
   assert.equal(actualizaciones(consultas).length, 0);
+  assert.equal(porEquipo(consultas).length, 0);
 });
 
 test("login: un ingreso correcto reinicia los intentos; sin intentos previos no escribe nada", async (t) => {
@@ -200,6 +261,33 @@ test("login: un ingreso correcto reinicia los intentos; sin intentos previos no 
   consultas = baseDeLogin(t, filaLogin(hash, { intentos_fallidos: 0 }));
   assert.equal((await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "clave-buena-1" })).status, 200);
   assert.equal(actualizaciones(consultas).length, 0);
+  assert.equal(borrados(consultas).length, 0, "sin registro de esta direccion no borra nada");
+});
+
+test("login: un ingreso correcto borra el conteo de esa direccion (y solo de esa)", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const consultas = baseDeLogin(t, filaLogin(await bcrypt.hash("clave-buena-1", 4), { ip_registrada: 1, ip_intentos: 3 }));
+  assert.equal((await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "clave-buena-1" })).status, 200);
+  const b = borrados(consultas);
+  assert.equal(b.length, 1);
+  assert.match(b[0].sql, /WHERE id_usuario = \? AND ip = \?/);
+  assert.equal(b[0].params[0], 7);
+});
+
+test("login: al aparecer una direccion nueva se limpian los conteos viejos; con una conocida no", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const hash = await bcrypt.hash("clave-buena-1", 4);
+  let consultas = baseDeLogin(t, filaLogin(hash, { ip_registrada: 0 }));
+  await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" });
+  const limpieza = borrados(consultas);
+  assert.equal(limpieza.length, 1);
+  assert.match(limpieza[0].sql, /ultimo_intento < DATE_SUB\(NOW\(\), INTERVAL 7 DAY\) AND \(bloqueado_hasta IS NULL OR bloqueado_hasta < NOW\(\)\)/, "nunca borra un bloqueo vigente");
+  t.mock.restoreAll();
+  consultas = baseDeLogin(t, filaLogin(hash, { ip_registrada: 1, ip_intentos: 1 }));
+  await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" });
+  assert.equal(borrados(consultas).length, 0);
 });
 
 test("login: un usuario inexistente o inactivo no acumula intentos ni se bloquea", async (t) => {
@@ -209,6 +297,7 @@ test("login: un usuario inexistente o inactivo no acumula intentos ni se bloquea
   let consultas = baseDeLogin(t, filaLogin(hash, { estado: "Inactivo", intentos_fallidos: 4 }));
   assert.equal((await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" })).status, 401);
   assert.equal(actualizaciones(consultas).length, 0);
+  assert.equal(porEquipo(consultas).length, 0);
   t.mock.restoreAll();
   consultas = [];
   t.mock.method(pool, "query", async (sql, params) => {
@@ -217,20 +306,29 @@ test("login: un usuario inexistente o inactivo no acumula intentos ni se bloquea
   });
   assert.equal((await post(baseUrl, "/api/auth/login", { usuario: "nadie", password: "mala" })).status, 401);
   assert.equal(actualizaciones(consultas).length, 0);
+  assert.equal(porEquipo(consultas).length, 0);
 });
 
-test("login: el maximo de intentos y los minutos salen del entorno", async (t) => {
+test("login: los maximos (por equipo y totales) y los minutos salen del entorno", async (t) => {
   const { server, baseUrl } = await iniciarServidor(app);
   t.after(() => server.close());
   process.env.LOGIN_USUARIO_MAX_INTENTOS = "2";
+  process.env.LOGIN_USUARIO_MAX_INTENTOS_TOTAL = "3";
   process.env.LOGIN_USUARIO_BLOQUEO_MIN = "30";
   t.after(() => {
     delete process.env.LOGIN_USUARIO_MAX_INTENTOS;
+    delete process.env.LOGIN_USUARIO_MAX_INTENTOS_TOTAL;
     delete process.env.LOGIN_USUARIO_BLOQUEO_MIN;
   });
-  const consultas = baseDeLogin(t, filaLogin(await bcrypt.hash("clave-buena-1", 4), { intentos_fallidos: 1 }));
+  const hash = await bcrypt.hash("clave-buena-1", 4);
+  let consultas = baseDeLogin(t, filaLogin(hash, { intentos_fallidos: 1, ip_registrada: 1, ip_intentos: 1 }));
   await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" });
-  assert.deepEqual(actualizaciones(consultas)[0].params, [true, 30, true, 7]);
+  assert.deepEqual(actualizaciones(consultas)[0].params, [false, 30, false, 7], "1 + 1 < 3: el usuario aun no se bloquea");
+  assert.deepEqual(porEquipo(consultas)[0].params.slice(2), [0, true, 30, true, 30, true], "1 + 1 = 2: se bloquea ese equipo 30 minutos");
+  t.mock.restoreAll();
+  consultas = baseDeLogin(t, filaLogin(hash, { intentos_fallidos: 2, ip_registrada: 1, ip_intentos: 0 }));
+  await post(baseUrl, "/api/auth/login", { usuario: "pepe", password: "mala" });
+  assert.deepEqual(actualizaciones(consultas)[0].params, [true, 30, true, 7], "2 + 1 = 3: se bloquea el usuario completo");
 });
 
 test("desbloquear: solo Administrador; levanta el bloqueo sin tocar la contrasena y lo anota", async (t) => {
@@ -254,6 +352,7 @@ test("desbloquear: solo Administrador; levanta el bloqueo sin tocar la contrasen
   const u = actualizaciones(consultas)[0];
   assert.match(u.sql, /SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = \?/);
   assert.ok(!/password_hash/.test(u.sql));
+  assert.deepEqual(borrados(consultas).map((c) => c.params), [[5]], "tambien levanta los bloqueos por equipo de esa persona");
   await new Promise((ok) => setImmediate(ok));
   assert.deepEqual(
     consultas.filter((c) => c.sql.startsWith("INSERT INTO bitacora")).map((c) => c.params),

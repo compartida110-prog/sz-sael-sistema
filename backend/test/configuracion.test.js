@@ -49,9 +49,9 @@ test("PORT debe estar entre 1 y 65535", () => {
   }
 });
 
-test("LOGIN_MAX_INTENTOS y LOGIN_VENTANA_MIN deben ser enteros positivos", () => {
-  assert.deepEqual(validarConfiguracion({ ...buena, LOGIN_MAX_INTENTOS: "10", LOGIN_VENTANA_MIN: "15" }), []);
-  for (const nombre of ["LOGIN_MAX_INTENTOS", "LOGIN_VENTANA_MIN"]) {
+test("los limites de intentos de ingreso y sus minutos deben ser enteros positivos", () => {
+  assert.deepEqual(validarConfiguracion({ ...buena, LOGIN_MAX_INTENTOS: "10", LOGIN_VENTANA_MIN: "15", LOGIN_USUARIO_MAX_INTENTOS: "5", LOGIN_USUARIO_MAX_INTENTOS_TOTAL: "25", LOGIN_USUARIO_BLOQUEO_MIN: "15" }), []);
+  for (const nombre of ["LOGIN_MAX_INTENTOS", "LOGIN_VENTANA_MIN", "LOGIN_USUARIO_MAX_INTENTOS", "LOGIN_USUARIO_MAX_INTENTOS_TOTAL", "LOGIN_USUARIO_BLOQUEO_MIN"]) {
     for (const malo of ["abc", "0", "-5", "1.5"]) {
       assert.ok(conteniendo(validarConfiguracion({ ...buena, [nombre]: malo }), nombre), `${nombre}=${malo}`);
     }

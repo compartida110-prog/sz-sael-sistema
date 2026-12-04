@@ -223,6 +223,8 @@ test("POST /api/usuarios/:id/restablecer-password", async (t) => {
     assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 1, version_sesion = version_sesion \+ 1,\s+intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = \?/);
     assert.equal(await bcrypt.compare("nueva-provisoria-9", update.params[0]), true);
     assert.equal(update.params[1], 5);
+    const equipos = consultas.filter((c) => c.sql.startsWith("DELETE FROM intentos_login"));
+    assert.deepEqual(equipos.map((c) => c.params), [[5]], "tambien levanta los bloqueos por equipo");
     await new Promise((ok) => setImmediate(ok));
     assert.deepEqual(bitacora(consultas), [[ID_ADMIN, "Contrasena de usuario restablecida", "usuario:mquispe"]]);
   });
