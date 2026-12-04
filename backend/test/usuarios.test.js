@@ -101,7 +101,41 @@ test("errorDePassword: de 8 a 72 caracteres y distinta del usuario", () => {
   assert.match(errorDePassword(undefined), /obligatoria/);
   assert.match(errorDePassword(12345678), /obligatoria/);
   assert.match(errorDePassword("x".repeat(73)), /72/);
-  assert.equal(errorDePassword("x".repeat(72)), null);
+  assert.equal(errorDePassword("aB3$".repeat(18)), null, "72 caracteres justos");
   assert.match(errorDePassword("Admin1234", { usuario: "admin1234" }), /igual al nombre de usuario/);
   assert.match(errorDePassword("ñ".repeat(40)), /72/, "se cuentan bytes, no letras: bcrypt lee solo 72 bytes");
+});
+
+test("errorDePassword: rechaza claves conocidas, con o sin mayusculas, tildes y numeros al final", () => {
+  for (const clave of ["password", "Password123", "12345678", "123456789", "qwertyuiop", "Contraseña2026!", "CONTRASENA1", "admin1234", "Sael2026", "Peru2026", "holamundo", "Bienvenido1"]) {
+    assert.match(errorDePassword(clave), /demasiado (comun|simple)/, clave);
+  }
+  for (const clave of ["clave-segura-123", "Provisoria-2026-A", "Tomate-Azul-77", "nuevaClave2026", "mi gato come atun"]) {
+    assert.equal(errorDePassword(clave), null, clave);
+  }
+});
+
+test("errorDePassword: rechaza lo repetido o en secuencia", () => {
+  for (const clave of ["aaaaaaaa", "11111111", "abababab", "abcdefgh", "ABCDEFGHIJ", "87654321", "zyxwvuts", "asdfghjk", "qwertyui"]) {
+    assert.match(errorDePassword(clave), /demasiado simple/, clave);
+  }
+  assert.equal(errorDePassword("abcdefg1X"), null, "una secuencia dentro de una clave mas larga no la vuelve simple");
+});
+
+test("errorDePassword: no puede contener el nombre de usuario (desde 4 letras)", () => {
+  assert.match(errorDePassword("xx-Mariana-2026-yy", { usuario: "mariana" }), /contener el nombre de usuario/);
+  assert.match(errorDePassword("MARIANA-nueva-9", { usuario: "mariana" }), /contener el nombre de usuario/);
+  assert.equal(errorDePassword("ana-Tomate-77", { usuario: "ana" }), null, "un usuario de 3 letras aparece por casualidad y no cuenta");
+  assert.equal(errorDePassword("Tomate-Azul-77", { usuario: "mariana" }), null);
+});
+
+test("clavesComunes: las claves generadas por el panel (12 al azar, letras y numeros) siempre pasan", () => {
+  const letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";
+  const numeros = "23456789";
+  const todos = letras + numeros;
+  for (let i = 0; i < 2000; i++) {
+    let clave = letras[Math.floor(Math.random() * letras.length)] + numeros[Math.floor(Math.random() * numeros.length)];
+    while (clave.length < 12) clave += todos[Math.floor(Math.random() * todos.length)];
+    assert.equal(errorDePassword(clave), null, clave);
+  }
 });

@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
 const { esCorreoValido } = require("./validadores");
+const { esClaveComun, esClaveSimple } = require("./clavesComunes");
 
 const ROLES_VALIDOS = ["Administrador", "Contador", "Asistente"];
 
@@ -12,13 +13,20 @@ function costoBcrypt() {
 const MIN_PASSWORD = 8;
 const MAX_PASSWORD_BYTES = 72; // bcrypt solo lee los primeros 72 bytes: una clave mas larga parecera protegida y no lo estaria
 
-// Reglas de una contrasena NUEVA (alta de usuario, restablecimiento y cambio propio). Devuelve el mensaje de error o null.
+// Reglas de una contrasena NUEVA (alta de usuario, restablecimiento y cambio propio): de 8 a 72 caracteres, distinta del usuario y
+// sin contenerlo, no demasiado simple y no una clave comun (utils/clavesComunes.js). Devuelve el mensaje de error o null.
 // El login no la usa: alli solo se compara con el hash, para no impedir entrar a quien tiene una clave anterior.
 function errorDePassword(password, { usuario } = {}) {
   if (typeof password !== "string" || password === "") return "La contrasena es obligatoria";
   if (password.length < MIN_PASSWORD) return `La contrasena debe tener al menos ${MIN_PASSWORD} caracteres`;
   if (Buffer.byteLength(password, "utf8") > MAX_PASSWORD_BYTES) return `La contrasena no puede superar ${MAX_PASSWORD_BYTES} caracteres`;
   if (usuario && password.toLowerCase() === String(usuario).toLowerCase()) return "La contrasena no puede ser igual al nombre de usuario";
+  // Un usuario muy corto ("ana") aparece por casualidad dentro de claves buenas: solo cuenta desde 4 letras.
+  if (usuario && String(usuario).length >= 4 && password.toLowerCase().includes(String(usuario).toLowerCase())) {
+    return "La contrasena no puede contener el nombre de usuario";
+  }
+  if (esClaveSimple(password)) return "La contrasena es demasiado simple (caracteres repetidos o en secuencia, como 12345678 o qwertyui)";
+  if (esClaveComun(password)) return "La contrasena es demasiado comun: elija otra que no sea una clave conocida";
   return null;
 }
 

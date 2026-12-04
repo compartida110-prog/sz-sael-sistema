@@ -131,6 +131,9 @@ function recargarDesdeLaPrimera() {
   return cargarUsuarios();
 }
 
+// El servidor rechaza una clave nueva demasiado comun, simple o que contiene el usuario: se muestra junto al campo.
+const esErrorDeClave = (err) => err.status === 400 && /^La contraseña (es demasiado|no puede (contener|ser igual))/.test(err.message);
+
 // ---------- Contrasena provisional: generar y mostrar ----------
 // Sin caracteres que se confunden al leerlos (0/O, 1/l/I). Siempre lleva letras y numeros.
 function generarContrasena(largo = 12) {
@@ -263,6 +266,11 @@ document.getElementById("form-usuario").addEventListener("submit", async (e) => 
       document.getElementById("correo").focus();
       return;
     }
+    // La clave rechazada por ser comun, simple o contener el usuario es un problema de ese campo
+    if (esErrorDeClave(err) && marcarCampo("password", err.message)) {
+      document.getElementById("password").focus();
+      return;
+    }
     errorBox.textContent = err.message;
   }
 });
@@ -318,6 +326,10 @@ document.getElementById("form-restablecer").addEventListener("submit", async (e)
     document.getElementById("password-nueva").value = "";
     cargarUsuarios();
   } catch (err) {
+    if (esErrorDeClave(err) && marcarCampo("password-nueva", err.message)) {
+      document.getElementById("password-nueva").focus();
+      return;
+    }
     errorBox.textContent = err.message;
   }
 });

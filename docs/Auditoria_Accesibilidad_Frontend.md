@@ -167,3 +167,14 @@ Con `GET /api/alertas` paginado (`pagina`, `limite`, `orden`; `?activas=true` re
 - **Recorrido real por la interfaz:** el Panel muestra las cifras y la frase de la semana a partir de los resúmenes; Reportes muestra las cifras del periodo, el orden Z–A se pide al servidor, el filtro *Vencido* cambia cifras y filas a la vez, *Exportar CSV* descarga todas las filas y, al imprimir (medio `print`), el control de páginas no se muestra. No se cambió ningún dato.
 - **Limitación:** la impresión con páginas largas se probó en las pruebas automáticas (se dibujan todas las filas antes de llamar a `window.print()`), no con una base de cientos de vencimientos.
 - **Pendiente conocido:** el Calendario (Semana y Mes), la ficha del cliente y las listas desplegables siguen trayendo todos los registros; ver `docs/Trabajo_futuro.md`.
+
+## 14. Décima ronda: política de contraseñas
+
+Con las reglas nuevas para una contraseña **nueva** (no demasiado común, no demasiado simple, sin contener el usuario), su mensaje junto al campo y la ayuda actualizada en *Usuarios* y *Mi cuenta*:
+
+- **Pruebas automáticas:** 210 del frontend (jsdom) y 321 del backend, todas correctas. Las nuevas cubren la lista de claves comunes (con mayúsculas, tildes y números al final), lo repetido o en secuencia, el usuario contenido (desde 4 letras), que las claves que genera el panel (2000 al azar) siempre pasen, los 400 de las tres rutas (alta, restablecimiento y cambio propio), y en el frontend el mensaje con tilde junto al campo en las tres pantallas, sin repetirlo en el cuadro general, y que la contraseña actual incorrecta siga marcándose en su propio campo.
+- **Axe:** los mismos 49 estados, 0 violaciones; consola limpia y sin peticiones externas.
+- **Verificación real contra la API y MySQL reales (sin escribir datos):** cinco altas con claves débiles (`Password123`, `12345678`, `Peru2026`, una con el usuario dentro y `aaaaaaaaaa`) responden 400 con su motivo y no crean nada; un restablecimiento con `Bienvenido1` y un cambio propio con `Contrasena2026` también, y la clave real sigue sirviendo después.
+- **Recorrido real por la interfaz:** en *Usuarios*, una clave común muestra «La contraseña es demasiado común…» bajo el campo, con el campo marcado y el cuadro abierto; en *Mi cuenta*, `qwertyuiop` muestra «demasiado simple…» junto a la contraseña nueva.
+- **Hallazgo de la ronda:** el aviso de error de un campo con botón al lado (la clave con *Generar*) se dibujaba dentro de la fila y estrechaba el campo hasta casi cerrarlo; ya existía con el error de «al menos 8 caracteres». Ahora va debajo de la fila (`marcarCampo`).
+- **Limitación:** la lista de claves comunes es corta y escrita a mano; no consulta diccionarios grandes ni filtraciones conocidas, y las contraseñas no caducan. Ver `docs/Trabajo_futuro.md`.

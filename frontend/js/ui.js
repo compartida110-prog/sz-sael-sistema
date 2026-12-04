@@ -41,6 +41,7 @@ const PALABRAS_CON_TILDE = {
   actualizacion: "actualización",
   sesion: "sesión",
   contrasena: "contraseña",
+  comun: "común",
 };
 const LETRA = "A-Za-zÁÉÍÓÚÜÑáéíóúüñ";
 const PATRON_TILDES = new RegExp(`(^|[^${LETRA}])(${Object.keys(PALABRAS_CON_TILDE).join("|")})(?![${LETRA}])`, "gi");
@@ -331,7 +332,8 @@ function marcarCampo(idCampo, mensaje) {
     aviso = document.createElement("span");
     aviso.className = "campo__error";
     aviso.id = `error-campo-${idCampo}`;
-    campo.insertAdjacentElement("afterend", aviso);
+    // Un campo con boton al lado (.campo__fila, como la clave con "Generar") lleva el aviso debajo de la fila, no dentro de ella
+    (campo.closest(".campo__fila") || campo).insertAdjacentElement("afterend", aviso);
   }
   aviso.textContent = mensaje;
   campo.setAttribute("aria-invalid", "true");

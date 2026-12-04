@@ -136,6 +136,9 @@ test("POST /api/usuarios", async (t) => {
       { ...usuarioNuevo, password: "corta" },
       { ...usuarioNuevo, password: "x".repeat(73) },
       { ...usuarioNuevo, password: "MQuispe" },
+      { ...usuarioNuevo, password: "Contraseña2026" },
+      { ...usuarioNuevo, password: "12345678" },
+      { ...usuarioNuevo, password: "xx-MQuispe-2026" },
       { ...usuarioNuevo, password: undefined },
       { ...usuarioNuevo, password: 12345678 },
     ];
@@ -222,10 +225,17 @@ test("POST /api/usuarios/:id/restablecer-password", async (t) => {
     assert.deepEqual(bitacora(consultas), [[ID_ADMIN, "Contrasena de usuario restablecida", "usuario:mquispe"]]);
   });
 
+  await t.test("el mensaje dice por que se rechaza una clave comun", async (t) => {
+    baseFalsa(t);
+    const r = await llamar(baseUrl, "POST", "/api/usuarios/5/restablecer-password", { body: { password: "Password123" } });
+    assert.equal(r.status, 400);
+    assert.match((await r.json()).mensaje, /demasiado comun/);
+  });
+
   await t.test("no se aplica a uno mismo y exige una clave valida", async (t) => {
     const consultas = baseFalsa(t);
     assert.equal((await llamar(baseUrl, "POST", `/api/usuarios/${ID_ADMIN}/restablecer-password`, { body: { password: "nueva-provisoria-9" } })).status, 400);
-    for (const password of ["corta", "mquispe", "x".repeat(73), undefined, 12345678]) {
+    for (const password of ["corta", "mquispe", "x".repeat(73), undefined, 12345678, "Password123", "qwertyui"]) {
       assert.equal((await llamar(baseUrl, "POST", "/api/usuarios/5/restablecer-password", { body: { password } })).status, 400, String(password));
     }
     assert.equal(consultas.some((c) => c.sql.startsWith("UPDATE usuarios")), false);
@@ -265,6 +275,9 @@ test("PATCH /api/usuarios/yo/password (cambio propio)", async (t) => {
       { password_actual: "clave-actual-1", password_nueva: "corta" },
       { password_actual: "clave-actual-1", password_nueva: "clave-actual-1" },
       { password_actual: "clave-actual-1", password_nueva: "ADMIN" },
+      { password_actual: "clave-actual-1", password_nueva: "Admin2026" },
+      { password_actual: "clave-actual-1", password_nueva: "Bienvenido1" },
+      { password_actual: "clave-actual-1", password_nueva: "aaaaaaaaaa" },
       { password_actual: "clave-actual-1", password_nueva: "x".repeat(73) },
       { password_actual: "clave-actual-1" },
       { password_nueva: "clave-nueva-2026" },

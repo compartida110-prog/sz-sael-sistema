@@ -117,6 +117,7 @@ Las fechas del cronograma las ingresa el estudio; el sistema no las trae de SUNA
 | "Ya existe un cliente con ese numero de documento" | El cliente ya esta registrado; buscarlo en la lista. |
 | Aparece "No tiene permisos para esta accion" al guardar o dar de baja | Su rol no permite esa operacion (ver tabla de roles); pedir el cambio de rol o la gestion al administrador. |
 | Solo aparece *Mi cuenta* en el menu y un aviso pide elegir contrasena | Es la contrasena provisional: escribirla como "actual" y elegir una propia (ver [Mi cuenta](#12-mi-cuenta-y-contrasena)). |
+| "La contrasena es demasiado comun" o "demasiado simple" al crear, restablecer o cambiar una clave | Elegir otra: mejor una frase de varias palabras con un numero, o usar *Generar* (en *Usuarios*). |
 | "La contrasena actual no es correcta" al cambiarla | Revisar mayusculas y la contrasena que esta usando hoy; si la olvido, el administrador la restablece desde *Usuarios*. |
 | "Usuario bloqueado por demasiados intentos fallidos" al ingresar | Esperar los minutos que indica, o pedir a un administrador que lo desbloquee (*Usuarios*, *Desbloquear*). |
 | "Su sesion se cerro (cambio la contrasena o salio desde otro equipo)" | Fue un cierre de sesion hecho a proposito (Salir, cambio o restablecimiento de contrasena, baja); volver a ingresar. |
@@ -137,7 +138,7 @@ Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Cha
 *Mi cuenta* (ultima opcion del menu, para todos los roles) muestra su nombre, usuario y rol, y permite cambiar su contrasena:
 
 1. Escribir la **contrasena actual**, la **nueva** y repetir la nueva. *Mostrar contrasenas* deja ver lo escrito.
-2. La nueva debe tener **al menos 8 y como maximo 72 caracteres**, ser distinta de la actual y no ser igual a su nombre de usuario. Cada problema aparece junto a su campo; si la actual es incorrecta, el error sale en ese campo y la sesion sigue abierta.
+2. La nueva debe tener **al menos 8 y como maximo 72 caracteres**, ser distinta de la actual y no contener su nombre de usuario. Tampoco se aceptan claves **demasiado conocidas** (123456, password, contrasena2026, el nombre del estudio...) ni **demasiado simples** (aaaaaaaa, 12345678, qwertyui); el sistema lo explica junto al campo. Una frase con varias palabras y un numero (por ejemplo, *tomate-azul-77*) funciona bien. Cada problema aparece junto a su campo; si la actual es incorrecta, el error sale en ese campo y la sesion sigue abierta.
 3. Al guardar aparece "Contrasena actualizada". La proxima vez se ingresa con la nueva. Por seguridad, **cambiar la contrasena cierra las demas sesiones abiertas** de su usuario (la de este equipo sigue abierta); quien conociera la clave anterior queda fuera.
 
 Si ingreso con una **contrasena provisional**, un aviso arriba lo indica, el menu solo muestra *Mi cuenta* y cualquier otra direccion lo devuelve aqui. Al cambiarla, el sistema lo lleva al panel principal.

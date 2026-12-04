@@ -53,6 +53,8 @@ document.getElementById("form-password").addEventListener("submit", async (e) =>
     // La contrasena actual incorrecta es un problema de ese campo; el resto va en el cuadro general
     if (/actual no es correcta/i.test(err.message) && marcarCampo("password_actual", err.message))
       document.getElementById("password_actual").focus();
+    else if (/^La contraseña (es demasiado|no puede (contener|ser igual))/.test(err.message) && marcarCampo("password_nueva", err.message))
+      document.getElementById("password_nueva").focus();
     else errorBox.textContent = err.message;
     return;
   }

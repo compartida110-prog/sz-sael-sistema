@@ -402,3 +402,61 @@ test("ingreso: con una clave provisional el login lleva a Mi cuenta y sin ella a
     assert.equal(datos.usuario.debe_cambiar_password ? "pages/cuenta.html" : "pages/dashboard.html", esperado);
   }
 });
+
+// ---------- El servidor rechaza una clave nueva demasiado comun: se explica junto al campo ----------
+const rechazoDeClave = (mensaje) => () => ({ __status: 400, cuerpo: { mensaje } });
+
+test("nuevo usuario: una clave comun rechazada por el servidor se explica junto al campo, con tilde", async () => {
+  const p = await abrirUsuarios("Administrador", {
+    "POST /usuarios": rechazoDeClave("La contrasena es demasiado comun: elija otra que no sea una clave conocida"),
+  });
+  p.document.getElementById("btn-nuevo-usuario").click();
+  escribir(p, { nombres_apellidos: "Ana", correo: "ana@estudio.pe", usuario: "atorres", password: "Peru2026" });
+  enviar(p, "form-usuario");
+  await esperarHasta(() => mensajeDe(p, "password"));
+  assert.equal(mensajeDe(p, "password"), "La contraseña es demasiado común: elija otra que no sea una clave conocida");
+  assert.equal(p.document.getElementById("password").getAttribute("aria-invalid"), "true");
+  // el aviso va debajo de la fila "clave + Generar", no dentro de ella (apretaria el campo)
+  assert.equal(p.document.getElementById("error-campo-password").previousElementSibling.className, "campo__fila");
+  assert.equal(texto(p.document.getElementById("error-usuario")), "", "no se repite en el cuadro general");
+  assert.ok(p.document.getElementById("modal-bg").classList.contains("open"));
+});
+
+test("restablecer: una clave que contiene el usuario se explica junto al campo", async () => {
+  const p = await abrirUsuarios("Administrador", {
+    "POST /usuarios/2/restablecer-password": rechazoDeClave("La contrasena no puede contener el nombre de usuario"),
+  });
+  botonesCon(p.document, "Restablecer contraseña")[1].click();
+  cambiar(p, "password-nueva", "xx-mquispe-2026");
+  enviar(p, "form-restablecer");
+  await esperarHasta(() => mensajeDe(p, "password-nueva"));
+  assert.equal(mensajeDe(p, "password-nueva"), "La contraseña no puede contener el nombre de usuario");
+  assert.ok(p.document.getElementById("modal-restablecer").classList.contains("open"));
+});
+
+test("mi cuenta: una clave comun rechazada por el servidor se explica junto a la contrasena nueva", async () => {
+  const p = await abrirPagina("pages/cuenta.html", {
+    rol: "Contador",
+    rutas: {
+      "PATCH /usuarios/yo/password": rechazoDeClave(
+        "La contrasena es demasiado simple (caracteres repetidos o en secuencia, como 12345678 o qwertyui)",
+      ),
+    },
+  });
+  escribir(p, { password_actual: "actual-123", password_nueva: "qwertyui", password_repetida: "qwertyui" });
+  enviar(p, "form-password");
+  await esperarHasta(() => mensajeDe(p, "password_nueva"));
+  assert.match(mensajeDe(p, "password_nueva"), /^La contraseña es demasiado simple/);
+  assert.equal(texto(p.document.getElementById("error-password")), "");
+});
+
+test("mi cuenta: la contrasena actual incorrecta sigue marcandose en su propio campo", async () => {
+  const p = await abrirPagina("pages/cuenta.html", {
+    rol: "Contador",
+    rutas: { "PATCH /usuarios/yo/password": rechazoDeClave("La contrasena actual no es correcta") },
+  });
+  escribir(p, { password_actual: "mala-1234", password_nueva: "nueva-clave-456", password_repetida: "nueva-clave-456" });
+  enviar(p, "form-password");
+  await esperarHasta(() => mensajeDe(p, "password_actual"));
+  assert.equal(mensajeDe(p, "password_nueva"), undefined);
+});
