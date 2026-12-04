@@ -84,6 +84,8 @@ async function obtenerCliente(req, res) {
     if (rows.length === 0) {
       return res.status(404).json({ mensaje: "Cliente no encontrado" });
     }
+    // Consulta sensible: abrir la ficha (RUC/DNI, telefono, correo, direccion). Queda anotado quien la abrio.
+    registrarAccion(req.usuario.id_usuario, "Consulta de ficha de cliente", `cliente:${id}`);
     return res.json(rows[0]);
   } catch (err) {
     log.error("Error al atender la peticion", err);

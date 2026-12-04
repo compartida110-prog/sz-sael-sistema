@@ -22,11 +22,13 @@ async function listarPorCliente(req, res) {
   try {
     if (!paginacion.paginar) {
       const [rows] = await pool.query(base, [id]);
+      registrarAccion(req.usuario.id_usuario, "Consulta de expedientes del cliente", `cliente:${id}`, { datos: { expedientes: rows.length } });
       return res.json(rows.map(comoNumero));
     }
     const { pagina, limite, desplazamiento } = paginacion;
     const [[{ total }]] = await pool.query("SELECT COUNT(*) AS total FROM expedientes WHERE id_cliente = ?", [id]);
     const [rows] = await pool.query(`${base} LIMIT ? OFFSET ?`, [id, limite, desplazamiento]);
+    if (pagina === 1) registrarAccion(req.usuario.id_usuario, "Consulta de expedientes del cliente", `cliente:${id}`, { datos: { expedientes: Number(total) } });
     return res.json(respuestaPaginada(rows.map(comoNumero), Number(total), { pagina, limite }));
   } catch (err) {
     log.error("Error al atender la peticion", err);

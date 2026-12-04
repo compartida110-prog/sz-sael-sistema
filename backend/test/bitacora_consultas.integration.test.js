@@ -52,6 +52,44 @@ test("abrir los documentos de un expediente queda anotado con cuantos habia", as
   ]);
 });
 
+test("abrir la ficha de un cliente y listar sus expedientes quedan anotados; un cliente inexistente no", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  let consultas = baseFalsa(t, { "SELECT * FROM clientes": [[{ id_cliente: 5, razon_social_nombres: "Andinas SAC" }]] });
+  let r = await llamar(baseUrl, "GET", "/api/clientes/5", { rol: "Asistente" });
+  assert.equal(r.status, 200);
+  await esperarAnotaciones();
+  assert.deepEqual(anotaciones(consultas), [{ usuario: 1, accion: "Consulta de ficha de cliente", entidad: "cliente:5", detalle: null }]);
+  t.mock.restoreAll();
+
+  consultas = baseFalsa(t, { "SELECT * FROM clientes": [[]] });
+  r = await llamar(baseUrl, "GET", "/api/clientes/999");
+  assert.equal(r.status, 404);
+  await esperarAnotaciones();
+  assert.deepEqual(anotaciones(consultas), [], "no se anota la consulta de algo que no existe");
+  t.mock.restoreAll();
+
+  // Sin paginar: se anota cuantos expedientes entrego.
+  consultas = baseFalsa(t, { "SELECT e.*": [[{ id_expediente: 1, total_documentos: "0" }, { id_expediente: 2, total_documentos: "1" }]] });
+  r = await llamar(baseUrl, "GET", "/api/clientes/5/expedientes");
+  assert.equal(r.status, 200);
+  await esperarAnotaciones();
+  assert.deepEqual(anotaciones(consultas), [
+    { usuario: 1, accion: "Consulta de expedientes del cliente", entidad: "cliente:5", detalle: { datos: { expedientes: 2 } } },
+  ]);
+  t.mock.restoreAll();
+
+  // Paginado: solo la primera pagina se anota (pasar de pagina no llena la bitacora).
+  const paginado = { "SELECT COUNT(*)": [[{ total: 40 }]], "SELECT e.*": [[{ id_expediente: 1, total_documentos: "0" }]] };
+  consultas = baseFalsa(t, paginado);
+  await llamar(baseUrl, "GET", "/api/clientes/5/expedientes?pagina=1&limite=25");
+  await llamar(baseUrl, "GET", "/api/clientes/5/expedientes?pagina=2&limite=25");
+  await esperarAnotaciones();
+  assert.deepEqual(anotaciones(consultas), [
+    { usuario: 1, accion: "Consulta de expedientes del cliente", entidad: "cliente:5", detalle: { datos: { expedientes: 40 } } },
+  ]);
+});
+
 test("un expediente o un documento nuevo se anotan con sus datos", async (t) => {
   const { server, baseUrl } = await iniciarServidor(app);
   t.after(() => server.close());
