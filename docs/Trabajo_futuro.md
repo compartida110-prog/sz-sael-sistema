@@ -10,7 +10,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 |---|---|---|
 | Que el tope total de intentos por usuario (25 desde cualquier direccion) no se pueda usar para bloquear a otros a proposito, tampoco en instalaciones sin correo | Desde una sola direccion ya no se puede dejar fuera a nadie (el bloqueo vale solo para ese equipo). Con el correo configurado, quien llegue al tope de 25 recibe un aviso y puede desbloquearse solo eligiendo una contrasena nueva con el enlace. Sin correo configurado, o contra una cuenta sin correo valido, sigue haciendo falta que un administrador lo desbloquee: ahi lo cerraria un CAPTCHA | Bajo |
 | Consultar filtraciones conocidas (por ejemplo Have I Been Pwned) al elegir una clave | La caducidad ya existe (`PASSWORD_MAX_DIAS`) y la lista de claves comunes se amplio, pero sigue siendo una lista local escrita a mano; consultar un servicio externo exige salida a internet desde el servidor y enviar parte del hash de cada clave nueva | Bajo |
-| Cifrar los archivos subidos en reposo, analizarlos en segundo plano para archivos grandes y mostrarlos en la ficha del cliente | La subida ya existe (tipo por contenido, limite de tamano, antivirus conectable con `ANTIVIRUS_CMD`, almacenamiento fuera del servidor web), pero los archivos se guardan sin cifrar (se confia en el cifrado del disco), el analisis corre durante la peticion y el boton Descargar esta solo en la pantalla Documentos, no en la ficha | Medio |
+| Cifrar los archivos subidos en reposo y analizarlos en segundo plano cuando son grandes | La subida ya existe (tipo por contenido, limite de tamano, antivirus conectable con `ANTIVIRUS_CMD`, almacenamiento fuera del servidor web), pero los archivos se guardan sin cifrar (se confia en el cifrado del disco) y el analisis corre durante la peticion | Medio |
 | Subir `jsdom` (pruebas del frontend) de la 26 a la 31 cuando se deje de probar con Node 20 | La 31 pide Node 22.22 o superior y la integracion continua prueba con Node 20 y 22; mientras tanto se queda en la 26 (sin vulnerabilidades conocidas). Dependabot avisara de las demas actualizaciones | Bajo |
 
 ## Datos y rendimiento
@@ -44,4 +44,4 @@ campos: cuando el backend las ofrezca, la pantalla correspondiente se agrega sin
 
 | Pendiente | Que necesita el frontend de la API | Estado en el frontend |
 |---|---|---|
-| Documento con archivo adjunto | Hecho: `POST /api/expedientes/:id/archivos` y `GET /api/documentos/:id/archivo` | La pantalla Documentos sube y descarga; falta el boton Descargar en la ficha del cliente |
+| Documento con archivo adjunto | Hecho: `POST /api/expedientes/:id/archivos` y `GET /api/documentos/:id/archivo` | La pantalla Documentos sube y descarga; la ficha del cliente descarga |

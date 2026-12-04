@@ -93,7 +93,7 @@ async function listarDocumentosDelCliente(req, res) {
       [id]
     );
     const [rows] = await pool.query(
-      `SELECT d.id_documento, d.id_expediente, d.nombre_archivo, d.tipo_documento, d.fecha_subida, e.nombre AS expediente
+      `SELECT d.id_documento, d.id_expediente, d.nombre_archivo, d.tipo_documento, d.fecha_subida, d.tamano_bytes, e.nombre AS expediente
        FROM documentos d JOIN expedientes e ON e.id_expediente = d.id_expediente
        WHERE e.id_cliente = ? ORDER BY d.fecha_subida DESC, d.id_documento DESC LIMIT ? OFFSET ?`,
       [id, limite, desplazamiento]

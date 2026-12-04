@@ -135,6 +135,7 @@ async function marcarCumplido(id, disparador) {
 }
 
 let expedientesActuales = null;
+let documentosDeLaPagina = [];
 
 // Documentos de todos los expedientes del cliente: una pagina del servidor, el mas reciente primero.
 async function cargarDocumentos() {
@@ -153,16 +154,23 @@ async function cargarDocumentos() {
       estadoLista("ficha-doc", "vacio", "Este cliente no tiene documentos", "");
       return;
     }
+    documentosDeLaPagina = r.datos;
     reemplazarFilas(
       "tabla-ficha-doc",
-      r.datos.map(
-        (d) => `<tr>
+      r.datos.map((d, i) => {
+        // Solo los documentos con archivo guardado en el servidor (tamano_bytes) se pueden descargar; los demas son una referencia.
+        const descargar =
+          d.tamano_bytes !== null && d.tamano_bytes !== undefined
+            ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="descargar" data-id="${i}" aria-label="Descargar ${escapeHtml(d.nombre_archivo)}">Descargar</button>`
+            : "";
+        return `<tr>
           <td class="celda-principal">${escapeHtml(d.nombre_archivo)}</td>
           <td>${escapeHtml(textoVisible(d.tipo_documento))}</td>
           <td>${escapeHtml(textoVisible(d.expediente))}</td>
           <td class="fecha">${escapeHtml(formatearFecha(d.fecha_subida))}</td>
-        </tr>`,
-      ),
+          <td class="acciones">${descargar}</td>
+        </tr>`;
+      }),
     );
     estadoLista("ficha-doc", null);
     paginadorDoc.mostrar(r);
@@ -170,6 +178,21 @@ async function cargarDocumentos() {
     mostrarErrorLista("ficha-doc", err);
   }
 }
+
+delegarAcciones(document.getElementById("tabla-ficha-doc"), {
+  descargar: async (i, boton) => {
+    const d = documentosDeLaPagina[i];
+    if (!d) return;
+    boton.disabled = true;
+    try {
+      await apiDescargar(`/documentos/${Number(d.id_documento)}/archivo`, d.nombre_archivo);
+    } catch (err) {
+      mostrarAviso(err.message, "error");
+    } finally {
+      boton.disabled = false;
+    }
+  },
+});
 
 // Expedientes (cada uno con su cantidad de documentos, en la misma consulta) y, aparte, los documentos del cliente
 async function cargarExpedientes() {

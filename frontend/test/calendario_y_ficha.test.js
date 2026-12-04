@@ -398,6 +398,7 @@ const rutasFicha = {
       nombre_archivo: "igv_nov.pdf",
       tipo_documento: "Declaracion",
       fecha_subida: "2026-12-01T10:00:00.000Z",
+      tamano_bytes: 4096,
     },
     {
       id_documento: 2,
@@ -594,4 +595,22 @@ test("clientes: el nombre de cada cliente lleva a su ficha", async () => {
   const enlace = filas(p.document, "tabla-clientes")[0].querySelector("a.enlace-cliente");
   assert.equal(enlace.getAttribute("href"), "cliente.html?id=7");
   assert.equal(enlace.textContent, "Comercial Andina SAC");
+});
+
+test("ficha: los documentos con archivo guardado se pueden descargar desde la ficha", async () => {
+  const p = await abrirFicha({ rutas: { ...rutasFicha, "GET /documentos/1/archivo": { ok: true } } });
+  await esperarHasta(() => filas(p.document, "tabla-ficha-doc").length === 2);
+  const filasDoc = filas(p.document, "tabla-ficha-doc");
+  const botones = filasDoc.map((f) => f.querySelectorAll("button").length);
+  assert.equal(botones[0], 1, "el que tiene archivo");
+  assert.ok(
+    botones.slice(1).every((n) => n === 0),
+    "los que son solo referencia no tienen boton",
+  );
+  const entregados = [];
+  p.window.guardarBlob = (blob, nombre) => entregados.push(nombre);
+  filasDoc[0].querySelector("button").click();
+  await esperarHasta(() => entregados.length === 1);
+  assert.equal(entregados[0], "igv_nov.pdf");
+  assert.ok(p.llamadas.some((l) => l.metodo === "GET" && l.ruta === "/documentos/1/archivo"));
 });
