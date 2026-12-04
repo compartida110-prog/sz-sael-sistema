@@ -235,6 +235,42 @@ async function apiFetch(path, options = {}) {
   throw errorApi(data.mensaje || "No se pudo completar la solicitud.", resp.status);
 }
 
+// Sube un archivo (File) como cuerpo binario de la peticion; la API lo revisa (tipo por contenido, tamano, antivirus) antes de guardarlo.
+function apiSubirArchivo(path, archivo) {
+  return apiFetch(path, { method: "POST", headers: { "Content-Type": archivo.type || "application/octet-stream" }, body: archivo });
+}
+
+// Entrega un archivo que ya esta en memoria como descarga del navegador (aparte para poder probarlo sin navegador real).
+function guardarBlob(blob, nombre) {
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Descarga un archivo de la API (la sesion va en la cookie, asi que no basta con un enlace: se pide con fetch y se entrega como descarga).
+async function apiDescargar(path, nombre) {
+  let resp;
+  try {
+    resp = await fetch(`${API_BASE_URL}${path}`, { headers: CABECERA_CLIENTE, credentials: "include" });
+  } catch (e) {
+    throw errorApi("No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.", 0);
+  }
+  if (!resp.ok) {
+    const data = await resp.json().catch(() => ({}));
+    if (resp.status === 401 && haySesion()) {
+      expirarSesion("Su sesión expiró. Inicie sesión de nuevo.");
+      throw errorApi("Sesión expirada", 401);
+    }
+    throw errorApi(data.mensaje || "No se pudo descargar el archivo.", resp.status);
+  }
+  guardarBlob(await resp.blob(), nombre);
+}
+
 async function login(usuario, password) {
   borrarSesionLocal(); // restos de una sesion anterior: un 401 aqui son credenciales incorrectas, no una sesion vencida
   const data = await apiFetch("/auth/login", {

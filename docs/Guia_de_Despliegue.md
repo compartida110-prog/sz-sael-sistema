@@ -75,6 +75,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 
 > **`012_cronograma_por_tipo_de_cliente.sql` es obligatoria** en una base anterior: agrega `cronograma_obligaciones.aplica_a` (empresas o personas naturales), que leen la lista y la carga del cronograma. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; las fechas ya cargadas quedan como de empresas, que es a quienes se aplicaban.
 
+> **`013_archivos_de_documentos.sql` es obligatoria** en una base anterior: agrega a `documentos` las columnas del archivo guardado (`archivo_guardado`, `tipo_mime`, `tamano_bytes`, `sha256`), que devuelven los listados de documentos. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; los documentos existentes quedan como solo referencia.
+
 > **`011_correo_recuperacion_y_alertas.sql` solo hace falta antes de configurar el correo** (`SMTP_HOST`): crea la tabla `recuperaciones_password` y agrega a `alertas` las columnas `canal`, `destinatario` y `error_envio`. Sin correo configurado el sistema no las usa. `npm run migrar` ya la incluye y es segura de repetir.
 
 ## 3. Backend
@@ -188,6 +190,18 @@ Con `SMTP_HOST` configurado (y la migracion 011 aplicada) se activan dos funcion
 
 **Antes de activar el envio a clientes**: son mensajes automaticos a terceros. Confirme que los clientes aceptaron recibir avisos en el correo registrado (la ley peruana de proteccion de datos personales pide su consentimiento para tratar su correo con esta finalidad) y use un remitente de su propio dominio con SPF/DKIM configurados, o los avisos terminaran en correo no deseado.
 
+### Archivos de los expedientes (subir y descargar)
+
+Es opcional y esta apagado por defecto: sin `UPLOADS_DIR` solo se registra la referencia del documento, como siempre. Para activarlo, defina en el `.env` (con la migracion 013 aplicada):
+
+- `UPLOADS_DIR`: carpeta donde se guardan los archivos. Debe estar **fuera** de la carpeta del frontend (nunca se sirve como pagina: se entregan solo por la API autenticada, siempre como adjunto) y ser escribible solo por el usuario que corre la API. Con Docker ya viene configurada (`/app/archivos`, en el volumen `archivos`).
+- `UPLOAD_MAX_MB`: tamano maximo por archivo (10 por defecto, tope 100). **nginx debe permitir un poco mas**: `client_max_body_size 12m;` dentro de `location /api/` (en la imagen Docker ya esta); con el limite por defecto de nginx (1 MB) las subidas fallan.
+- `ANTIVIRUS_CMD` (recomendado): comando que revisa cada archivo antes de guardarlo; `{archivo}` es donde va la ruta. Convencion de salida: `0` limpio, `1` infectado, cualquier otra = no se pudo revisar (la subida se rechaza: no se acepta lo que no se pudo analizar). Se ejecuta sin shell; lo que va entre comillas dobles es una sola parte. Ejemplo con ClamAV: `ANTIVIRUS_CMD=clamdscan --no-summary --fdpass {archivo}`. Sin esta variable los archivos se guardan sin analisis antivirus (el tipo y el tamano se validan igual).
+
+Lo que el sistema garantiza: solo se aceptan PDF, PNG, JPG, DOC, DOCX, XLS y XLSX y el **contenido** debe corresponder a la extension (un ejecutable renombrado a `.pdf` se rechaza); el archivo se guarda con un nombre al azar (el nombre original queda en la base, no en el disco); si el antivirus o la base fallan no queda un archivo a medias; y cada subida y descarga queda en la Bitacora. Lo que **no** hace: no descomprime ni inspecciona el interior de los Office (para eso esta el antivirus) y no cifra los archivos en disco (use el cifrado del disco o del volumen).
+
+**Respaldos:** `npm run respaldar` respalda solo la base de datos. Incluya la carpeta `UPLOADS_DIR` en la copia de seguridad del servidor (con Docker, el volumen `archivos`); sin ella, tras una restauracion los documentos existirian en la base pero sus archivos no.
+
 ### Generar el cronograma cada mes sin intervencion
 
 `npm run generar-cronograma` crea los vencimientos (y sus alertas) de un mes con las fechas ya cargadas en la pantalla *Cronograma*, igual que el boton *Generar vencimientos*: `-- --siguiente` genera el mes que viene (para tenerlo listo antes), `-- --periodo=AAAA-MM` uno concreto, `-- --dias=N` los dias de anticipacion de las alertas (5 por defecto) y `-- --simular` solo cuenta lo que crearia. Es segura de repetir (no duplica). Programela el dia 1 de cada mes, por ejemplo `0 7 1 * *  cd /ruta/sz-sael/backend && npm run generar-cronograma --silent >> /var/log/sz-sael-cronograma.log 2>&1`. Sale con codigo 1, y lo explica en su salida, si el mes no tiene fechas cargadas (no crea nada) o si hay clientes juridicos activos sin fecha para su ultimo digito. Las fechas oficiales las sigue cargando el contador: el sistema no las baja de la SUNAT.
@@ -226,6 +240,7 @@ server {
     index index.html;
 
     location /api/ {
+        client_max_body_size 12m;   # subida de archivos de expedientes (UPLOAD_MAX_MB + margen)
         proxy_pass http://127.0.0.1:4000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;

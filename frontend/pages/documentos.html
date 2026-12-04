@@ -61,7 +61,7 @@
           <div id="lista-documentos" class="tabla-contenedor" role="region" tabindex="0" aria-label="Tabla de documentos" hidden>
             <table class="tabla" id="tabla-documentos">
               <caption class="solo-lectores">Documentos del expediente seleccionado</caption>
-              <thead><tr><th scope="col">Archivo</th><th scope="col">Tipo</th><th scope="col">Fecha</th></tr></thead>
+              <thead><tr><th scope="col">Archivo</th><th scope="col">Tipo</th><th scope="col">Fecha</th><th scope="col"><span class="solo-lectores">Acciones</span></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -109,8 +109,13 @@
           </select>
         </div>
         <div class="campo">
-          <label for="doc_ruta">Ruta / referencia del archivo</label>
-          <input id="doc_ruta" required maxlength="255" placeholder="Ej. /expedientes/2026/declaracion_2026.pdf" autocomplete="off">
+          <label for="doc_archivo">Archivo <span class="opcional">(opcional)</span></label>
+          <input id="doc_archivo" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" aria-describedby="ayuda-archivo">
+          <p class="campo__ayuda" id="ayuda-archivo">PDF, imagen (PNG, JPG), Word o Excel, de hasta 10 MB. Se revisa antes de guardarse. Sin archivo, solo se registra la referencia.</p>
+        </div>
+        <div class="campo">
+          <label for="doc_ruta">Ruta / referencia del archivo <span class="opcional" id="ruta-opcional" hidden>(opcional con archivo)</span></label>
+          <input id="doc_ruta" maxlength="255" placeholder="Ej. /expedientes/2026/declaracion_2026.pdf" autocomplete="off">
         </div>
         <div class="error-msg" id="error-documento" role="alert"></div>
         <div class="modal__acciones">

@@ -15,6 +15,9 @@ COPY backend/scripts ./scripts
 # La API compara estas migraciones con las aplicadas (aviso al arrancar) y `npm run migrar` las aplica
 COPY docs/migraciones /app/docs/migraciones
 
+# Carpeta de los archivos subidos (UPLOADS_DIR): vive en un volumen y solo la lee el usuario sin privilegios
+RUN mkdir -p /app/archivos && chown node:node /app/archivos
+
 USER node
 EXPOSE 4000
 

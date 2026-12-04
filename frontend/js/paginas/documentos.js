@@ -23,12 +23,20 @@ function filaExpediente(e) {
   </tr>`;
 }
 
-function filaDocumento(d) {
+let documentosActuales = [];
+
+// Los documentos con archivo guardado en el servidor (tamano_bytes) tienen boton Descargar; los demas son solo una referencia.
+function filaDocumento(d, i) {
   const fecha = d.fecha_subida ? formatearFecha(d.fecha_subida) : "";
+  const descargar =
+    d.tamano_bytes !== null && d.tamano_bytes !== undefined
+      ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="descargar" data-id="${i}" aria-label="Descargar ${escapeHtml(d.nombre_archivo)}">Descargar</button>`
+      : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(d.nombre_archivo)}</td>
     <td>${escapeHtml(textoVisible(d.tipo_documento))}</td>
     <td class="fecha">${escapeHtml(fecha)}</td>
+    <td class="acciones">${descargar}</td>
   </tr>`;
 }
 
@@ -84,6 +92,7 @@ async function seleccionarExpediente(idExpediente, nombre) {
       );
       return;
     }
+    documentosActuales = documentos;
     reemplazarFilas("tabla-documentos", documentos.map(filaDocumento));
     estadoLista("documentos", null);
   } catch (err) {
@@ -95,6 +104,21 @@ delegarAcciones(document.getElementById("tabla-expedientes"), {
   abrir: (id) => {
     const e = expedientesActuales.find((x) => x.id_expediente === id);
     if (e) seleccionarExpediente(id, textoVisible(e.nombre));
+  },
+});
+
+delegarAcciones(document.getElementById("tabla-documentos"), {
+  descargar: async (i, boton) => {
+    const d = documentosActuales[i];
+    if (!d) return;
+    boton.disabled = true;
+    try {
+      await apiDescargar(`/documentos/${Number(d.id_documento)}/archivo`, d.nombre_archivo);
+    } catch (err) {
+      mostrarAviso(err.message, "error");
+    } finally {
+      boton.disabled = false;
+    }
   },
 });
 
@@ -145,25 +169,43 @@ document.getElementById("form-expediente").addEventListener("submit", async (e) 
   }
 });
 
+// Al elegir un archivo, su nombre pasa al campo Nombre (si esta vacio) y la ruta deja de ser obligatoria.
+const campoArchivo = document.getElementById("doc_archivo");
+campoArchivo.addEventListener("change", () => {
+  const archivo = campoArchivo.files[0];
+  document.getElementById("ruta-opcional").hidden = !archivo;
+  if (archivo && !document.getElementById("doc_nombre").value.trim()) document.getElementById("doc_nombre").value = archivo.name;
+});
+
 document.getElementById("form-documento").addEventListener("submit", async (e) => {
   e.preventDefault();
   const errorBox = document.getElementById("error-documento");
   errorBox.textContent = "";
+  const archivo = campoArchivo.files[0];
   if (!validarFormulario(e.target)) return;
+  if (!archivo && !document.getElementById("doc_ruta").value.trim()) {
+    marcarCampo("doc_ruta", "Indique la ruta o seleccione un archivo.");
+    document.getElementById("doc_ruta").focus();
+    return;
+  }
+  const nombre = document.getElementById("doc_nombre").value;
+  const tipo = document.getElementById("doc_tipo").value;
   try {
-    await conBotonOcupado(e.target.querySelector("[type=submit]"), "Guardando…", () =>
-      apiFetch(`/expedientes/${expedienteActual}/documentos`, {
-        method: "POST",
-        body: JSON.stringify({
-          nombre_archivo: document.getElementById("doc_nombre").value,
-          tipo_documento: document.getElementById("doc_tipo").value,
-          ruta_archivo: document.getElementById("doc_ruta").value,
-        }),
-      }),
+    await conBotonOcupado(e.target.querySelector("[type=submit]"), archivo ? "Subiendo…" : "Guardando…", () =>
+      archivo
+        ? apiSubirArchivo(
+            `/expedientes/${expedienteActual}/archivos?nombre=${encodeURIComponent(nombre)}&tipo_documento=${encodeURIComponent(tipo)}`,
+            archivo,
+          )
+        : apiFetch(`/expedientes/${expedienteActual}/documentos`, {
+            method: "POST",
+            body: JSON.stringify({ nombre_archivo: nombre, tipo_documento: tipo, ruta_archivo: document.getElementById("doc_ruta").value }),
+          }),
     );
-    mostrarAviso("Documento registrado.", "exito");
+    mostrarAviso(archivo ? "Archivo subido." : "Documento registrado.", "exito");
     cerrarDialogo("modal-bg-documento");
     e.target.reset();
+    document.getElementById("ruta-opcional").hidden = true;
     seleccionarExpediente(expedienteActual, expedienteNombre);
   } catch (err) {
     errorBox.textContent = err.message;

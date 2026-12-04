@@ -57,11 +57,18 @@ services:
       CORREO_FIRMA: ${CORREO_FIRMA:-}
       APP_URL: ${APP_URL:-}
       ALERTAS_COPIA: ${ALERTAS_COPIA:-}
+      # Archivos de los expedientes (requiere la migracion 013, ya la aplica el arranque). Se guardan en el volumen `archivos`, fuera del
+      # servidor web. ANTIVIRUS_CMD opcional, por ejemplo: clamdscan --no-summary --fdpass {archivo} (ver la guia de despliegue)
+      UPLOADS_DIR: /app/archivos
+      UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-10}
+      ANTIVIRUS_CMD: ${ANTIVIRUS_CMD:-}
       LOG_FORMATO: ${LOG_FORMATO:-texto}
       LOG_PETICIONES: ${LOG_PETICIONES:-false}
     # Antes de arrancar aplica las migraciones pendientes (en una base nueva solo crea el registro; son idempotentes). Si actualiza una
     # base con datos, haga antes un respaldo (npm run respaldar, ver la guia de despliegue).
     command: ["sh", "-c", "node scripts/migrar.js && node src/server.js"]
+    volumes:
+      - archivos:/app/archivos
     # Sin puertos publicados: solo el contenedor web (nginx) llega a la API
     expose:
       - "4000"
@@ -78,3 +85,4 @@ services:
 
 volumes:
   datos-mysql:
+  archivos:

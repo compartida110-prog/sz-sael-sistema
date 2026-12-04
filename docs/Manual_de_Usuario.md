@@ -58,9 +58,10 @@ Al pulsar el nombre de un cliente (en *Clientes* o en el *Calendario tributario*
 1. Elegir un cliente en la lista desplegable: se muestran sus expedientes.
 2. Con *+ Nuevo expediente* se crea uno (nombre obligatorio, descripcion opcional).
 3. Al hacer clic en un expediente se muestran sus documentos; con *+ Registrar documento* se agrega uno indicando nombre del archivo,
-   tipo (Declaracion, Comprobante, Contrato u Otro) y la ruta o referencia donde se guarda.
+   tipo (Declaracion, Comprobante, Contrato u Otro) y, o bien **el archivo** (PDF, imagen PNG o JPG, Word o Excel, de hasta 10 MB), o bien la ruta o referencia donde se guarda.
+4. Los documentos con archivo tienen el boton **Descargar**; los que son solo una referencia no.
 
-> Por ahora el sistema **registra la referencia** del documento; no sube el archivo en si.
+> Subir el archivo requiere que el administrador de sistemas lo haya activado (`UPLOADS_DIR`); si no lo esta, el sistema avisa al intentar subir y sigue sirviendo registrar solo la referencia. El archivo se revisa antes de guardarse: debe ser realmente de un tipo aceptado (no basta con el nombre) y, si el servidor tiene antivirus, se rechaza lo que este detecte. Cada subida y cada descarga queda en la Bitacora.
 
 ## 6. Calendario tributario
 

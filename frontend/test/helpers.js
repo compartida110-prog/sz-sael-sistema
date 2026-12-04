@@ -151,7 +151,7 @@ function backendFalso(rutas) {
     llamadas.push({
       metodo,
       ruta,
-      body: opts.body ? JSON.parse(opts.body) : undefined,
+      body: typeof opts.body === "string" ? JSON.parse(opts.body) : opts.body, // un archivo (File) llega tal cual
       headers: opts.headers,
       credentials: opts.credentials,
     });
@@ -176,7 +176,7 @@ function backendFalso(rutas) {
     if (data && data.__status) {
       return { status: data.__status, ok: data.__status < 400, json: async () => data.cuerpo };
     }
-    return { status: 200, ok: true, json: async () => data };
+    return { status: 200, ok: true, json: async () => data, blob: async () => new Blob([JSON.stringify(data)]) };
   }
   return { fetchFalso, llamadas };
 }

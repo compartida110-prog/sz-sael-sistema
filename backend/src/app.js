@@ -5,6 +5,7 @@ const helmet = require("helmet");
 
 const authRoutes = require("./routes/authRoutes");
 const clientesRoutes = require("./routes/clientesRoutes");
+const documentosRoutes = require("./routes/documentosRoutes");
 const expedientesRoutes = require("./routes/expedientesRoutes");
 const vencimientosRoutes = require("./routes/vencimientosRoutes");
 const alertasRoutes = require("./routes/alertasRoutes");
@@ -70,6 +71,7 @@ app.get("/api/salud", async (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/clientes", clientesRoutes);
 app.use("/api/expedientes", expedientesRoutes);
+app.use("/api/documentos", documentosRoutes);
 app.use("/api/vencimientos", vencimientosRoutes);
 app.use("/api/alertas", alertasRoutes);
 app.use("/api/cronograma", cronogramaRoutes);
