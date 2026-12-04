@@ -33,7 +33,6 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Hacer obligatorio el trabajo `base-real` de la integracion continua (MySQL real) | Se agrego en modo informativo porque no se pudo probar en GitHub antes de subirlo; despues de su primera corrida verde se quita `continue-on-error` del trabajo en `.github/workflows/pruebas.yml` | Bajo |
 | Monitoreo desde fuera del servidor y recoleccion central de logs | `npm run vigilar` corre en el mismo equipo (no avisa si todo el equipo cae) y los logs JSON quedan en el archivo de PM2; un servicio externo (UptimeRobot, Healthchecks) y un recolector (Loki, etc.) requieren contratar o instalar algo | Bajo |
 | Exigir que la integracion continua pase antes de unir a `master` (proteccion de rama en GitHub) | Hoy el flujo corre y avisa, pero nada impide subir con pruebas rotas; es un ajuste del repositorio en GitHub, no del codigo | Bajo |
 | Probar la instalacion con Docker (`docker-compose.yml`) en un equipo con Docker y publicarla con HTTPS | Se preparo (MySQL, API y nginx con un comando) pero no se pudo construir ni arrancar en el equipo de desarrollo; falta ensayarla y definir como se pone el certificado | Bajo |

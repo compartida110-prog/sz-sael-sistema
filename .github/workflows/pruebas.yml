@@ -84,12 +84,11 @@ jobs:
   # Prueba contra un MySQL de verdad (contenedor descartable, sin contrasena ni datos que importen): carga el script de la base,
   # comprueba que las migraciones se apliquen sobre ella sin error y dos veces seguidas no cambien nada, y corre las pruebas de
   # test/bd_real.test.js (estado calculado, JSON de la bitacora, cronograma, bloqueo por intentos).
-  # INFORMATIVO (no bloquea la subida) hasta su primera corrida verde en GitHub; entonces quitar "continue-on-error".
+  # Obligatorio: si falla, la integracion continua falla (paso a obligatorio tras su primera corrida verde en GitHub).
   base-real:
     name: Base de datos real (MySQL 8.4)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     services:
       mysql:
         image: mysql:8.4
