@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const sesion = require("../utils/sesion");
 const { MENSAJE_VENCIDA, MENSAJE_INICIAL } = require("../utils/caducidad");
 const log = require("../utils/log");
+const { leerCookie } = require("../utils/cookieSesion");
 
 // Valida el token y, ademas, comprueba en la base que el usuario siga existiendo y activo. El rol que se usa en
 // `autorizar` es el ACTUAL de la base, no el que quedo escrito en el token al iniciar sesion.
@@ -11,7 +12,10 @@ const log = require("../utils/log");
 function crearAutenticador({ permitirClaveInicial }) {
   return async function autenticarSesion(req, res, next) {
     const header = req.headers["authorization"];
-    const token = header && header.startsWith("Bearer ") ? header.slice(7) : null;
+    // El token viene en `Authorization: Bearer` (scripts y herramientas) o, en el navegador, en la cookie HttpOnly de la sesion.
+    const delHeader = header && header.startsWith("Bearer ") ? header.slice(7) : null;
+    const token = delHeader || leerCookie(req);
+    const porCookie = !delHeader && Boolean(token);
 
     if (!token) {
       return res.status(401).json({ mensaje: "Token no proporcionado" });
@@ -57,6 +61,7 @@ function crearAutenticador({ permitirClaveInicial }) {
       }
       req.usuario = { id_usuario: actual.id_usuario, usuario: actual.usuario, rol: actual.rol };
       req.sesion = { sid: typeof payload.sid === "string" ? payload.sid : null, version_sesion: actual.version_sesion || 0 };
+      req.autenticadoPorCookie = porCookie;
       return next();
     } catch (err) {
       log.error("No se pudo verificar la sesion", err);

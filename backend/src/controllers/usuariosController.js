@@ -6,6 +6,7 @@ const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 const { crearUsuario, errorDePassword, ROLES_VALIDOS, costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
+const { entregarSesion } = require("../utils/cookieSesion");
 const { crearSesion } = require("../utils/sesiones");
 const log = require("../utils/log");
 
@@ -275,7 +276,7 @@ async function cambiarMiPassword(req, res) {
       version_sesion: version,
       sid,
     });
-    return res.json({ mensaje: "Contrasena actualizada", token });
+    return res.json(entregarSesion(req, res, token, { mensaje: "Contrasena actualizada" }, req.autenticadoPorCookie));
   } catch (err) {
     log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al cambiar la contrasena" });

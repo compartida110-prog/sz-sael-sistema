@@ -17,7 +17,7 @@ test("Salir avisa al servidor y borra la sesion del navegador", async () => {
     rutas: { "GET /clientes": [], "POST /auth/logout": { mensaje: "ok" } },
   });
   p.document.getElementById("btn-salir").click();
-  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === null);
+  await esperarHasta(() => p.window.localStorage.getItem("sz_usuario") === null);
   assert.equal(p.llamadas.filter((l) => l.metodo === "POST" && l.ruta === "/auth/logout").length, 1);
   assert.equal(p.window.localStorage.getItem("sz_usuario"), null);
 });
@@ -28,7 +28,7 @@ test("Salir sale igual si el servidor no responde", async () => {
     rutas: { "GET /clientes": [], "POST /auth/logout": { __red: true } },
   });
   p.document.getElementById("btn-salir").click();
-  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === null);
+  await esperarHasta(() => p.window.localStorage.getItem("sz_usuario") === null);
 });
 
 test("una sesion cerrada desde otro equipo o por cambio de contrasena se explica al volver al ingreso", async () => {
@@ -38,7 +38,7 @@ test("una sesion cerrada desde otro equipo o por cambio de contrasena se explica
       "GET /clientes": { __status: 401, cuerpo: { mensaje: "Sesion cerrada: vuelva a iniciar sesion", codigo: "SESION_REVOCADA" } },
     },
   });
-  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === null);
+  await esperarHasta(() => p.window.localStorage.getItem("sz_usuario") === null);
   assert.match(p.window.sessionStorage.getItem("sz_aviso"), /Su sesión se cerró \(cambió la contraseña o salió desde otro equipo\)/);
 });
 
@@ -64,17 +64,18 @@ test("login: un usuario bloqueado ve el mensaje del servidor; el limite por IP s
   assert.equal(q.document.getElementById("error-msg").textContent, "Demasiados intentos, intente más tarde");
 });
 
-test("mi cuenta: al cambiar la contrasena se guarda el token nuevo que entrega el servidor", async () => {
+test("mi cuenta: al cambiar la contrasena se guarda el vencimiento de la sesion nueva que entrega el servidor", async () => {
+  const ahora = Math.floor(Date.now() / 1000);
   const p = await abrirPagina("pages/cuenta.html", {
     rol: "Contador",
-    rutas: { "PATCH /usuarios/yo/password": { mensaje: "ok", token: "token-nuevo" } },
+    rutas: { "PATCH /usuarios/yo/password": { mensaje: "ok", emitido_en: ahora + 10, expira_en: ahora + 10 + 8 * 3600 } },
   });
-  assert.equal(p.window.localStorage.getItem("sz_token"), "token-de-prueba");
+  assert.equal(JSON.parse(p.window.localStorage.getItem("sz_ventana")).emitido, ahora, "la de antes");
   cambiar(p, "password_actual", "actual-123");
   cambiar(p, "password_nueva", "nueva-clave-456");
   cambiar(p, "password_repetida", "nueva-clave-456");
   p.document.getElementById("form-password").dispatchEvent(new p.window.Event("submit", { bubbles: true, cancelable: true }));
-  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === "token-nuevo");
+  await esperarHasta(() => JSON.parse(p.window.localStorage.getItem("sz_ventana")).emitido === ahora + 10);
 });
 
 const usuarios = [

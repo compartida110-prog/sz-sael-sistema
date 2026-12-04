@@ -52,6 +52,10 @@ function validarConfiguracion(env = process.env, { exigirJwt = true } = {}) {
     errores.push(`SESION_MAX_HORAS debe ser un numero entero de horas, 1 o mayor (valor actual: "${env.SESION_MAX_HORAS}").`);
   }
 
+  if (!vacio(env.COOKIE_SECURE) && !["true", "false"].includes(String(env.COOKIE_SECURE))) {
+    errores.push(`COOKIE_SECURE debe ser true o false (valor actual: "${env.COOKIE_SECURE}"). Sin definirla, la cookie es Secure cuando la peticion llega por HTTPS.`);
+  }
+
   if (!vacio(env.LOG_FORMATO) && !["texto", "json"].includes(String(env.LOG_FORMATO))) {
     errores.push(`LOG_FORMATO debe ser texto o json (valor actual: "${env.LOG_FORMATO}").`);
   }

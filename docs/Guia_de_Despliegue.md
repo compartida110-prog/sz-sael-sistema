@@ -93,6 +93,7 @@ Editar `.env` con los valores reales:
 | `JWT_EXPIRES_IN` | Duracion de cada token (por defecto `8h`). El navegador lo renueva solo mientras se usa el sistema (al pasar la mitad de su vida) |
 | `SESION_MAX_HORAS` | Limite absoluto de una sesion desde el ingreso, aunque se renueve (por defecto `72`). Pasado el limite hay que volver a escribir la contrasena. Entero de 1 o mas |
 | `CORS_ORIGIN` | Origenes del frontend que pueden llamar a la API desde el navegador, separados por comas y sin `/` final (por ejemplo `https://sistema.tu-dominio.com`). **Nunca `*`**. Si no se define, solo se acepta `http://localhost:8080` y `http://127.0.0.1:8080`. **No hace falta** si nginx publica el frontend y `/api` en el mismo dominio (como en el paso 4). Para probar en la PC con `npm start` del frontend, usar `http://localhost:5500` |
+| `COOKIE_SECURE` | La sesion del navegador va en una cookie `HttpOnly` y `SameSite=Strict` (el JavaScript de la pagina no puede leerla). Sin definir, la cookie es `Secure` cuando la peticion llega por HTTPS (con nginx hace falta `TRUST_PROXY=1`). **Con HTTPS, poner `true`**; `false` solo si el sistema se usa por HTTP en una red interna. Con el frontend y `/api` en el mismo dominio no hace falta nada mas; si estan en dominios o puertos distintos, el origen del frontend debe estar en `CORS_ORIGIN` (el navegador envia la cookie con `credentials`) |
 | `LOGIN_MAX_INTENTOS` | Intentos de inicio de sesion **fallidos** permitidos por direccion IP en cada ventana (por defecto `10`). Pasado el limite la API responde 429 |
 | `LOGIN_VENTANA_MIN` | Duracion de esa ventana en minutos (por defecto `15`) |
 | `LOGIN_USUARIO_MAX_INTENTOS` | Contrasenas incorrectas **seguidas de un mismo usuario desde una misma direccion IP** antes de bloquearlo **solo desde esa direccion** (por defecto `5`): el usuario sigue pudiendo ingresar desde otro equipo, asi que nadie puede dejar fuera a otra persona repitiendo su nombre. Es aparte del limite por IP |
@@ -246,6 +247,7 @@ En `localhost` el frontend llama a la API en `http://localhost:4000/api` automat
 ## 5. Lista de verificacion de seguridad
 
 - [ ] `JWT_SECRET` aleatorio, generado en este servidor y distinto al del ejemplo y al de cualquier otro entorno.
+- [ ] `COOKIE_SECURE=true` con HTTPS (la cookie de sesion no viaja nunca por HTTP plano).
 - [ ] `TRUST_PROXY=1` definido si hay nginx delante (para que el limite de intentos de login funcione por usuario y no por proxy).
 - [ ] `CORS_ORIGIN` lista solo los dominios reales del frontend (sin `*`), o no se define si todo va por el mismo dominio.
 - [ ] El archivo `.env` no esta en el repositorio (ya esta en `.gitignore`) y solo lo puede leer el usuario del servicio.

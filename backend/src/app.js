@@ -12,6 +12,7 @@ const cronogramaRoutes = require("./routes/cronogramaRoutes");
 const usuariosRoutes = require("./routes/usuariosRoutes");
 const bitacoraRoutes = require("./routes/bitacoraRoutes");
 const { validarEntrada } = require("./middleware/validarEntrada");
+const { protegerContraCsrf } = require("./middleware/csrf");
 const { registroPeticiones } = require("./middleware/registroPeticiones");
 const log = require("./utils/log");
 const pool = require("./config/db");
@@ -35,7 +36,8 @@ if (process.env.TRUST_PROXY) {
 // Id de cada peticion (X-Request-Id) y, con LOG_PETICIONES=true, una linea de log por peticion. Va primero para cubrir todo lo demas.
 app.use(registroPeticiones);
 app.use(helmet());
-app.use(cors({ origin: origenesPermitidos() }));
+// credentials: la sesion del navegador viaja en una cookie; en desarrollo (frontend y API en puertos distintos) hace falta permitirla.
+app.use(cors({ origin: origenesPermitidos(), credentials: true }));
 app.use(express.json());
 // Express 5 deja req.body sin definir cuando la peticion no trae cuerpo (Express 4 lo dejaba en {}): los controladores lo desestructuran,
 // asi que una peticion vacia daba 500 en vez del 400 de siempre.
@@ -43,6 +45,7 @@ app.use((req, res, next) => {
   if (req.body === undefined) req.body = {};
   next();
 });
+app.use("/api", protegerContraCsrf);
 app.use("/api", validarEntrada);
 
 // Salud real: ademas de responder, comprueba que la base de datos conteste (SELECT 1, con limite de 3 s).

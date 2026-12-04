@@ -63,8 +63,8 @@ document.getElementById("form-password").addEventListener("submit", async (e) =>
     else errorBox.textContent = err.message;
     return;
   }
-  // El servidor cierra las demas sesiones al cambiar la contrasena y entrega un token nuevo para esta
-  if (respuesta && respuesta.token) setToken(respuesta.token);
+  // El servidor cierra las demas sesiones al cambiar la contrasena y deja una cookie nueva para esta (aqui solo llega su vencimiento)
+  setVentana(respuesta);
   marcarCambioDePassword(false);
   e.target.reset();
   ["password_actual", "password_nueva", "password_repetida"].forEach((id) => (document.getElementById(id).type = "password"));

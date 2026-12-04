@@ -3,6 +3,7 @@ const pool = require("../config/db");
 const { registrarAccion } = require("../utils/bitacora");
 const { costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
+const { entregarSesion, esClienteWeb, limpiarCookie } = require("../utils/cookieSesion");
 const { crearSesion, ID_VALIDO } = require("../utils/sesiones");
 const { sqlPasswordVencida } = require("../utils/caducidad");
 const { maxIntentosPorUsuario, maxIntentosTotales, minutosDeBloqueo } = require("../utils/bloqueo");
@@ -123,18 +124,26 @@ async function login(req, res) {
 
     registrarAccion(user.id_usuario, "Inicio de sesion", `usuario:${user.usuario}`);
 
-    return res.json({
-      token,
-      usuario: {
-        id_usuario: user.id_usuario,
-        nombres_apellidos: user.nombres_apellidos,
-        usuario: user.usuario,
-        rol: user.nombre_rol,
-        // Una contrasena vencida se trata como la provisional: lo primero es elegir otra.
-        debe_cambiar_password: Boolean(user.debe_cambiar_password) || Boolean(user.password_vencida),
-        password_vencida: Boolean(user.password_vencida) && !user.debe_cambiar_password,
-      },
-    });
+    // El navegador (X-Cliente: web) recibe la sesion en una cookie HttpOnly y no el token; los demas clientes, el token en el cuerpo.
+    return res.json(
+      entregarSesion(
+        req,
+        res,
+        token,
+        {
+          usuario: {
+            id_usuario: user.id_usuario,
+            nombres_apellidos: user.nombres_apellidos,
+            usuario: user.usuario,
+            rol: user.nombre_rol,
+            // Una contrasena vencida se trata como la provisional: lo primero es elegir otra.
+            debe_cambiar_password: Boolean(user.debe_cambiar_password) || Boolean(user.password_vencida),
+            password_vencida: Boolean(user.password_vencida) && !user.debe_cambiar_password,
+          },
+        },
+        esClienteWeb(req)
+      )
+    );
   } catch (err) {
     log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al iniciar sesion" });
@@ -153,6 +162,7 @@ async function logout(req, res) {
       await pool.query("UPDATE usuarios SET version_sesion = version_sesion + 1 WHERE id_usuario = ?", [req.usuario.id_usuario]);
     }
     registrarAccion(req.usuario.id_usuario, "Cierre de sesion", `usuario:${req.usuario.usuario}`);
+    limpiarCookie(req, res);
     return res.json({ mensaje: "Sesion cerrada" });
   } catch (err) {
     log.error("Error al atender la peticion", err);
@@ -179,7 +189,8 @@ async function renovar(req, res) {
       version_sesion: req.sesion.version_sesion,
       sid,
     });
-    return res.json({ token });
+    // Una sesion que llego por cookie se renueva por cookie: el token nunca pasa por el JavaScript de la pagina.
+    return res.json(entregarSesion(req, res, token, {}, req.autenticadoPorCookie));
   } catch (err) {
     log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al renovar la sesion" });

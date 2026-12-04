@@ -8,7 +8,6 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Sesion en cookie `HttpOnly` en lugar de `localStorage` (requiere tocar backend y frontend) | Hoy el token vive en `localStorage`: un fallo XSS lo expondria. Con cookie `HttpOnly` + `SameSite` el script de la pagina no puede leerlo | Medio (backend y frontend) |
 | Que el tope total de intentos por usuario (25 desde cualquier direccion) no se pueda usar para bloquear a otros a proposito | Desde una sola direccion ya no se puede dejar fuera a nadie (el bloqueo vale solo para ese equipo), pero quien use muchas direcciones distintas todavia puede llegar al tope y bloquear a un usuario, incluido un administrador, hasta que alguien lo desbloquee. Una verificacion adicional (CAPTCHA o aviso por correo al usuario) lo cerraria | Medio |
 | Consultar filtraciones conocidas (por ejemplo Have I Been Pwned) al elegir una clave | La caducidad ya existe (`PASSWORD_MAX_DIAS`) y la lista de claves comunes se amplio, pero sigue siendo una lista local escrita a mano; consultar un servicio externo exige salida a internet desde el servidor y enviar parte del hash de cada clave nueva | Bajo |
 | Recuperar la contrasena sin ayuda del administrador (enlace por correo) | Hoy quien la olvida debe pedir al administrador que la restablezca; requiere envio de correo | Medio |
@@ -47,5 +46,4 @@ campos: cuando el backend las ofrezca, la pantalla correspondiente se agrega sin
 
 | Pendiente | Que necesita el frontend de la API | Estado en el frontend |
 |---|---|---|
-| Sesion en cookie `HttpOnly` (reemplaza `localStorage`) | Login que fije la cookie (`SameSite`), `POST /api/auth/logout` que la borre y `GET /api/auth/yo` para conocer al usuario | `js/api.js` concentra el token (`getToken`, `setSesion`, `apiFetch`): solo hay que cambiar ese archivo |
 | Documento con archivo adjunto | Subida de archivos (ver Seguridad) y una ruta para descargarlos | Hoy solo se registra la referencia |

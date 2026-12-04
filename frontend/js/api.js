@@ -5,23 +5,52 @@
 const API_BASE_URL =
   window.API_BASE_URL || (["", "localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://localhost:4000/api" : "/api");
 
-function getToken() {
-  return localStorage.getItem("sz_token");
+// La sesion vive en una cookie HttpOnly que pone el servidor: el JavaScript de la pagina no la puede leer (ni robar con un fallo de XSS).
+// En el navegador solo se guardan datos que no son secretos: la persona (nombre y rol, para mostrar u ocultar botones) y la "ventana" del
+// token (cuando se emitio y cuando vence, en segundos desde 1970) para saber cuando renovarlo. Quien manda es siempre el servidor.
+const CABECERA_CLIENTE = { "X-Cliente": "web" }; // pide la sesion en cookie y es la defensa contra CSRF (ver backend/src/middleware/csrf.js)
+
+// Version anterior: guardaba el token en localStorage. Se borra y esa sesion queda cerrada (hay que ingresar de nuevo una vez).
+if (localStorage.getItem("sz_token") !== null) {
+  localStorage.removeItem("sz_token");
+  localStorage.removeItem("sz_usuario");
 }
 
-function setSesion(token, usuario) {
-  localStorage.setItem("sz_token", token);
+function haySesion() {
+  return getUsuario() !== null;
+}
+
+function setVentana(datos) {
+  if (datos && Number.isFinite(datos.emitido_en) && Number.isFinite(datos.expira_en)) {
+    localStorage.setItem("sz_ventana", JSON.stringify({ emitido: datos.emitido_en, expira: datos.expira_en }));
+  }
+}
+
+function getVentana() {
+  try {
+    const v = JSON.parse(localStorage.getItem("sz_ventana"));
+    return v && Number.isFinite(v.emitido) && Number.isFinite(v.expira) ? v : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setSesion(usuario, ventana) {
   localStorage.setItem("sz_usuario", JSON.stringify(usuario));
+  setVentana(ventana);
 }
 
-// Solo el token: al cambiar la contrasena el servidor entrega uno nuevo (el anterior ya no vale) y los datos de la persona siguen igual.
-function setToken(token) {
-  localStorage.setItem("sz_token", token);
+function borrarSesionLocal() {
+  localStorage.removeItem("sz_usuario");
+  localStorage.removeItem("sz_ventana");
 }
 
 function getUsuario() {
-  const raw = localStorage.getItem("sz_usuario");
-  return raw ? JSON.parse(raw) : null;
+  try {
+    return JSON.parse(localStorage.getItem("sz_usuario"));
+  } catch (e) {
+    return null;
+  }
 }
 
 // La pantalla de ingreso (index.html) esta en la raiz del frontend y las demas en /pages/,
@@ -63,18 +92,18 @@ function irACuenta() {
   window.location.href = rutaDeCuenta(window.location.pathname);
 }
 
-// Salir: primero se le avisa al servidor para que el token deje de valer de verdad (no solo se borre del navegador); si no
-// responde en 3 segundos o falla, se sale igual. Efecto: se cierra la sesion de ESTE equipo; las de otros equipos siguen abiertas
-// (se cierran desde Mi cuenta).
+// Salir: primero se le avisa al servidor para que la sesion deje de valer de verdad (y borre la cookie, que el navegador no deja tocar
+// desde JavaScript); si no responde en 3 segundos o falla, se sale igual. Efecto: se cierra la sesion de ESTE equipo; las de otros
+// equipos siguen abiertas (se cierran desde Mi cuenta).
 async function cerrarSesion() {
-  const token = getToken();
-  if (token) {
+  if (haySesion()) {
     const control = typeof AbortController === "function" ? new AbortController() : null;
     const espera = setTimeout(() => control && control.abort(), 3000);
     try {
       await fetch(`${API_BASE_URL}/auth/logout`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: CABECERA_CLIENTE,
+        credentials: "include",
         signal: control ? control.signal : undefined,
       });
     } catch (e) {
@@ -82,38 +111,23 @@ async function cerrarSesion() {
     }
     clearTimeout(espera);
   }
-  localStorage.removeItem("sz_token");
-  localStorage.removeItem("sz_usuario");
+  borrarSesionLocal();
   irAIngreso();
 }
 
-// Datos del token (solo para saber cuando vence; la validez la decide siempre el servidor). null si no tiene forma de token.
-function leerToken(token) {
-  try {
-    const parte = String(token || "").split(".")[1];
-    if (!parte) return null;
-    const binario = atob(parte.replace(/-/g, "+").replace(/_/g, "/"));
-    const datos = JSON.parse(binario);
-    return datos && typeof datos === "object" ? datos : null;
-  } catch (e) {
-    return null;
-  }
-}
-
-// El token dura unas horas y se renueva solo mientras se usa el sistema: al pasar la mitad de su vida se pide uno nuevo de la misma
+// La sesion dura unas horas y se renueva sola mientras se usa el sistema: al pasar la mitad de su vida se pide otra cookie de la misma
 // sesion (POST /auth/renovar). Asi quien trabaja todo el dia no es sacado a mitad de una tarea; la sesion tiene un limite absoluto
 // en el servidor (SESION_MAX_HORAS) y, al llegar, vuelve a pedir la contrasena. Un fallo de red no cierra nada: se reintenta luego.
 let renovando = false;
 async function renovarSiHaceFalta() {
-  const token = getToken();
-  const datos = leerToken(token);
-  if (renovando || !datos || !datos.exp || !datos.iat) return false;
-  const restante = datos.exp * 1000 - Date.now();
-  if (restante <= 0 || restante > ((datos.exp - datos.iat) * 1000) / 2) return false;
+  const ventana = getVentana();
+  if (renovando || !ventana || !haySesion()) return false;
+  const restante = ventana.expira * 1000 - Date.now();
+  if (restante <= 0 || restante > ((ventana.expira - ventana.emitido) * 1000) / 2) return false;
   renovando = true;
   try {
     const respuesta = await apiFetch("/auth/renovar", { method: "POST" });
-    if (respuesta && respuesta.token && getToken() === token) setToken(respuesta.token);
+    setVentana(respuesta);
     return true;
   } catch (e) {
     return false;
@@ -124,13 +138,13 @@ async function renovarSiHaceFalta() {
 
 const MINUTOS_ENTRE_RENOVACIONES = 5;
 function vigilarRenovacion() {
-  if (!leerToken(getToken())) return;
+  if (!getVentana()) return;
   renovarSiHaceFalta();
   setInterval(renovarSiHaceFalta, MINUTOS_ENTRE_RENOVACIONES * 60 * 1000);
 }
 
 function requiereSesion() {
-  if (!getToken()) {
+  if (!haySesion()) {
     irAIngreso();
   } else if (debeCambiarPassword() && !enPantallaDeCuenta()) {
     irACuenta();
@@ -147,11 +161,10 @@ function errorApi(mensaje, status) {
   return err;
 }
 
-// Una sesion que el servidor ya no acepta (token vencido o usuario dado de baja): se limpia, se deja un
+// Una sesion que el servidor ya no acepta (vencida o usuario dado de baja): se limpia, se deja un
 // aviso para la pantalla de ingreso (sessionStorage, solo dura esta pestana) y se vuelve a ella.
 function expirarSesion(mensaje) {
-  localStorage.removeItem("sz_token");
-  localStorage.removeItem("sz_usuario");
+  borrarSesionLocal();
   try {
     sessionStorage.setItem("sz_aviso", mensaje);
   } catch (e) {
@@ -173,16 +186,13 @@ function tomarAvisoDeSesion() {
 }
 
 async function apiFetch(path, options = {}) {
-  const token = getToken();
-  const headers = Object.assign(
-    { "Content-Type": "application/json" },
-    token ? { Authorization: `Bearer ${token}` } : {},
-    options.headers || {},
-  );
+  const conSesion = haySesion();
+  const headers = Object.assign({ "Content-Type": "application/json" }, CABECERA_CLIENTE, options.headers || {});
 
   let resp;
   try {
-    resp = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+    // credentials: "include" envia la cookie de sesion tambien cuando el frontend y la API estan en puertos distintos (desarrollo).
+    resp = await fetch(`${API_BASE_URL}${path}`, { ...options, headers, credentials: "include" });
   } catch (e) {
     throw errorApi("No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.", 0);
   }
@@ -190,10 +200,10 @@ async function apiFetch(path, options = {}) {
 
   if (resp.ok) return data;
 
-  // 401 con sesion iniciada: el token ya no vale (vencio o el usuario fue dado de baja) -> volver al ingreso.
-  // 401 sin token (el login): credenciales incorrectas; el mensaje de la API es siempre el mismo a proposito.
+  // 401 con sesion iniciada: la sesion ya no vale (vencio o el usuario fue dado de baja) -> volver al ingreso.
+  // 401 sin sesion (el login): credenciales incorrectas; el mensaje de la API es siempre el mismo a proposito.
   if (resp.status === 401) {
-    if (token) {
+    if (conSesion) {
       const baja = /activo/i.test(data.mensaje || "");
       const cerrada = data.codigo === "SESION_REVOCADA";
       const vencida = data.codigo === "SESION_VENCIDA";
@@ -226,11 +236,12 @@ async function apiFetch(path, options = {}) {
 }
 
 async function login(usuario, password) {
+  borrarSesionLocal(); // restos de una sesion anterior: un 401 aqui son credenciales incorrectas, no una sesion vencida
   const data = await apiFetch("/auth/login", {
     method: "POST",
     body: JSON.stringify({ usuario, password }),
   });
-  setSesion(data.token, data.usuario);
+  setSesion(data.usuario, data);
   return data;
 }
 

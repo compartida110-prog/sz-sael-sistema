@@ -17,7 +17,7 @@ test("login: un 429 muestra 'Demasiados intentos, intente más tarde' y no guard
   enviarLogin(p);
   await esperarHasta(() => p.document.getElementById("error-msg").textContent !== "");
   assert.equal(p.document.getElementById("error-msg").textContent, "Demasiados intentos, intente más tarde");
-  assert.equal(p.window.localStorage.getItem("sz_token"), null);
+  assert.equal(p.window.localStorage.getItem("sz_usuario"), null);
   // el botón vuelve a quedar disponible para reintentar
   assert.equal(p.document.getElementById("btn-login").disabled, false);
 });
@@ -59,7 +59,7 @@ test("sesión: un 401 con la sesión iniciada la cierra y deja un aviso para la 
       "GET /clientes": [],
     },
   });
-  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === null);
+  await esperarHasta(() => p.window.localStorage.getItem("sz_usuario") === null);
   assert.equal(p.window.localStorage.getItem("sz_usuario"), null);
   assert.equal(p.window.sessionStorage.getItem("sz_aviso"), "Su sesión expiró. Inicie sesión de nuevo.");
 });
@@ -72,7 +72,7 @@ test("sesión: si el usuario ya no está activo el aviso lo dice", async () => {
       "GET /clientes": [],
     },
   });
-  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === null);
+  await esperarHasta(() => p.window.localStorage.getItem("sz_usuario") === null);
   assert.match(p.window.sessionStorage.getItem("sz_aviso"), /ya no está activo/);
 });
 

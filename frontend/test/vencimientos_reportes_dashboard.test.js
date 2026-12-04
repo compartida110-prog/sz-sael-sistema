@@ -191,16 +191,21 @@ test("login: credenciales incorrectas muestran el mensaje de la API", async () =
   p.document.getElementById("form-login").dispatchEvent(new p.window.Event("submit", { cancelable: true }));
   await esperarHasta(() => p.document.getElementById("error-msg").textContent !== "");
   assert.equal(p.document.getElementById("error-msg").textContent, "Credenciales inválidas");
-  assert.equal(p.window.localStorage.getItem("sz_token"), null);
+  assert.equal(p.window.localStorage.getItem("sz_usuario"), null);
 });
 
 test("login: credenciales correctas guardan la sesion", async () => {
   const p = await abrirPagina("index.html", {
-    rutas: { "POST /auth/login": { token: "abc", usuario: { nombres_apellidos: "Luis", rol: "Administrador" } } },
+    rutas: { "POST /auth/login": { emitido_en: 1000, expira_en: 29800, usuario: { nombres_apellidos: "Luis", rol: "Administrador" } } },
   });
   p.document.getElementById("usuario").value = "admin";
   p.document.getElementById("password").value = "buena";
   p.document.getElementById("form-login").dispatchEvent(new p.window.Event("submit", { cancelable: true }));
-  await esperarHasta(() => p.window.localStorage.getItem("sz_token") === "abc");
+  await esperarHasta(() => p.window.localStorage.getItem("sz_usuario") !== null);
+  assert.deepEqual(JSON.parse(p.window.localStorage.getItem("sz_ventana")), { emitido: 1000, expira: 29800 });
+  assert.equal(p.window.localStorage.getItem("sz_token"), null, "el token nunca pasa por el navegador");
+  const llamada = p.llamadas.find((l) => l.ruta === "/auth/login");
+  assert.equal(llamada.headers["X-Cliente"], "web", "pide la sesion en cookie");
+  assert.equal(llamada.credentials, "include");
   assert.equal(JSON.parse(p.window.localStorage.getItem("sz_usuario")).rol, "Administrador");
 });

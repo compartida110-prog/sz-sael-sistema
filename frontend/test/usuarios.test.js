@@ -345,7 +345,7 @@ test("mi cuenta: una contrasena actual incorrecta se marca en su campo y no cier
   escribir(p, { password_actual: "mal", password_nueva: "nueva-clave-456", password_repetida: "nueva-clave-456" });
   enviar(p, "form-password");
   await esperarHasta(() => /actual no es correcta/.test(mensajeDe(p, "password_actual") || ""));
-  assert.ok(p.window.localStorage.getItem("sz_token"), "la sesion sigue abierta");
+  assert.ok(p.window.localStorage.getItem("sz_usuario"), "la sesion sigue abierta");
 });
 
 test("mi cuenta: Mostrar contrasenas alterna los tres campos", async () => {
@@ -427,7 +427,6 @@ test("ingreso: con una clave provisional el login lleva a Mi cuenta y sin ella a
       sinSesion: true,
       rutas: {
         "POST /auth/login": {
-          token: "t",
           usuario: { id_usuario: 1, nombres_apellidos: "Ana", usuario: "ana", rol: "Contador", debe_cambiar_password: debe },
         },
       },

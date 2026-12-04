@@ -148,7 +148,13 @@ function backendFalso(rutas) {
   async function fetchFalso(url, opts = {}) {
     const metodo = (opts.method || "GET").toUpperCase();
     const ruta = new URL(url, "http://localhost").pathname.replace(/^\/api/, "") + (url.includes("?") ? "?" + url.split("?")[1] : "");
-    llamadas.push({ metodo, ruta, body: opts.body ? JSON.parse(opts.body) : undefined });
+    llamadas.push({
+      metodo,
+      ruta,
+      body: opts.body ? JSON.parse(opts.body) : undefined,
+      headers: opts.headers,
+      credentials: opts.credentials,
+    });
     const clave = `${metodo} ${ruta}`;
     const sinQuery = `${metodo} ${ruta.split("?")[0]}`;
     let handler = rutas[clave] !== undefined ? rutas[clave] : rutas[sinQuery];
@@ -183,7 +189,12 @@ function inlinearScripts(html, archivoHtml) {
   });
 }
 
-async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuario, avisoSesion, consulta = "", token } = {}) {
+// ventana: { emitido_en, expira_en } de la sesion (segundos desde 1970); por defecto recien emitida y de 8 horas.
+// restos: otras claves de localStorage que ya existian antes de cargar la pagina (por ejemplo, las de una version anterior).
+async function abrirPagina(
+  archivo,
+  { rol, rutas = {}, sinSesion = false, usuario, avisoSesion, consulta = "", ventana, restos = {} } = {},
+) {
   const archivoHtml = path.join(RAIZ, archivo);
   const html = inlinearScripts(fs.readFileSync(archivoHtml, "utf8"), archivoHtml);
   const { fetchFalso, llamadas } = backendFalso(rutas);
@@ -200,9 +211,12 @@ async function abrirPagina(archivo, { rol, rutas = {}, sinSesion = false, usuari
         confirmaciones.push(m);
         return true;
       };
+      Object.entries(restos).forEach(([clave, valor]) => window.localStorage.setItem(clave, valor));
       if (avisoSesion) window.sessionStorage.setItem("sz_aviso", avisoSesion);
       if (!sinSesion && rol) {
-        window.localStorage.setItem("sz_token", token || "token-de-prueba");
+        const ahora = Math.floor(Date.now() / 1000);
+        const { emitido_en, expira_en } = ventana || { emitido_en: ahora, expira_en: ahora + 8 * 3600 };
+        window.localStorage.setItem("sz_ventana", JSON.stringify({ emitido: emitido_en, expira: expira_en }));
         window.localStorage.setItem("sz_usuario", JSON.stringify(usuario || usuarioDe(rol)));
       }
     },
