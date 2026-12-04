@@ -154,6 +154,8 @@ principal, solo queda en el log del servidor.
 
 `npm run vigilar` (`scripts/vigilar.js`) consulta `GET /api/salud`, sale con codigo 0/1 y, con `ALERTA_WEBHOOK_URL`, avisa al caer y al recuperarse (no en cada corrida). Ver la guia de despliegue para programarlo.
 
+**Respaldos.** `npm run respaldar` (`scripts/respaldar.js`) vuelca la base con `mysqldump` (`--single-transaction`), la comprime en `respaldos/sz_sael_AAAAMMDD-HHMMSS.sql.gz` junto a su huella `.sha256` y borra los de mas de `RESPALDO_DIAS` (14; 0 = no borrar). La contrasena va a `mysqldump` en un archivo temporal de opciones (permisos 600, se borra al terminar), nunca en la linea de comandos; si el volcado falla no queda un archivo a medias. `npm run respaldar -- --verificar [archivo]` restaura el respaldo mas reciente en la base temporal `<DB_NAME>_verif` (el nombre debe terminar en `_verif`; la restauracion quita el `CREATE DATABASE` y reapunta el `USE` para no tocar la base real), compara las filas de cada tabla y borra la temporal; usa `MIGRAR_DB_USER`/`MIGRAR_DB_PASSWORD` porque el usuario de la API no puede crear bases. Opciones: `RESPALDO_DIR`, `RESPALDO_DIAS`, `MYSQLDUMP_BIN`, `MYSQL_BIN`, `VERIFICAR_DB`. Las pruebas (`test/respaldar.test.js`) usan un `mysqldump` de mentira; la restauracion real se ejercita en el trabajo `base-real` de la integracion continua. Ver la seccion 6 de `docs/Guia_de_Despliegue.md` (tambien la instalacion con Docker).
+
 ## Manejo de errores
 
 `src/app.js` incluye un middleware de error de 4 argumentos al final de la cadena (red de

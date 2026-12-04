@@ -1,0 +1,68 @@
+# SZ SAEL en contenedores: MySQL + API + frontend con nginx.
+#   1) copie docker/ejemplo.env a .env y cambie las contrasenas y el JWT_SECRET
+#   2) docker compose up -d --build          (la primera vez crea la base con docs/modelo_base_datos.sql)
+#   3) docker compose run --rm -e NUEVO_PASSWORD="<clave provisional>" api npm run crear-usuario -- admin "Administrador" admin@empresa.com Administrador
+#   4) abrir http://localhost:8080
+# Los datos viven en el volumen "datos-mysql": `docker compose down` los conserva, `docker compose down -v` los BORRA.
+name: sz-sael
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Defina DB_ROOT_PASSWORD en el archivo .env}
+      # Se crea el usuario de la API con permisos solo sobre su base (la imagen le da todos los de esa base)
+      MYSQL_DATABASE: sz_sael_gestion
+      MYSQL_USER: sz_sael
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en el archivo .env}
+    volumes:
+      - datos-mysql:/var/lib/mysql
+      # Solo se ejecuta cuando el volumen esta vacio (la primera vez)
+      - ./docs/modelo_base_datos.sql:/docker-entrypoint-initdb.d/01-modelo.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_USER: sz_sael
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: sz_sael_gestion
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET en el archivo .env}
+      # Detras de nginx: la IP real de quien ingresa viene en X-Forwarded-For
+      TRUST_PROXY: "1"
+      PASSWORD_MAX_DIAS: ${PASSWORD_MAX_DIAS:-0}
+      LOG_FORMATO: ${LOG_FORMATO:-texto}
+      LOG_PETICIONES: ${LOG_PETICIONES:-false}
+    # Antes de arrancar aplica las migraciones pendientes (en una base nueva solo crea el registro; son idempotentes). Si actualiza una
+    # base con datos, haga antes un respaldo (npm run respaldar, ver la guia de despliegue).
+    command: ["sh", "-c", "node scripts/migrar.js && node src/server.js"]
+    # Sin puertos publicados: solo el contenedor web (nginx) llega a la API
+    expose:
+      - "4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${PUERTO_WEB:-8080}:80"
+
+volumes:
+  datos-mysql:

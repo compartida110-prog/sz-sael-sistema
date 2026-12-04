@@ -131,3 +131,11 @@ jobs:
           grep -q "La base ya estaba al dia" salida.txt
       - name: Pruebas contra la base real
         run: npm test -- test/bd_real.test.js
+      - name: Respaldo y restauracion verificada
+        env:
+          RESPALDO_DIR: ${{ runner.temp }}/respaldos
+          MIGRAR_DB_USER: root
+          MIGRAR_DB_PASSWORD: ""
+        run: |
+          npm run respaldar
+          npm run respaldar -- --verificar

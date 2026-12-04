@@ -253,13 +253,62 @@ En `localhost` el frontend llama a la API en `http://localhost:4000/api` automat
 
 ## 6. Respaldos
 
-Programar un respaldo diario de la base (por ejemplo con `cron`):
+El respaldo lo hace el propio proyecto, sin instalar nada mas que los programas `mysqldump` y `mysql` (vienen con MySQL/MariaDB; si no estan en el PATH, `MYSQLDUMP_BIN` y `MYSQL_BIN` en el `.env` dicen donde estan):
 
 ```
-mysqldump -u sz_sael -p sz_sael_gestion > respaldo_$(date +%F).sql
+cd backend
+npm run respaldar
 ```
 
-Para restaurar: `mysql -u sz_sael -p sz_sael_gestion < respaldo_AAAA-MM-DD.sql`. Guardar copias fuera del servidor.
+Crea `backend/respaldos/sz_sael_AAAAMMDD-HHMMSS.sql.gz` con su huella `.sha256`, y borra los de mas de `RESPALDO_DIAS` dias (14 por defecto; `0` = no borrar nunca). `RESPALDO_DIR` cambia la carpeta (que git ignora). La contrasena de la base no va en la linea de comandos: se entrega a `mysqldump` en un archivo temporal que solo lee quien lo crea y que se borra al terminar. Si `mysqldump` falla, no queda un respaldo a medias y el mensaje dice por que.
+
+**Un respaldo que nunca se probo no es un respaldo.** Para comprobarlo:
+
+```
+npm run respaldar -- --verificar
+```
+
+Restaura el respaldo mas reciente (o el que se indique: `-- --verificar ruta/al/archivo.sql.gz`) en una base temporal `<DB_NAME>_verif`, compara el numero de filas de cada tabla con el de la base real, y borra la temporal. Nunca toca la base real: el nombre temporal debe terminar en `_verif`. Como el usuario de la API no debe poder crear bases, la verificacion usa `MIGRAR_DB_USER` y `MIGRAR_DB_PASSWORD` (un usuario con permiso de crear y borrar bases). Hagala al menos una vez al instalar y despues de cambiar de servidor o de version de MySQL.
+
+Programar el respaldo diario y la verificacion semanal:
+
+```
+# cron (Linux): respaldo a las 02:30 y verificacion los domingos a las 03:30
+30 2 * * *  cd /ruta/sz-sael/backend && npm run respaldar --silent >> /var/log/sz-sael-respaldo.log 2>&1
+30 3 * * 0  cd /ruta/sz-sael/backend && npm run respaldar --silent -- --verificar >> /var/log/sz-sael-respaldo.log 2>&1
+```
+
+En Windows se programa lo mismo con el Programador de tareas (accion: `npm.cmd`, argumentos `run respaldar`, carpeta de inicio: `backend`).
+
+Recomendaciones:
+
+- Para el respaldo basta un usuario de MySQL de solo lectura (`SELECT`, `SHOW VIEW`, `TRIGGER`); si `mysqldump` pide `RELOAD` o `PROCESS`, concedalo solo a ese usuario. Puede ser distinto del de la API (`DB_USER`/`DB_PASSWORD` del `.env` se usan por defecto).
+- **Copiar los respaldos fuera del servidor** (otro equipo, almacenamiento en la nube, disco externo): si el servidor se pierde, los respaldos que estaban en el, tambien. Los archivos `.sql.gz` contienen datos de los clientes y las claves cifradas de los usuarios: guardelos con el mismo cuidado que la base.
+- Para restaurar: `gunzip -c respaldo.sql.gz | mysql -u USUARIO -p` (el volcado ya incluye la creacion de la base). Con `sha256sum -c respaldo.sql.gz.sha256` se comprueba que el archivo no se corrompio al copiarlo.
+- La verificacion avisa si algo falla; revise el registro del programador de tareas de vez en cuando (un respaldo que dejo de correr sin que nadie lo note es el peor caso).
+
+### Instalar con Docker
+
+Alternativa a las secciones 2 a 4: la carpeta del proyecto incluye `docker-compose.yml`, que levanta MySQL, la API y nginx (con el frontend) con un solo comando. Requiere Docker con Compose.
+
+```
+cp docker/ejemplo.env .env
+# editar .env: DB_PASSWORD, DB_ROOT_PASSWORD y JWT_SECRET (aleatorio, largo); PUERTO_WEB si no se quiere el 8080
+docker compose up -d --build
+```
+
+- La primera vez, MySQL crea la base con `docs/modelo_base_datos.sql`; en cada arranque la API aplica las migraciones pendientes (`npm run migrar`) antes de iniciar. Los datos viven en el volumen `datos-mysql`.
+- El sistema queda en `http://localhost:8080` (o el `PUERTO_WEB` elegido). La API no se publica: solo se llega a ella por nginx (`/api/`). Para HTTPS, ponga delante su propio proxy o certificado (el `nginx.conf` de `docker/` sirve HTTP).
+- Crear el primer administrador:
+
+```
+docker compose run --rm -e NUEVO_PASSWORD=ClaveProvisional123 api npm run crear-usuario -- admin "Nombre Apellido" correo@estudio.pe Administrador
+```
+
+  (los argumentos son los mismos de la seccion "Crear el primer usuario administrador"; la clave provisional se cambia al primer ingreso).
+- Respaldo desde el contenedor: `docker compose exec db sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" --single-transaction --no-tablespaces --databases sz_sael_gestion' | gzip > respaldo_$(date +%F).sql.gz`.
+- Actualizar: `git pull && docker compose up -d --build` (haga antes un respaldo). **`docker compose down -v` borra el volumen y con el todos los datos**; sin `-v`, `down` solo apaga los contenedores.
+- Esta instalacion con Docker se preparo pero no se pudo construir ni arrancar en el equipo de desarrollo (no habia un motor de Docker en marcha): pruebela en un equipo de ensayo antes de usarla en produccion.
 
 ## 7. Actualizar el sistema
 
@@ -268,7 +317,7 @@ git pull
 cd backend && npm install --omit=dev && pm2 restart sz-sael-api
 ```
 
-El frontend se actualiza copiando de nuevo la carpeta `frontend/`. Antes de actualizar, hacer un respaldo (seccion 6).
+El frontend se actualiza copiando de nuevo la carpeta `frontend/`. Antes de actualizar, hacer un respaldo (seccion 6, `npm run respaldar`).
 
 ## 8. Pruebas automaticas
 

@@ -21,7 +21,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
 | Que el Calendario (vistas Semana y Mes), la ficha del cliente y las listas desplegables dejen de traer todos los registros | `clientes`, `vencimientos` y `alertas` ya paginan donde se listan (Clientes, Calendario en Lista, Reportes, Panel, Bitacora, Usuarios), pero esas vistas piden el arreglo completo porque dibujan todo un mes o una lista entera | Medio |
-| Respaldos automaticos probados (restauracion verificada) y copia fuera del servidor | La guia describe el respaldo, pero no hay verificacion automatica | Bajo |
+| Copia automatica de los respaldos fuera del servidor y un aviso cuando un respaldo no corre | `npm run respaldar` (con `--verificar`) crea y prueba el respaldo, pero la copia a otro equipo o a la nube y la alerta de "no se hizo el respaldo de hoy" dependen de la infraestructura de cada despliegue | Bajo |
 
 ## Funcionalidad
 
@@ -39,7 +39,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Hacer obligatorio el trabajo `base-real` de la integracion continua (MySQL real) | Se agrego en modo informativo porque no se pudo probar en GitHub antes de subirlo; despues de su primera corrida verde se quita `continue-on-error` del trabajo en `.github/workflows/pruebas.yml` | Bajo |
 | Monitoreo desde fuera del servidor y recoleccion central de logs | `npm run vigilar` corre en el mismo equipo (no avisa si todo el equipo cae) y los logs JSON quedan en el archivo de PM2; un servicio externo (UptimeRobot, Healthchecks) y un recolector (Loki, etc.) requieren contratar o instalar algo | Bajo |
 | Exigir que la integracion continua pase antes de unir a `master` (proteccion de rama en GitHub) | Hoy el flujo corre y avisa, pero nada impide subir con pruebas rotas; es un ajuste del repositorio en GitHub, no del codigo | Bajo |
-| Contenedor (Docker) para instalar con un solo comando | Simplifica el despliegue y evita diferencias entre equipos | Medio |
+| Probar la instalacion con Docker (`docker-compose.yml`) en un equipo con Docker y publicarla con HTTPS | Se preparo (MySQL, API y nginx con un comando) pero no se pudo construir ni arrancar en el equipo de desarrollo; falta ensayarla y definir como se pone el certificado | Bajo |
 
 ## Pendientes de backend
 

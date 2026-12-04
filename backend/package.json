@@ -10,7 +10,8 @@
     "crear-usuario": "node scripts/crear_usuario.js",
     "migrar": "node scripts/migrar.js",
     "prueba-humo": "node scripts/prueba_humo.js",
-    "vigilar": "node scripts/vigilar.js"
+    "vigilar": "node scripts/vigilar.js",
+    "respaldar": "node scripts/respaldar.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -1,0 +1,14 @@
+# Lo que nunca debe entrar al contexto de construccion de Docker (secretos, dependencias locales, historial)
+.git
+.github
+**/node_modules
+**/.env
+**/*.log
+backend/respaldos
+backend/test
+frontend/test
+frontend/herramientas
+docs/informes
+docs/capturas
+docs/mockups
+docs/diagrams
