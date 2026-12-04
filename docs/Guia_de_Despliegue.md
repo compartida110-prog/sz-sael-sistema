@@ -52,6 +52,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 >
 > Las migraciones cambian la estructura, y el usuario `sz_sael` de la API solo tiene `SELECT/INSERT/UPDATE/DELETE`: indique otro usuario con `MIGRAR_DB_USER` y `MIGRAR_DB_PASSWORD` (por ejemplo `root`, o uno con `ALTER`, `CREATE`, `INDEX` y `DROP` sobre la base). Funciona igual en una base nueva (creada con `modelo_base_datos.sql`, que ya incluye todo: las migraciones no hacen nada y quedan anotadas) y en una que se migro a mano antes de existir el registro. `npm run migrar -- --simular` termina con codigo 2 si hay pendientes, util para revisarlo en un script de despliegue.
 >
+> **Aviso al arrancar.** Al iniciar, la API consulta (solo lectura, con su propio usuario) la tabla `migraciones_aplicadas` y escribe en el log un `Aviso:` si faltan migraciones, con sus nombres, o si la base no tiene el registro todavia (en una base nueva ejecute `npm run migrar` una vez para dejarlo; no cambia nada). El aviso no impide arrancar, salvo con `EXIGIR_MIGRACIONES=true`. Si la carpeta `docs/migraciones/` no esta junto al backend o la base no responde en 5 segundos, avisa que no pudo comprobar y arranca igual.
+>
 > **Aplicar a mano una migracion** (alternativa a `npm run migrar`): revise la carpeta `docs/migraciones/`. Cada archivo explica cuando
 > hace falta (por ejemplo, `001_quitar_indice_duplicado.sql` elimina un indice repetido de `clientes`, y `002_cronograma_obligaciones.sql` crea la tabla del cronograma de obligaciones, necesaria para la pantalla *Cronograma de obligaciones*). Una base nueva no necesita ninguna.
 >
@@ -84,6 +86,7 @@ Editar `.env` con los valores reales:
 | `LOGIN_VENTANA_MIN` | Duracion de esa ventana en minutos (por defecto `15`) |
 | `LOGIN_USUARIO_MAX_INTENTOS` | Contrasenas incorrectas **seguidas de un mismo usuario** antes de bloquearlo (por defecto `5`). Es aparte del limite por IP |
 | `LOGIN_USUARIO_BLOQUEO_MIN` | Minutos que dura ese bloqueo (por defecto `15`). Un administrador puede levantarlo antes desde *Usuarios* |
+| `EXIGIR_MIGRACIONES` | `true` o `false` (por defecto `false`). Al arrancar, la API siempre avisa si faltan migraciones de la base; con `true` ademas **no arranca** hasta que se apliquen (`npm run migrar`). Recomendado en produccion: evita levantar una version nueva sobre una base sin actualizar |
 | `TRUST_PROXY` | Numero de proxies de confianza delante de la API. **Con nginx poner `1`**; sin proxy dejarlo sin definir. Sin esto, el limite de intentos veria siempre la IP de nginx y todos los usuarios compartirian el mismo cupo |
 
 **El `JWT_SECRET` debe ser propio de este servidor**: generado aqui, distinto al de cualquier otro entorno y distinto al del ejemplo. El backend **no arranca** si falta, si conserva el valor de ejemplo o si tiene menos de 16 caracteres (tampoco arranca en produccion con `DB_USER=root` o sin `DB_PASSWORD`); el mensaje de error indica que variable corregir.

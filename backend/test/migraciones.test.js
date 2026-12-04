@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { CARPETA_POR_DEFECTO, leerMigraciones, estadoDeMigraciones, aplicarMigraciones, checksumDe } = require("../src/utils/migraciones");
+const { CARPETA_POR_DEFECTO, leerMigraciones, estadoDeMigraciones, aplicarMigraciones, migracionesPendientes, avisoDeMigraciones, checksumDe } = require("../src/utils/migraciones");
 
 function carpetaCon(archivos) {
   const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), "migr-"));
@@ -138,4 +138,52 @@ test("aplicarMigraciones: si otra ejecucion tiene el bloqueo, no aplica nada", a
   const c = conexionFalsa({ bloqueo: 0 });
   await assert.rejects(aplicarMigraciones(c, { carpeta }), /Otra ejecucion de migraciones esta en curso/);
   assert.ok(!c.consultas.some((q) => q.sql === "A"));
+});
+
+// ---------- Comprobacion de solo lectura al arrancar la API ----------
+const consultaFalsa = (respuesta) => ({
+  consultas: [],
+  async query(sql) {
+    this.consultas.push(sql);
+    if (respuesta instanceof Error) throw respuesta;
+    return [respuesta];
+  },
+});
+
+test("migracionesPendientes: al dia, con pendientes y solo lee (no crea el registro)", async () => {
+  const carpeta = carpetaCon({ "001_a.sql": "A", "002_b.sql": "B", "003_c.sql": "C" });
+  let c = consultaFalsa([{ nombre: "001_a.sql" }, { nombre: "002_b.sql" }, { nombre: "003_c.sql" }]);
+  assert.deepEqual(await migracionesPendientes(c, carpeta), { estado: "al_dia", pendientes: [] });
+  c = consultaFalsa([{ nombre: "001_a.sql" }]);
+  assert.deepEqual(await migracionesPendientes(c, carpeta), { estado: "pendientes", pendientes: ["002_b.sql", "003_c.sql"] });
+  assert.deepEqual(c.consultas, ["SELECT nombre FROM migraciones_aplicadas"], "una sola consulta, un SELECT");
+});
+
+test("migracionesPendientes: sin la tabla de registro lo dice, y cualquier otro fallo es 'desconocido'", async () => {
+  const carpeta = carpetaCon({ "001_a.sql": "A", "002_b.sql": "B" });
+  const sinTabla = Object.assign(new Error("Table 'x.migraciones_aplicadas' doesn't exist"), { code: "ER_NO_SUCH_TABLE" });
+  assert.deepEqual(await migracionesPendientes(consultaFalsa(sinTabla), carpeta), { estado: "sin_registro", pendientes: ["001_a.sql", "002_b.sql"] });
+
+  const r = await migracionesPendientes(consultaFalsa(new Error("connect ECONNREFUSED")), carpeta);
+  assert.equal(r.estado, "desconocido");
+  assert.match(r.motivo, /no se pudo consultar la base \(connect ECONNREFUSED\)/);
+});
+
+test("migracionesPendientes: sin carpeta de migraciones (despliegue solo del backend) o con numeracion rota es 'desconocido', sin lanzar error", async () => {
+  const c = consultaFalsa([]);
+  let r = await migracionesPendientes(c, path.join(os.tmpdir(), "no-existe-" + Date.now()));
+  assert.equal(r.estado, "desconocido");
+  assert.match(r.motivo, /no se pudo leer la carpeta de migraciones/);
+  r = await migracionesPendientes(c, carpetaCon({ "001_a.sql": "A", "003_c.sql": "C" }));
+  assert.equal(r.estado, "desconocido");
+  assert.deepEqual(c.consultas, [], "ni siquiera consulta la base");
+});
+
+test("avisoDeMigraciones: nada si esta al dia; en los demas casos dice que hacer", () => {
+  assert.equal(avisoDeMigraciones({ estado: "al_dia", pendientes: [] }), null);
+  const p = avisoDeMigraciones({ estado: "pendientes", pendientes: ["004_x.sql", "005_y.sql"] });
+  assert.match(p, /Faltan 2 migracion\(es\).*004_x\.sql, 005_y\.sql/);
+  assert.match(p, /npm run migrar/);
+  assert.match(avisoDeMigraciones({ estado: "sin_registro", pendientes: ["001_a.sql"] }), /migraciones_aplicadas.*npm run migrar/);
+  assert.match(avisoDeMigraciones({ estado: "desconocido", pendientes: [], motivo: "la base no respondio a tiempo" }), /No se pudo comprobar.*la base no respondio a tiempo/);
 });

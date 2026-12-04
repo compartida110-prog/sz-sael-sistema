@@ -76,3 +76,70 @@ test("una promesa rechazada sin manejar termina el proceso con codigo 1", async 
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stderr, /Promesa rechazada sin manejar/);
 });
+
+// ---------- Aviso de migraciones pendientes al arrancar ----------
+// Se sustituye config/db.js (en la cache de modulos del proceso hijo) por un pool falso que responde a la consulta del registro.
+const DB = path.join(__dirname, "..", "src", "config", "db.js");
+const { leerMigraciones } = require("../src/utils/migraciones");
+const TODAS = leerMigraciones().map((m) => m.nombre);
+
+function correrConBase(respuesta, envExtra = {}) {
+  const pool = respuesta === "sin_tabla"
+    ? `{ query: async () => { throw Object.assign(new Error("no existe"), { code: "ER_NO_SUCH_TABLE" }); } }`
+    : `{ query: async () => [${JSON.stringify(respuesta.map((nombre) => ({ nombre })))}] }`;
+  const guion = `require.cache[${JSON.stringify(DB)}] = { id: ${JSON.stringify(DB)}, filename: ${JSON.stringify(DB)}, loaded: true, exports: ${pool} };
+    require(${JSON.stringify(SERVER)}); setTimeout(() => process.exit(0), 600);`;
+  return spawnSync(process.execPath, ["-e", guion], { env: { ...envBuena, ...envExtra }, cwd: carpetaSinEnv, encoding: "utf8", timeout: 20000 });
+}
+
+test("con la base al dia arranca sin ningun aviso", async () => {
+  envBuena.PORT = await puertoLibre();
+  const r = correrConBase(TODAS);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /escuchando en el puerto/);
+  assert.doesNotMatch(r.stderr, /Aviso/);
+});
+
+test("con migraciones pendientes avisa cuales faltan y arranca igual", async () => {
+  envBuena.PORT = await puertoLibre();
+  const r = correrConBase(TODAS.slice(0, 2));
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, new RegExp(`Faltan ${TODAS.length - 2} migracion\\(es\\).*${TODAS[2]}`));
+  assert.match(r.stderr, /npm run migrar/);
+  assert.match(r.stdout, /escuchando en el puerto/);
+});
+
+test("sin tabla de registro avisa que no se sabe si esta al dia y arranca", async () => {
+  envBuena.PORT = await puertoLibre();
+  const r = correrConBase("sin_tabla");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /no tiene el registro de migraciones/);
+  assert.match(r.stdout, /escuchando en el puerto/);
+});
+
+test("con EXIGIR_MIGRACIONES=true y migraciones pendientes no arranca: mensaje claro y codigo 1, sin abrir el puerto", async () => {
+  envBuena.PORT = await puertoLibre();
+  for (const respuesta of [TODAS.slice(0, 2), "sin_tabla"]) {
+    const r = correrConBase(respuesta, { EXIGIR_MIGRACIONES: "true" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stderr, /No se puede iniciar: EXIGIR_MIGRACIONES=true/);
+    assert.doesNotMatch(r.stdout, /escuchando/);
+  }
+});
+
+test("con EXIGIR_MIGRACIONES=true y la base al dia arranca; con un valor invalido no arranca", async () => {
+  envBuena.PORT = await puertoLibre();
+  let r = correrConBase(TODAS, { EXIGIR_MIGRACIONES: "true" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /escuchando en el puerto/);
+  r = correrConBase(TODAS, { EXIGIR_MIGRACIONES: "si" });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /EXIGIR_MIGRACIONES debe ser true o false/);
+});
+
+test("si la base no se puede consultar no impide arrancar (solo avisa que no pudo comprobar)", async () => {
+  envBuena.PORT = await puertoLibre();
+  const r = correr({ ...envBuena, DB_HOST: "127.0.0.1", DB_PORT: await puertoLibre() }, `process.exit(0);`);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /No se pudo comprobar si hay migraciones pendientes/);
+});

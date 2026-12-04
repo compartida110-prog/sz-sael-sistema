@@ -58,6 +58,15 @@ test("LOGIN_MAX_INTENTOS y LOGIN_VENTANA_MIN deben ser enteros positivos", () =>
   }
 });
 
+test("EXIGIR_MIGRACIONES solo admite true o false", () => {
+  for (const bueno of ["true", "false", "", undefined]) {
+    assert.deepEqual(validarConfiguracion({ ...buena, EXIGIR_MIGRACIONES: bueno }), [], String(bueno));
+  }
+  for (const malo of ["si", "1", "TRUE", "yes"]) {
+    assert.ok(conteniendo(validarConfiguracion({ ...buena, EXIGIR_MIGRACIONES: malo }), "EXIGIR_MIGRACIONES"), malo);
+  }
+});
+
 test("CORS_ORIGIN: nunca '*' y solo origenes http(s) sin ruta", () => {
   assert.deepEqual(validarConfiguracion({ ...buena, CORS_ORIGIN: "https://sistema.ejemplo.com, http://localhost:5500" }), []);
   assert.ok(conteniendo(validarConfiguracion({ ...buena, CORS_ORIGIN: "*" }), '"*"'));

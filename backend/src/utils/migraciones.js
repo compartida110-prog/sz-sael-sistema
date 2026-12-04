@@ -96,4 +96,42 @@ async function aplicarMigraciones(conexion, { carpeta, aviso = () => {} } = {}) 
   return { aplicadas };
 }
 
-module.exports = { CARPETA_POR_DEFECTO, leerMigraciones, estadoDeMigraciones, aplicarMigraciones, checksumDe };
+// Solo lectura, para el arranque de la API: el usuario de la API no puede crear tablas ni cambiar la estructura, asi que esta
+// funcion NO crea el registro (a diferencia de estadoDeMigraciones). Devuelve { estado, pendientes, motivo }:
+//   al_dia       todas las migraciones de la carpeta estan anotadas
+//   pendientes   faltan las de la lista "pendientes"
+//   sin_registro la tabla migraciones_aplicadas no existe: la base nunca se migro con npm run migrar (puede estar al dia, pero no
+//                hay forma de saberlo; npm run migrar la deja registrada sin cambiar nada si ya tenia todo)
+//   desconocido  no se pudo comprobar (no hay carpeta de migraciones junto al backend, o la consulta fallo); "motivo" dice por que
+async function migracionesPendientes(conexion, carpeta) {
+  let archivos;
+  try {
+    archivos = leerMigraciones(carpeta);
+  } catch (err) {
+    return { estado: "desconocido", pendientes: [], motivo: `no se pudo leer la carpeta de migraciones (${err.message})` };
+  }
+  let filas;
+  try {
+    [filas] = await conexion.query("SELECT nombre FROM migraciones_aplicadas");
+  } catch (err) {
+    if (err.code === "ER_NO_SUCH_TABLE") return { estado: "sin_registro", pendientes: archivos.map((a) => a.nombre) };
+    return { estado: "desconocido", pendientes: [], motivo: `no se pudo consultar la base (${err.message})` };
+  }
+  const aplicadas = new Set(filas.map((f) => f.nombre));
+  const pendientes = archivos.filter((a) => !aplicadas.has(a.nombre)).map((a) => a.nombre);
+  return { estado: pendientes.length > 0 ? "pendientes" : "al_dia", pendientes };
+}
+
+// El texto que se muestra al arrancar (null si no hay nada que avisar).
+function avisoDeMigraciones({ estado, pendientes, motivo }) {
+  if (estado === "pendientes") {
+    return `Faltan ${pendientes.length} migracion(es) de la base de datos: ${pendientes.join(", ")}. Haga un respaldo y ejecute: npm run migrar`;
+  }
+  if (estado === "sin_registro") {
+    return "La base no tiene el registro de migraciones (tabla migraciones_aplicadas), asi que no se sabe si esta al dia. Ejecute una vez: npm run migrar (si ya tenia todos los cambios, solo deja el registro).";
+  }
+  if (estado === "desconocido") return `No se pudo comprobar si hay migraciones pendientes: ${motivo}.`;
+  return null;
+}
+
+module.exports = { CARPETA_POR_DEFECTO, leerMigraciones, estadoDeMigraciones, aplicarMigraciones, migracionesPendientes, avisoDeMigraciones, checksumDe };

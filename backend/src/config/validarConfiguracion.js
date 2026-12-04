@@ -42,6 +42,10 @@ function validarConfiguracion(env = process.env, { exigirJwt = true } = {}) {
     }
   }
 
+  if (!vacio(env.EXIGIR_MIGRACIONES) && !["true", "false"].includes(String(env.EXIGIR_MIGRACIONES))) {
+    errores.push(`EXIGIR_MIGRACIONES debe ser true o false (valor actual: "${env.EXIGIR_MIGRACIONES}").`);
+  }
+
   if (!vacio(env.CORS_ORIGIN)) {
     for (const origen of String(env.CORS_ORIGIN).split(",").map((s) => s.trim()).filter(Boolean)) {
       if (origen === "*") {
