@@ -207,7 +207,7 @@ document.getElementById("form-cronograma").addEventListener("submit", async (e) 
   const fechas = leerFilasFechas(periodo);
   if (!fechas) return;
   try {
-    await conBotonOcupado(document.getElementById("btn-guardar-cronograma"), "Guardando…", () =>
+    const respuesta = await conBotonOcupado(document.getElementById("btn-guardar-cronograma"), "Guardando…", () =>
       apiFetch("/cronograma", {
         method: "POST",
         body: JSON.stringify({
@@ -219,7 +219,14 @@ document.getElementById("form-cronograma").addEventListener("submit", async (e) 
       }),
     );
     const n = Object.keys(fechas).length;
-    mostrarAviso(`Fechas guardadas (${n} ${n === 1 ? "dígito" : "dígitos"}).`, "exito");
+    const movidos = Number(respuesta && respuesta.vencimientos_actualizados) || 0;
+    mostrarAviso(
+      `Fechas guardadas (${n} ${n === 1 ? "dígito" : "dígitos"}).` +
+        (movidos > 0
+          ? ` Se actualizó la fecha de ${movidos} ${movidos === 1 ? "vencimiento ya generado" : "vencimientos ya generados"}.`
+          : ""),
+      "exito",
+    );
     cerrarDialogo("modal-bg");
     document.getElementById("f-periodo").value = periodo;
     cargarCronograma();

@@ -33,7 +33,7 @@ async function listarCronograma(req, res) {
 
 // POST /api/cronograma   { obligacion, periodo: "AAAA-MM", aplica_a?: "Juridica" | "Natural", fechas: { "0": "AAAA-MM-DD", ... } }
 // Carga (o corrige) las fechas de una obligacion para un periodo. Si un digito ya tenia fecha, se reemplaza.
-// Los vencimientos que ya se hubieran generado con la fecha anterior no cambian.
+// Los vencimientos ya generados con la fecha anterior que sigan abiertos y sin editar a mano pasan a la fecha nueva.
 async function guardarCronograma(req, res) {
   const { obligacion, periodo, fechas } = req.body;
   const aplicaA = req.body.aplica_a ?? "Juridica";
@@ -47,20 +47,35 @@ async function guardarCronograma(req, res) {
   const { error: errorFechas, filas } = normalizarFechas(fechas, p.inicio);
   if (errorFechas) return res.status(400).json({ mensaje: errorFechas });
 
+  let conn;
   try {
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+    const [anteriores] = await conn.query(
+      "SELECT ultimo_digito, fecha_vencimiento FROM cronograma_obligaciones WHERE obligacion = ? AND periodo = ? AND aplica_a = ? FOR UPDATE",
+      [obligacion.trim(), p.inicio, aplicaA]
+    );
+    const fechaAnterior = new Map(anteriores.map((a) => [Number(a.ultimo_digito), String(a.fecha_vencimiento).slice(0, 10)]));
     const valores = filas.map(([digito, fecha]) => [obligacion.trim(), p.inicio, aplicaA, digito, fecha]);
-    await pool.query(
+    await conn.query(
       `INSERT INTO cronograma_obligaciones (obligacion, periodo, aplica_a, ultimo_digito, fecha_vencimiento) VALUES ?
        ON DUPLICATE KEY UPDATE fecha_vencimiento = VALUES(fecha_vencimiento)`,
       [valores]
     );
+    // Los vencimientos ya generados con una fecha que acaba de corregirse se mueven a la nueva (ver generacionCronograma.js).
+    const cambios = filas.filter(([digito, fecha]) => fechaAnterior.has(digito) && fechaAnterior.get(digito) !== fecha).map(([digito, fecha]) => ({ digito, antes: fechaAnterior.get(digito), despues: fecha }));
+    const actualizados = await generacion.actualizarVencimientosGenerados(conn, { obligacion: obligacion.trim(), periodo, aplicaA, cambios });
+    await conn.commit();
     registrarAccion(req.usuario.id_usuario, "Carga de cronograma", `cronograma:${periodo}`, {
-      datos: { obligacion: obligacion.trim(), aplica_a: aplicaA, fechas_cargadas: filas.length },
+      datos: { obligacion: obligacion.trim(), aplica_a: aplicaA, fechas_cargadas: filas.length, fechas_corregidas: cambios.length, vencimientos_actualizados: actualizados },
     });
-    return res.status(201).json({ guardadas: filas.length });
+    return res.status(201).json({ guardadas: filas.length, vencimientos_actualizados: actualizados });
   } catch (err) {
+    if (conn) await conn.rollback().catch(() => {});
     log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al guardar el cronograma" });
+  } finally {
+    if (conn) conn.release();
   }
 }
 

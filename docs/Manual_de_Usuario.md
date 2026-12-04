@@ -96,7 +96,7 @@ Reglas que conviene conocer:
 - Las obligaciones **anuales o trimestrales** se cargan solo en los meses en que vencen (por ejemplo, la declaracion anual en marzo o abril); no hace falta nada mas.
 - Se puede generar mas de una vez: lo que ya existe (mismo cliente, obligacion y fecha) **no se duplica**. Sirve para completar el cronograma a medias o para clientes nuevos.
 - Si algun digito no tiene fecha ese mes, el resumen avisa que clientes quedan sin vencimiento.
-- Los vencimientos ya generados **no cambian** si despues se corrige una fecha del cronograma: se editan en el Calendario o se quitan y se generan de nuevo.
+- Si despues **corriges la fecha** de un digito (la vuelves a cargar), los vencimientos ya generados con la fecha anterior pasan a la nueva y el aviso te dice cuantos. No se mueven los que ya estan **Cumplidos**, los que editaste a mano en el Calendario, ni los de un cliente que ya tendria otro vencimiento de esa obligacion en la fecha nueva. **Quitar** una fecha del cronograma no borra los vencimientos ya generados.
 - Solo Administrador y Contador cargan y generan; el Asistente solo consulta.
 
 Las fechas del cronograma las ingresa el estudio; el sistema no las trae de SUNAT, asi que conviene copiarlas del cronograma oficial vigente.

@@ -105,17 +105,73 @@ test("POST /api/cronograma (cargar fechas)", async (t) => {
     assert.equal((await enviar("Asistente", valido)).status, 403);
   });
 
-  await t.test("guarda una fila por digito, reemplazando la fecha si ya existia", async (t) => {
-    const consulta = t.mock.method(pool, "query", async () => [{ affectedRows: 2 }]);
+  // Conexion de mentira: cada consulta se responde segun su SQL y todas quedan anotadas; tambien cuenta commit, rollback y release.
+  function conexion(t, { anteriores = [], idsAMover = [], movidos = 0, falla = false } = {}) {
+    const consultas = [];
+    const marcas = { commit: 0, rollback: 0, release: 0 };
+    t.mock.method(pool, "getConnection", async () => ({
+      beginTransaction: async () => {},
+      commit: async () => (marcas.commit += 1),
+      rollback: async () => (marcas.rollback += 1),
+      release: () => (marcas.release += 1),
+      query: async (sql, params) => {
+        consultas.push({ sql, params });
+        if (sql.startsWith("SELECT ultimo_digito")) return [anteriores];
+        if (sql.startsWith("INSERT INTO cronograma_obligaciones")) {
+          if (falla) throw new Error("se cayo la base");
+          return [{ affectedRows: 2 }];
+        }
+        if (sql.includes("SELECT v.id_vencimiento")) return [idsAMover];
+        if (sql.startsWith("UPDATE vencimientos_tributarios")) return [{ affectedRows: movidos }];
+        throw new Error(`consulta inesperada: ${sql.slice(0, 40)}`);
+      },
+    }));
+    t.mock.method(pool, "query", async () => [{ affectedRows: 1 }]); // la bitacora
+    return { consultas, marcas };
+  }
+
+  await t.test("guarda una fila por digito en una transaccion; si son digitos nuevos no toca vencimientos", async (t) => {
+    const { consultas, marcas } = conexion(t);
     const r = await enviar("Contador", valido);
     assert.equal(r.status, 201);
-    assert.deepEqual(await r.json(), { guardadas: 2 });
-    const llamada = consulta.mock.calls.find((c) => /INSERT INTO cronograma_obligaciones/.test(c.arguments[0]));
-    assert.match(llamada.arguments[0], /ON DUPLICATE KEY UPDATE/);
-    assert.deepEqual(llamada.arguments[1][0], [
+    assert.deepEqual(await r.json(), { guardadas: 2, vencimientos_actualizados: 0 });
+    const insercion = consultas.find((c) => /INSERT INTO cronograma_obligaciones/.test(c.sql));
+    assert.match(insercion.sql, /ON DUPLICATE KEY UPDATE/);
+    assert.deepEqual(insercion.params[0], [
       ["Declaración mensual IGV-Renta", "2026-11-01", "Juridica", 0, "2026-12-14"],
       ["Declaración mensual IGV-Renta", "2026-11-01", "Juridica", 1, "2026-12-15"],
     ]);
+    assert.ok(!consultas.some((c) => /UPDATE vencimientos_tributarios/.test(c.sql)));
+    assert.deepEqual(marcas, { commit: 1, rollback: 0, release: 1 });
+  });
+
+  await t.test("al corregir la fecha de un digito, mueve los vencimientos ya generados con la fecha anterior", async (t) => {
+    const { consultas, marcas } = conexion(t, {
+      anteriores: [
+        { ultimo_digito: 0, fecha_vencimiento: "2026-12-14" },
+        { ultimo_digito: 1, fecha_vencimiento: "2026-12-15" },
+      ],
+      idsAMover: [{ id_vencimiento: 5 }, { id_vencimiento: 6 }],
+      movidos: 2,
+    });
+    const r = await enviar("Contador", { ...valido, fechas: { 0: "2026-12-14", 1: "2026-12-16" } });
+    assert.equal(r.status, 201);
+    assert.deepEqual(await r.json(), { guardadas: 2, vencimientos_actualizados: 2 });
+    const busquedas = consultas.filter((c) => c.sql.includes("SELECT v.id_vencimiento"));
+    assert.equal(busquedas.length, 1, "solo el digito 1 cambio de fecha");
+    assert.match(busquedas[0].sql, /v\.estado <> 'Cumplido'/, "los cumplidos no se mueven");
+    assert.match(busquedas[0].sql, /NOT EXISTS/, "no crea un duplicado");
+    assert.deepEqual(busquedas[0].params, ["Declaración mensual IGV-Renta", "2026-12-15", "Periodo 11/2026 (cronograma), RUC termina en 1", "Juridica", 1, "2026-12-16"]);
+    const mover = consultas.find((c) => /^UPDATE vencimientos_tributarios/.test(c.sql));
+    assert.deepEqual(mover.params, ["2026-12-16", [5, 6]]);
+    assert.equal(marcas.commit, 1);
+  });
+
+  await t.test("si falla la base se deshace todo y se libera la conexion (500)", async (t) => {
+    const { marcas } = conexion(t, { falla: true });
+    const r = await enviar("Contador", valido);
+    assert.equal(r.status, 500);
+    assert.deepEqual(marcas, { commit: 0, rollback: 1, release: 1 });
   });
 
   const casos = [
@@ -320,10 +376,22 @@ test("cronograma por tipo de cliente (aplica_a): personas naturales aparte de la
   const base = { obligacion: "IGV-Renta", periodo: "2026-11", fechas: { 0: "2026-12-14" } };
 
   await t.test("guarda la fecha para el tipo pedido", async (t) => {
-    const consulta = t.mock.method(pool, "query", async () => [{ affectedRows: 1 }]);
+    const consultas = [];
+    t.mock.method(pool, "getConnection", async () => ({
+      beginTransaction: async () => {},
+      commit: async () => {},
+      rollback: async () => {},
+      release: () => {},
+      query: async (sql, params) => {
+        consultas.push({ sql, params });
+        return sql.startsWith("SELECT") ? [[]] : [{ affectedRows: 1 }];
+      },
+    }));
+    t.mock.method(pool, "query", async () => [{ affectedRows: 1 }]);
     assert.equal((await enviar({ ...base, aplica_a: "Natural" })).status, 201);
-    const llamada = consulta.mock.calls.find((c) => /INSERT INTO cronograma_obligaciones/.test(c.arguments[0]));
-    assert.deepEqual(llamada.arguments[1][0], [["IGV-Renta", "2026-11-01", "Natural", 0, "2026-12-14"]]);
+    const llamada = consultas.find((c) => /INSERT INTO cronograma_obligaciones/.test(c.sql));
+    assert.deepEqual(llamada.params[0], [["IGV-Renta", "2026-11-01", "Natural", 0, "2026-12-14"]]);
+    assert.deepEqual(consultas[0].params, ["IGV-Renta", "2026-11-01", "Natural"], "busca las fechas anteriores del mismo tipo");
   });
 
   await t.test("un tipo desconocido se rechaza (400)", async () => {

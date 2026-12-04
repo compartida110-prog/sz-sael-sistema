@@ -392,3 +392,13 @@ test("personas naturales: se cargan aparte, se muestran en su propia fila y se q
   await esperarHasta(() => p.llamadas.some((l) => l.metodo === "DELETE"));
   assert.equal(new URL(`http://x${p.llamadas.find((l) => l.metodo === "DELETE").ruta}`).searchParams.get("aplica_a"), "Natural");
 });
+
+test("cargar fechas: avisa cuantos vencimientos ya generados se movieron a la fecha corregida", async () => {
+  const p = await abrirCronograma("Contador", { "POST /cronograma": { guardadas: 1, vencimientos_actualizados: 3 } });
+  abrirFormulario(p);
+  poner(p, "cr_obligacion", "Declaración mensual IGV-Renta");
+  poner(p, "cr_digitos_1", "1");
+  poner(p, "cr_fecha_1", fecha(18));
+  enviar(p, "form-cronograma");
+  await esperarHasta(() => /Se actualizó la fecha de 3 vencimientos ya generados/.test(p.document.body.textContent));
+});

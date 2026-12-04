@@ -83,4 +83,29 @@ async function generarVencimientos(pool, periodo, dias) {
   }
 }
 
-module.exports = { SQL_CANDIDATOS, SQL_SIN_FECHA, resumir, simularGeneracion, generarVencimientos };
+// Cuando el contador corrige la fecha de un digito, los vencimientos que YA se generaron con la fecha anterior se mueven a la nueva, pero
+// solo los que siguen siendo del cronograma y estan abiertos: se reconocen por su observacion de origen (la que escribe la generacion), su
+// obligacion, su fecha anterior y el ultimo digito del RUC del cliente. No se tocan los Cumplidos ni los que el contador edito a mano
+// (su observacion o fecha ya no coinciden), y se omite el cliente que ya tendria otro vencimiento de esa obligacion en la fecha nueva.
+// `cambios`: [{ digito, antes, despues }]. Devuelve cuantos vencimientos se movieron. Se llama dentro de la transaccion de la carga.
+async function actualizarVencimientosGenerados(conn, { obligacion, periodo, aplicaA, cambios }) {
+  const p = leerPeriodo(periodo);
+  let actualizados = 0;
+  for (const { digito, antes, despues } of cambios) {
+    const [filas] = await conn.query(
+      `SELECT v.id_vencimiento
+       FROM vencimientos_tributarios v JOIN clientes c ON c.id_cliente = v.id_cliente
+       WHERE v.tipo_obligacion = ? AND v.fecha_vencimiento = ? AND v.observaciones = ? AND v.estado <> 'Cumplido'
+         AND c.tipo_cliente = ? AND c.numero_documento REGEXP '^[0-9]{11}$' AND CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED) = ?
+         AND NOT EXISTS (SELECT 1 FROM vencimientos_tributarios x
+                         WHERE x.id_cliente = v.id_cliente AND x.tipo_obligacion = v.tipo_obligacion AND x.fecha_vencimiento = ?)`,
+      [obligacion, antes, observacionGenerada(p, digito), aplicaA, digito, despues]
+    );
+    if (filas.length === 0) continue;
+    const [r] = await conn.query("UPDATE vencimientos_tributarios SET fecha_vencimiento = ? WHERE id_vencimiento IN (?)", [despues, filas.map((f) => f.id_vencimiento)]);
+    actualizados += r.affectedRows;
+  }
+  return actualizados;
+}
+
+module.exports = { actualizarVencimientosGenerados, SQL_CANDIDATOS, SQL_SIN_FECHA, resumir, simularGeneracion, generarVencimientos };

@@ -199,6 +199,44 @@ test("base real: flujo completo de la API contra MySQL", { skip: razonDeOmitir }
     assert.equal(otra.j.creados, 0, "una segunda generacion no duplica");
   });
 
+  await t.test("cronograma: corregir una fecha mueve los vencimientos generados abiertos y respeta los cumplidos (SQL real)", async () => {
+    const periodo = "2099-03";
+    const obligacion = `ZZ BD REAL MOVER ${sufijo}`;
+    const donde = async (fecha) => (await pool.query("SELECT COUNT(*) AS n FROM vencimientos_tributarios WHERE tipo_obligacion = ? AND fecha_vencimiento = ?", [obligacion, fecha]))[0][0].n;
+    let r = await api(token, "POST", "/cronograma", { obligacion, periodo, fechas: { 3: "2099-04-10" } });
+    assert.equal(r.s, 201, JSON.stringify(r.j));
+    assert.equal(r.j.vencimientos_actualizados, 0, "no habia nada generado todavia");
+    r = await api(token, "POST", "/cronograma/generar", { periodo });
+    assert.equal(r.s, 201, JSON.stringify(r.j));
+    const generados = r.j.creados;
+    assert.ok(generados >= 1);
+
+    r = await api(token, "POST", "/cronograma", { obligacion, periodo, fechas: { 3: "2099-04-20" } });
+    assert.equal(r.j.vencimientos_actualizados, generados, "todos los abiertos pasan a la fecha nueva");
+    assert.equal(await donde("2099-04-10"), 0);
+    assert.equal(await donde("2099-04-20"), generados);
+
+    // Uno cumplido y otro editado a mano no se mueven
+    const [ids] = await pool.query("SELECT id_vencimiento FROM vencimientos_tributarios WHERE tipo_obligacion = ? ORDER BY id_vencimiento", [obligacion]);
+    await pool.query("UPDATE vencimientos_tributarios SET estado = 'Cumplido', fecha_cumplimiento = '2099-04-01' WHERE id_vencimiento = ?", [ids[0].id_vencimiento]);
+    if (ids.length > 1) await pool.query("UPDATE vencimientos_tributarios SET observaciones = 'editado a mano' WHERE id_vencimiento = ?", [ids[1].id_vencimiento]);
+    r = await api(token, "POST", "/cronograma", { obligacion, periodo, fechas: { 3: "2099-04-25" } });
+    const intocados = Math.min(ids.length, 2);
+    assert.equal(r.j.vencimientos_actualizados, generados - intocados, "no se mueven el cumplido ni el editado a mano");
+    assert.equal(await donde("2099-04-20"), intocados);
+    assert.equal(await donde("2099-04-25"), generados - intocados);
+
+    // Si el cliente ya tiene otro vencimiento de esa obligacion en la fecha nueva, no se duplica
+    const [[abierto]] = await pool.query("SELECT id_vencimiento, id_cliente FROM vencimientos_tributarios WHERE tipo_obligacion = ? AND fecha_vencimiento = '2099-04-25' LIMIT 1", [obligacion]);
+    if (abierto) {
+      await pool.query("INSERT INTO vencimientos_tributarios (id_cliente, tipo_obligacion, fecha_vencimiento) VALUES (?, ?, '2099-04-30')", [abierto.id_cliente, obligacion]);
+      r = await api(token, "POST", "/cronograma", { obligacion, periodo, fechas: { 3: "2099-04-30" } });
+      assert.equal(r.s, 201, JSON.stringify(r.j));
+      const [[{ n }]] = await pool.query("SELECT COUNT(*) AS n FROM vencimientos_tributarios WHERE id_cliente = ? AND tipo_obligacion = ? AND fecha_vencimiento = '2099-04-30'", [abierto.id_cliente, obligacion]);
+      assert.equal(n, 1, "ese cliente no recibe un segundo vencimiento en la misma fecha");
+    }
+  });
+
   await t.test("bitacora: antes y despues en JSON, busqueda dentro del detalle y descargas", async () => {
     let r = await api(token, "PUT", `/clientes/${idCliente}`, { razon_social_nombres: `ZZ BD REAL ${sufijo}`, telefono: "988877766", estado: "Activo" });
     assert.equal(r.s, 200, JSON.stringify(r.j));
