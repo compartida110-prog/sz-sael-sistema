@@ -14,7 +14,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Caducidad de contrasenas y lista de claves comunes mas completa | Hoy una clave nueva debe tener de 8 a 72 caracteres, no contener el usuario, no ser simple y no estar en una lista corta de claves conocidas; no caduca nunca y la lista es corta (no consulta un diccionario grande ni filtraciones conocidas) | Bajo |
 | Recuperar la contrasena sin ayuda del administrador (enlace por correo) | Hoy quien la olvida debe pedir al administrador que la restablezca; requiere envio de correo | Medio |
 | Subida real de archivos con antivirus, limite de tamano y almacenamiento fuera del servidor web | Hoy solo se registra la ruta del documento (metadatos) | Alto |
-| Atender los avisos de Dependabot y de `npm audit` | La integracion continua los muestra y Dependabot propone las actualizaciones, pero alguien debe revisarlas y probarlas | Bajo |
+| Subir `jsdom` (pruebas del frontend) de la 26 a la 31 cuando se deje de probar con Node 20 | La 31 pide Node 22.22 o superior y la integracion continua prueba con Node 20 y 22; mientras tanto se queda en la 26 (sin vulnerabilidades conocidas). Dependabot avisara de las demas actualizaciones | Bajo |
 
 ## Datos y rendimiento
 

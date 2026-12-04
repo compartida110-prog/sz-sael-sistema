@@ -65,6 +65,16 @@ test("parametros de la URL y cuerpo con forma invalida", async (t) => {
     assert.equal(consultas.length, 0);
   });
 
+  await t.test("una peticion sin cuerpo da 400 (no 500): Express 5 deja req.body sin definir", async (t) => {
+    const consultas = espiarBd(t);
+    for (const ruta of ["/api/clientes", "/api/usuarios", "/api/auth/login"]) {
+      const r = await fetch(`${baseUrl}${ruta}`, { method: "POST", headers: ruta === "/api/auth/login" ? {} : auth() });
+      assert.equal(r.status, 400, ruta);
+      assert.ok((await r.json()).mensaje, ruta);
+    }
+    assert.equal(consultas.length, 0);
+  });
+
   await t.test("JSON malformado -> 400 {mensaje: 'JSON invalido'} (antes decia 'Error interno')", async () => {
     const r = await fetch(`${baseUrl}/api/clientes`, { method: "POST", headers: auth(), body: "{malo" });
     assert.equal(r.status, 400);

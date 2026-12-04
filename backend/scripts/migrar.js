@@ -10,7 +10,7 @@
 // Sin esas variables se usan DB_USER y DB_PASSWORD del .env.
 // Hacer un respaldo de la base antes de migrar una base con datos reales.
 const mysql = require("mysql2/promise");
-require("dotenv").config();
+require("dotenv").config({ quiet: true }); // dotenv 17+ imprime un aviso en cada carga si no se silencia
 const { validarConfiguracion } = require("../src/config/validarConfiguracion");
 const { estadoDeMigraciones, aplicarMigraciones } = require("../src/utils/migraciones");
 

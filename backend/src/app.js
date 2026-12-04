@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ quiet: true }); // dotenv 17+ imprime un aviso en cada carga si no se silencia
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -16,6 +16,9 @@ const pool = require("./config/db");
 const { origenesPermitidos } = require("./config/cors");
 
 const app = express();
+// Express 5 usa por defecto el analizador "simple" (sin objetos anidados): ?a[b]=1 ya no llega como objeto. Se conserva el de Express 4
+// porque las validaciones rechazan esos valores con 400 en vez de ignorarlos.
+app.set("query parser", "extended");
 
 app.disable("x-powered-by");
 
@@ -30,6 +33,12 @@ if (process.env.TRUST_PROXY) {
 app.use(helmet());
 app.use(cors({ origin: origenesPermitidos() }));
 app.use(express.json());
+// Express 5 deja req.body sin definir cuando la peticion no trae cuerpo (Express 4 lo dejaba en {}): los controladores lo desestructuran,
+// asi que una peticion vacia daba 500 en vez del 400 de siempre.
+app.use((req, res, next) => {
+  if (req.body === undefined) req.body = {};
+  next();
+});
 app.use("/api", validarEntrada);
 
 // Salud real: ademas de responder, comprueba que la base de datos conteste (SELECT 1, con limite de 3 s).

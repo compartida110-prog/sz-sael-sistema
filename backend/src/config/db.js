@@ -1,5 +1,5 @@
 const mysql = require("mysql2/promise");
-require("dotenv").config();
+require("dotenv").config({ quiet: true }); // dotenv 17+ imprime un aviso en cada carga si no se silencia
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
