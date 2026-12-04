@@ -136,6 +136,7 @@ npm run formato               # comprueba Prettier en JS y CSS (lo mismo que hac
 npm run contraste             # contraste de los pares de color reales
 $env:AUDIT_USUARIO="admin_prueba"; $env:AUDIT_CLAVE="<clave>"
 npm run auditar               # axe (WCAG A/AA) + consola + CSP + peticiones externas
+npm run auditar:simulado      # axe sobre pantallas nuevas con la API simulada (sin usuario ni clave)
 npm run lighthouse            # accesibilidad >= 95 y buenas practicas >= 90 por pantalla
 $env:CAPTURAS_USUARIO="admin_prueba"; $env:CAPTURAS_CLAVE="<clave>"
 npm run capturas              # capturas a 1440 y 390 px

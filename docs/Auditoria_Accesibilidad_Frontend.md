@@ -11,6 +11,8 @@ las 12 pantallas (acceso, 404, panel, clientes, ficha del cliente, documentos, v
 tampoco menores). Además la misma corrida verifica que la consola no tenga errores ni avisos (incluidas violaciones de
 la CSP) y que no haya peticiones a otros hosts.
 
+Las pantallas que dependen de datos que la base de pruebas casi nunca tiene se auditan aparte, con la API simulada en el navegador (`npm run auditar:simulado`, sin usuario ni clave): recuperar contraseña (pedir enlace, error de correo y elegir contraseña), Mi cuenta con la lista de sesiones abiertas y el cuadro de cerrar las demás, la ficha del cliente y Documentos con sus paginadores de expedientes y documentos (incluida la página 2), la lista con el botón Descargar, el diálogo de documento con selector de archivo y el diálogo del cronograma con «Se aplica a». **26 estados** (escritorio y móvil), **0 violaciones** y consola limpia.
+
 ## 2. Lighthouse (`npm run lighthouse`)
 
 Con la sesión iniciada, escritorio y móvil, sin limitación artificial de red. Umbrales exigidos: accesibilidad ≥ 95 y
