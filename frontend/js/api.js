@@ -50,10 +50,12 @@ function debeCambiarPassword() {
 }
 
 // Deja guardado en la sesion si falta cambiar la contrasena inicial (al cambiarla, o cuando la API avisa que falta).
-function marcarCambioDePassword(pendiente) {
+// `vencida`: el motivo es que la contrasena caduco (PASSWORD_MAX_DIAS) y no que sea la provisional; solo cambia el texto del aviso.
+function marcarCambioDePassword(pendiente, vencida = false) {
   const u = getUsuario();
   if (!u) return;
   u.debe_cambiar_password = pendiente;
+  u.password_vencida = pendiente && vencida;
   localStorage.setItem("sz_usuario", JSON.stringify(u));
 }
 
@@ -162,7 +164,7 @@ async function apiFetch(path, options = {}) {
   }
   // 403 con CAMBIO_PASSWORD_OBLIGATORIO: la sesion es valida pero falta elegir la contrasena propia.
   if (resp.status === 403 && data.codigo === "CAMBIO_PASSWORD_OBLIGATORIO") {
-    marcarCambioDePassword(true);
+    marcarCambioDePassword(true, data.motivo === "vencida");
     if (!enPantallaDeCuenta()) irACuenta();
     throw errorApi(data.mensaje || "Debe cambiar su contraseña inicial antes de continuar.", 403);
   }

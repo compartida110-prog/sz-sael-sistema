@@ -3,6 +3,7 @@ const pool = require("../config/db");
 const { registrarAccion } = require("../utils/bitacora");
 const { costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
+const { sqlPasswordVencida } = require("../utils/caducidad");
 const { maxIntentosPorUsuario, maxIntentosTotales, minutosDeBloqueo } = require("../utils/bloqueo");
 
 // Hash de una clave que nadie conoce. Cuando el usuario no existe o esta inactivo se compara contra este hash,
@@ -30,7 +31,7 @@ async function login(req, res) {
     // usuario desde otra direccion. Un intento de mas de un dia atras ya no cuenta.
     const ip = String(req.ip || "desconocida").slice(0, 45);
     const [rows] = await pool.query(
-      `SELECT u.id_usuario, u.nombres_apellidos, u.usuario, u.password_hash, u.estado, u.debe_cambiar_password,
+      `SELECT u.id_usuario, u.nombres_apellidos, u.usuario, u.password_hash, u.estado, u.debe_cambiar_password, ${sqlPasswordVencida("u")} AS password_vencida,
               u.version_sesion, u.intentos_fallidos,
               (u.bloqueado_hasta IS NOT NULL AND u.bloqueado_hasta > NOW()) AS bloqueado,
               GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), u.bloqueado_hasta)) AS segundos_de_bloqueo,
@@ -125,7 +126,9 @@ async function login(req, res) {
         nombres_apellidos: user.nombres_apellidos,
         usuario: user.usuario,
         rol: user.nombre_rol,
-        debe_cambiar_password: Boolean(user.debe_cambiar_password),
+        // Una contrasena vencida se trata como la provisional: lo primero es elegir otra.
+        debe_cambiar_password: Boolean(user.debe_cambiar_password) || Boolean(user.password_vencida),
+        password_vencida: Boolean(user.password_vencida) && !user.debe_cambiar_password,
       },
     });
   } catch (err) {

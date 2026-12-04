@@ -201,7 +201,7 @@ async function restablecerPassword(req, res) {
     const hash = await bcrypt.hash(password, costoBcrypt());
     // Ademas de fijar la clave provisional: cierra las sesiones abiertas de esa persona y levanta un bloqueo por intentos.
     await pool.query(
-      `UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 1, version_sesion = version_sesion + 1,
+      `UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 1, password_cambiada_en = NOW(), version_sesion = version_sesion + 1,
        intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = ?`,
       [hash, id]
     );
@@ -256,7 +256,7 @@ async function cambiarMiPassword(req, res) {
     // Sube la version de sesion: cierra las demas sesiones abiertas (por ejemplo, la de quien conociera la clave anterior).
     // La de esta persona sigue abierta con un token nuevo que se entrega en la respuesta.
     await pool.query(
-      "UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 0, version_sesion = version_sesion + 1 WHERE id_usuario = ?",
+      "UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 0, password_cambiada_en = NOW(), version_sesion = version_sesion + 1 WHERE id_usuario = ?",
       [hash, req.usuario.id_usuario]
     );
     const [vigente] = await pool.query("SELECT version_sesion FROM usuarios WHERE id_usuario = ? LIMIT 1", [req.usuario.id_usuario]);

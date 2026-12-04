@@ -220,7 +220,7 @@ test("POST /api/usuarios/:id/restablecer-password", async (t) => {
     const r = await llamar(baseUrl, "POST", "/api/usuarios/5/restablecer-password", { body: { password: "nueva-provisoria-9" } });
     assert.equal(r.status, 200);
     const update = consultas.find((c) => c.sql.startsWith("UPDATE usuarios"));
-    assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 1, version_sesion = version_sesion \+ 1,\s+intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = \?/);
+    assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 1, password_cambiada_en = NOW\(\), version_sesion = version_sesion \+ 1,\s+intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = \?/);
     assert.equal(await bcrypt.compare("nueva-provisoria-9", update.params[0]), true);
     assert.equal(update.params[1], 5);
     const equipos = consultas.filter((c) => c.sql.startsWith("DELETE FROM intentos_login"));
@@ -259,7 +259,7 @@ test("PATCH /api/usuarios/yo/password (cambio propio)", async (t) => {
       const r = await llamar(baseUrl, "PATCH", ruta, { rol, body: { password_actual: "clave-actual-1", password_nueva: "clave-nueva-2026" } });
       assert.equal(r.status, 200, rol);
       const update = consultas.find((c) => c.sql.startsWith("UPDATE usuarios"));
-      assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 0, version_sesion = version_sesion \+ 1 WHERE id_usuario = \?/);
+      assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 0, password_cambiada_en = NOW\(\), version_sesion = version_sesion \+ 1 WHERE id_usuario = \?/);
       assert.equal(await bcrypt.compare("clave-nueva-2026", update.params[0]), true);
       t.mock.restoreAll();
     }
@@ -313,6 +313,44 @@ test("clave inicial pendiente: el servidor solo deja cambiarla", async (t) => {
 
   const r = await llamar(baseUrl, "PATCH", "/api/usuarios/yo/password", { rol: "Contador", body: { password_actual: "clave-actual-1", password_nueva: "clave-nueva-2026" } });
   assert.equal(r.status, 200, "el cambio de clave si se permite");
+});
+
+test("contrasena vencida: el servidor solo deja cambiarla y dice que es por vencimiento", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  t.mock.method(sesion, "cargarUsuarioVigente", async (p) => ({ id_usuario: p.id_usuario, usuario: p.usuario, rol: p.rol, estado: "Activo", debe_cambiar_password: 0, password_vencida: 1 }));
+  const consultas = baseFalsa(t);
+  for (const [metodo, ruta] of [["GET", "/api/clientes"], ["GET", "/api/vencimientos"], ["POST", "/api/clientes"]]) {
+    const r = await llamar(baseUrl, metodo, ruta);
+    assert.equal(r.status, 403, `${metodo} ${ruta}`);
+    const cuerpo = await r.json();
+    assert.equal(cuerpo.codigo, "CAMBIO_PASSWORD_OBLIGATORIO");
+    assert.equal(cuerpo.motivo, "vencida");
+    assert.match(cuerpo.mensaje, /vencio/);
+  }
+  assert.equal(consultas.length, 0, "no se toco la base de datos");
+  const r = await llamar(baseUrl, "PATCH", "/api/usuarios/yo/password", { rol: "Contador", body: { password_actual: "clave-actual-1", password_nueva: "clave-nueva-2026" } });
+  assert.equal(r.status, 200, "cambiar la clave vencida si se permite");
+});
+
+test("login: una contrasena vencida entra, pero marcada para cambiarla", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const hash = await bcrypt.hash("clave-vieja-1", 4);
+  const casos = [
+    [{ password_vencida: 1, debe_cambiar_password: 0 }, { debe_cambiar_password: true, password_vencida: true }],
+    [{ password_vencida: 0, debe_cambiar_password: 0 }, { debe_cambiar_password: false, password_vencida: false }],
+    [{ password_vencida: 1, debe_cambiar_password: 1 }, { debe_cambiar_password: true, password_vencida: false }],
+  ];
+  for (const [fila, esperado] of casos) {
+    t.mock.method(pool, "query", async () => [[{ id_usuario: 1, nombres_apellidos: "Ana", usuario: "ana", password_hash: hash, estado: "Activo", nombre_rol: "Contador", ...fila }]]);
+    const r = await fetch(`${baseUrl}/api/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usuario: "ana", password: "clave-vieja-1" }) });
+    assert.equal(r.status, 200);
+    const { usuario } = await r.json();
+    assert.equal(usuario.debe_cambiar_password, esperado.debe_cambiar_password, JSON.stringify(fila));
+    assert.equal(usuario.password_vencida, esperado.password_vencida, JSON.stringify(fila));
+    t.mock.restoreAll();
+  }
 });
 
 test("login: informa si debe cambiar la clave inicial", async (t) => {

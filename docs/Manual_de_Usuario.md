@@ -144,6 +144,8 @@ Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Cha
 
 Si ingreso con una **contrasena provisional**, un aviso arriba lo indica, el menu solo muestra *Mi cuenta* y cualquier otra direccion lo devuelve aqui. Al cambiarla, el sistema lo lleva al panel principal.
 
+Si el administrador activo la **caducidad de contrasenas**, al cumplirse el plazo desde el ultimo cambio el aviso dice que la contrasena **vencio**; se ingresa igual con la contrasena de siempre y el sistema pide elegir otra antes de seguir (la nueva no puede ser la misma).
+
 ## 13. Usuarios (solo Administrador)
 
 La pantalla *Usuarios* (menu lateral, solo para el Administrador) lista a todas las personas con acceso: nombre y correo, usuario, rol y estado. Se puede **buscar** por nombre, usuario o correo, filtrar por rol y estado, ordenar y recorrer por paginas, igual que en Clientes.

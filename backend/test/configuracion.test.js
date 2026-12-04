@@ -67,6 +67,15 @@ test("EXIGIR_MIGRACIONES solo admite true o false", () => {
   }
 });
 
+test("PASSWORD_MAX_DIAS: entero de 0 en adelante (0 = no caduca)", () => {
+  for (const bueno of ["0", "90", "365", "", undefined]) {
+    assert.deepEqual(validarConfiguracion({ ...buena, PASSWORD_MAX_DIAS: bueno }), [], String(bueno));
+  }
+  for (const malo of ["abc", "-5", "1.5", "90 dias"]) {
+    assert.ok(conteniendo(validarConfiguracion({ ...buena, PASSWORD_MAX_DIAS: malo }), "PASSWORD_MAX_DIAS"), malo);
+  }
+});
+
 test("CORS_ORIGIN: nunca '*' y solo origenes http(s) sin ruta", () => {
   assert.deepEqual(validarConfiguracion({ ...buena, CORS_ORIGIN: "https://sistema.ejemplo.com, http://localhost:5500" }), []);
   assert.ok(conteniendo(validarConfiguracion({ ...buena, CORS_ORIGIN: "*" }), '"*"'));

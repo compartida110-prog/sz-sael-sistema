@@ -1,9 +1,10 @@
 const jwt = require("jsonwebtoken");
 const sesion = require("../utils/sesion");
+const { MENSAJE_VENCIDA, MENSAJE_INICIAL } = require("../utils/caducidad");
 
 // Valida el token y, ademas, comprueba en la base que el usuario siga existiendo y activo. El rol que se usa en
 // `autorizar` es el ACTUAL de la base, no el que quedo escrito en el token al iniciar sesion.
-// Si el usuario todavia tiene la contrasena inicial (debe_cambiar_password), responde 403 con el codigo
+// Si el usuario todavia tiene la contrasena inicial (debe_cambiar_password) o su contrasena vencio, responde 403 con el codigo
 // CAMBIO_PASSWORD_OBLIGATORIO en toda ruta salvo la del cambio de contrasena (`autenticarPermitiendoClaveInicial`):
 // asi la obligacion la impone el servidor y no depende de que el navegador la respete.
 function crearAutenticador({ permitirClaveInicial }) {
@@ -35,10 +36,13 @@ function crearAutenticador({ permitirClaveInicial }) {
       if ((payload.sv || 0) !== (actual.version_sesion || 0)) {
         return res.status(401).json({ mensaje: "Sesion cerrada: vuelva a iniciar sesion", codigo: "SESION_REVOCADA" });
       }
-      if (actual.debe_cambiar_password && !permitirClaveInicial) {
+      // Contrasena provisional o vencida (PASSWORD_MAX_DIAS): en ambos casos solo queda abierta la ruta para cambiarla.
+      if ((actual.debe_cambiar_password || actual.password_vencida) && !permitirClaveInicial) {
+        const vencida = !actual.debe_cambiar_password;
         return res.status(403).json({
-          mensaje: "Debe cambiar su contrasena inicial antes de continuar",
+          mensaje: vencida ? MENSAJE_VENCIDA : MENSAJE_INICIAL,
           codigo: "CAMBIO_PASSWORD_OBLIGATORIO",
+          motivo: vencida ? "vencida" : "inicial",
         });
       }
       req.usuario = { id_usuario: actual.id_usuario, usuario: actual.usuario, rol: actual.rol };

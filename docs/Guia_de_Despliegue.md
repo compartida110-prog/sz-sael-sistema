@@ -68,6 +68,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > **`007_indice_vencimientos_estado_fecha.sql` es opcional**: agrega un indice sobre `vencimientos_tributarios(estado, fecha_vencimiento)` que acelera las cuentas de "vencidos" y "proximos 7 dias" cuando la tabla crece (con 200 mil filas, de 97 a 42 ms los vencidos). No cambia ningun resultado ni dato. Una base nueva ya lo incluye.
 >
 > **`008_fecha_de_cumplimiento.sql` es obligatoria** en una base anterior: agrega `vencimientos_tributarios.fecha_cumplimiento`, que leen los listados de vencimientos. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; los vencimientos que ya estaban Cumplidos quedan sin fecha registrada.
+> 
+> **`009_caducidad_de_contrasenas.sql` es obligatoria** en una base anterior: agrega `usuarios.password_cambiada_en`, que la API escribe al cambiar o restablecer una contrasena (con `PASSWORD_MAX_DIAS` en 0 la caducidad esta apagada, pero la columna se escribe igual). **Aplicarla antes de arrancar la version nueva de la API.** Los usuarios existentes quedan con la fecha de ese dia: el plazo de todos empieza a contar desde la migracion.
 
 ## 3. Backend
 
@@ -93,6 +95,7 @@ Editar `.env` con los valores reales:
 | `LOGIN_USUARIO_MAX_INTENTOS` | Contrasenas incorrectas **seguidas de un mismo usuario desde una misma direccion IP** antes de bloquearlo **solo desde esa direccion** (por defecto `5`): el usuario sigue pudiendo ingresar desde otro equipo, asi que nadie puede dejar fuera a otra persona repitiendo su nombre. Es aparte del limite por IP |
 | `LOGIN_USUARIO_MAX_INTENTOS_TOTAL` | Contrasenas incorrectas seguidas de un mismo usuario **desde cualquier direccion** antes de bloquearlo en todas (por defecto `25`; debe ser mayor que el anterior). Frena un ataque repartido entre muchas direcciones |
 | `LOGIN_USUARIO_BLOQUEO_MIN` | Minutos que dura cualquiera de los dos bloqueos (por defecto `15`). Un administrador puede levantarlos antes desde *Usuarios* |
+| `PASSWORD_MAX_DIAS` | Dias que dura una contrasena (por defecto `0` = nunca caduca; por ejemplo `90`). Al vencer, la persona puede ingresar pero solo para elegir una nueva en *Mi cuenta* (igual que con una provisional; la API responde 403 `CAMBIO_PASSWORD_OBLIGATORIO` con `motivo: "vencida"`). El plazo se cuenta desde el ultimo cambio o restablecimiento. Requiere la migracion 009 |
 | `EXIGIR_MIGRACIONES` | `true` o `false` (por defecto `false`). Al arrancar, la API siempre avisa si faltan migraciones de la base; con `true` ademas **no arranca** hasta que se apliquen (`npm run migrar`). Recomendado en produccion: evita levantar una version nueva sobre una base sin actualizar |
 | `TRUST_PROXY` | Numero de proxies de confianza delante de la API. **Con nginx poner `1`**; sin proxy dejarlo sin definir. Sin esto, el limite de intentos veria siempre la IP de nginx y todos los usuarios compartirian el mismo cupo |
 

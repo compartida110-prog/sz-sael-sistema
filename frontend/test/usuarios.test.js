@@ -290,6 +290,18 @@ test("mi cuenta: con la clave provisional se explica por que se debe cambiar", a
   assert.match(texto(p.document.getElementById("aviso-clave-inicial")), /Elija su propia contraseña/);
 });
 
+test("mi cuenta: con la contrasena vencida el aviso lo explica distinto al de la provisional", async () => {
+  const p = await abrirPagina("pages/cuenta.html", {
+    rol: "Contador",
+    usuario: { ...sesionConClaveInicial, password_vencida: true },
+    rutas: {},
+  });
+  const aviso = p.document.getElementById("aviso-clave-inicial");
+  assert.equal(aviso.hidden, false);
+  assert.match(texto(aviso), /venció/);
+  assert.doesNotMatch(texto(aviso), /provisional/);
+});
+
 test("mi cuenta: valida la contrasena nueva junto a su campo y no llama a la API", async () => {
   const p = await abrirPagina("pages/cuenta.html", {
     rol: "Contador",
@@ -380,6 +392,30 @@ test("sesion: si la API avisa que falta cambiar la clave (403), se marca en la s
   );
   assert.equal(destino >= 1, true);
   assert.equal(JSON.parse(p.window.localStorage.getItem("sz_usuario")).debe_cambiar_password, true);
+});
+
+test("sesion: un 403 por contrasena vencida deja el motivo en la sesion y cambiarla lo limpia", async () => {
+  const p = await abrirPagina("pages/clientes.html", {
+    rol: "Contador",
+    rutas: {
+      "GET /clientes": () => ({
+        __status: 403,
+        cuerpo: { mensaje: "Su contrasena vencio", codigo: "CAMBIO_PASSWORD_OBLIGATORIO", motivo: "vencida" },
+      }),
+    },
+  });
+  p.window.irACuenta = () => {};
+  await assert.rejects(
+    () => p.window.apiFetch("/clientes"),
+    (e) => e.status === 403,
+  );
+  let u = JSON.parse(p.window.localStorage.getItem("sz_usuario"));
+  assert.equal(u.debe_cambiar_password, true);
+  assert.equal(u.password_vencida, true);
+  p.window.marcarCambioDePassword(false);
+  u = JSON.parse(p.window.localStorage.getItem("sz_usuario"));
+  assert.equal(u.debe_cambiar_password, false);
+  assert.equal(u.password_vencida, false);
 });
 
 test("ingreso: con una clave provisional el login lleva a Mi cuenta y sin ella al panel", async () => {

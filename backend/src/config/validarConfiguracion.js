@@ -42,6 +42,11 @@ function validarConfiguracion(env = process.env, { exigirJwt = true } = {}) {
     }
   }
 
+  // PASSWORD_MAX_DIAS: 0 (o vacio) = las contrasenas no caducan.
+  if (!vacio(env.PASSWORD_MAX_DIAS) && !/^\d+$/.test(String(env.PASSWORD_MAX_DIAS).trim())) {
+    errores.push(`PASSWORD_MAX_DIAS debe ser un numero entero, 0 o mayor (valor actual: "${env.PASSWORD_MAX_DIAS}").`);
+  }
+
   if (!vacio(env.EXIGIR_MIGRACIONES) && !["true", "false"].includes(String(env.EXIGIR_MIGRACIONES))) {
     errores.push(`EXIGIR_MIGRACIONES debe ser true o false (valor actual: "${env.EXIGIR_MIGRACIONES}").`);
   }

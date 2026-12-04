@@ -6,6 +6,11 @@ const usuario = getUsuario();
 const obligatorio = debeCambiarPassword();
 
 document.getElementById("aviso-clave-inicial").hidden = !obligatorio;
+if (obligatorio && usuario && usuario.password_vencida) {
+  document.getElementById("aviso-clave-titulo").textContent = "Su contraseña venció: elija una nueva para continuar.";
+  document.getElementById("aviso-clave-detalle").textContent =
+    "Por seguridad las contraseñas se renuevan cada cierto tiempo. Hasta que la cambie, el resto del sistema permanece cerrado.";
+}
 
 // Los datos salen de la sesion (los dio la API al ingresar), no de un formulario
 document.getElementById("cuenta-datos").innerHTML = [
