@@ -24,6 +24,20 @@ const ORDENES_VENCIMIENTOS = {
   "obligacion-desc": "v.tipo_obligacion DESC, v.fecha_vencimiento ASC, v.id_vencimiento ASC",
 };
 
+const DESDE_SQL = ` FROM vencimientos_tributarios v
+               JOIN clientes c ON c.id_cliente = v.id_cliente`;
+
+// Los filtros ?desde, ?hasta, ?estado (el calculado) e ?id_cliente ya validados -> { donde, params }. Los comparten el listado y el resumen.
+function filtrosDeVencimientos({ desde, hasta, estado, id_cliente }) {
+  const params = [];
+  const condiciones = [];
+  if (desde) { condiciones.push("v.fecha_vencimiento >= ?"); params.push(desde); }
+  if (hasta) { condiciones.push("v.fecha_vencimiento <= ?"); params.push(hasta); }
+  if (estado) { condiciones.push(`${ESTADO_V} = ?`); params.push(estado); }
+  if (id_cliente) { condiciones.push("v.id_cliente = ?"); params.push(aEntero(id_cliente)); }
+  return { donde: condiciones.length ? " WHERE " + condiciones.join(" AND ") : "", params };
+}
+
 // GET /api/vencimientos?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&estado=Pendiente|Cumplido|Vencido&id_cliente=N
 //                      &orden=vence-asc|vence-desc|urgencia|cliente-asc|...&pagina=1&limite=25
 // El campo "estado" de la respuesta es el calculado: un Pendiente con fecha anterior a hoy se muestra "Vencido"
@@ -43,27 +57,18 @@ async function listarVencimientos(req, res) {
   );
   if (error) return res.status(400).json({ mensaje: error });
   try {
-    const desdeSql = ` FROM vencimientos_tributarios v
-               JOIN clientes c ON c.id_cliente = v.id_cliente`;
-    const params = [];
-    const condiciones = [];
-
-    if (desde) { condiciones.push("v.fecha_vencimiento >= ?"); params.push(desde); }
-    if (hasta) { condiciones.push("v.fecha_vencimiento <= ?"); params.push(hasta); }
-    if (estado) { condiciones.push(`${estadoCalculadoSql("v")} = ?`); params.push(estado); }
-    if (id_cliente) { condiciones.push("v.id_cliente = ?"); params.push(aEntero(id_cliente)); }
-    const donde = condiciones.length ? " WHERE " + condiciones.join(" AND ") : "";
+    const { donde, params } = filtrosDeVencimientos(req.query);
     const columnas = `SELECT v.id_vencimiento, v.id_cliente, v.tipo_obligacion, v.fecha_vencimiento,
                       ${ESTADO_V} AS estado,
                       v.observaciones, c.razon_social_nombres`;
     const ordenar = ` ORDER BY ${ordenLeido.clausula}`;
 
     if (!paginacion.paginar) {
-      const [rows] = await pool.query(columnas + desdeSql + donde + ordenar, params);
+      const [rows] = await pool.query(columnas + DESDE_SQL + donde + ordenar, params);
       return res.json(rows);
     }
-    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total${desdeSql}${donde}`, params);
-    const [rows] = await pool.query(`${columnas}${desdeSql}${donde}${ordenar} LIMIT ? OFFSET ?`, [
+    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total${DESDE_SQL}${donde}`, params);
+    const [rows] = await pool.query(`${columnas}${DESDE_SQL}${donde}${ordenar} LIMIT ? OFFSET ?`, [
       ...params,
       paginacion.limite,
       paginacion.desplazamiento,
@@ -72,6 +77,44 @@ async function listarVencimientos(req, res) {
   } catch (err) {
     console.error(err);
     return res.status(500).json({ mensaje: "Error al listar vencimientos" });
+  }
+}
+
+// GET /api/vencimientos/resumen?desde&hasta&estado&id_cliente
+//   -> { total, pendientes, cumplidos, vencidos, proximos_7_dias }
+// Las cifras de Reportes (con los mismos filtros que el listado) y del Panel, contadas en la base para no traer todos los
+// vencimientos. "proximos_7_dias" son los pendientes que vencen entre hoy y dentro de 7 dias.
+async function resumenVencimientos(req, res) {
+  const { desde, hasta, estado, id_cliente } = req.query;
+  const error = primerError(
+    validarFecha(desde, "desde", { obligatorio: false }),
+    validarFecha(hasta, "hasta", { obligatorio: false }),
+    validarEnum(estado, "estado", ESTADOS_VENCIMIENTO, { obligatorio: false }),
+    validarEntero(id_cliente, "id_cliente", { obligatorio: false })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
+  try {
+    const { donde, params } = filtrosDeVencimientos(req.query);
+    const [[fila]] = await pool.query(
+      `SELECT COUNT(*) AS total,
+              COALESCE(SUM(${ESTADO_V} = 'Pendiente'), 0) AS pendientes,
+              COALESCE(SUM(${ESTADO_V} = 'Cumplido'), 0) AS cumplidos,
+              COALESCE(SUM(${ESTADO_V} = 'Vencido'), 0) AS vencidos,
+              COALESCE(SUM(${ESTADO_V} = 'Pendiente'
+                           AND v.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)), 0) AS proximos_7_dias
+       ${DESDE_SQL}${donde}`,
+      params
+    );
+    return res.json({
+      total: Number(fila.total),
+      pendientes: Number(fila.pendientes),
+      cumplidos: Number(fila.cumplidos),
+      vencidos: Number(fila.vencidos),
+      proximos_7_dias: Number(fila.proximos_7_dias),
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ mensaje: "Error al resumir los vencimientos" });
   }
 }
 
@@ -146,4 +189,4 @@ async function actualizarEstado(req, res) {
   }
 }
 
-module.exports = { listarVencimientos, crearVencimiento, actualizarEstado };
+module.exports = { listarVencimientos, resumenVencimientos, crearVencimiento, actualizarEstado };

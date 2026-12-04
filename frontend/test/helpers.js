@@ -15,13 +15,13 @@ function usuarioDe(rol) {
   return { id_usuario: 1, nombres_apellidos: "Usuario de Prueba", usuario: "prueba", rol };
 }
 
-// Los listados de clientes y vencimientos los filtran, ordenan y paginan en el servidor. Para no repetir ese trabajo en cada prueba,
+// Los listados de clientes, vencimientos, alertas y usuarios los filtran, ordenan y paginan en el servidor. Para no repetir ese trabajo en cada prueba,
 // una ruta que devuelve un arreglo se responde "como el servidor": aplica buscar, estado, desde, hasta y orden, y si la
 // consulta trae pagina o limite devuelve { datos, total, pagina, limite, paginas }. Una ruta que ya devuelve ese objeto se deja tal cual.
 // El orden "urgencia" y "reciente" respetan el orden del arreglo de la prueba (el servidor los resuelve con su propia regla).
 function comoServidor(ruta, params, filas) {
   if (ruta === "/bitacora") return comoServidorBitacora(params, filas);
-  if (ruta !== "/clientes" && ruta !== "/vencimientos" && ruta !== "/usuarios") return filas;
+  if (ruta !== "/clientes" && ruta !== "/vencimientos" && ruta !== "/alertas" && ruta !== "/usuarios") return filas;
   let r = [...filas];
   const buscar = (params.get("buscar") || "").toLowerCase();
   if (buscar) {
@@ -75,6 +75,30 @@ function comoServidorBitacora(params, filas) {
   return { datos: r.slice((pagina - 1) * limite, pagina * limite), total: r.length, pagina, limite, paginas };
 }
 
+// Las cifras de GET /vencimientos/resumen y GET /alertas/resumen se sacan de las listas de la prueba cuando la prueba no define la ruta:
+// los vencimientos se cuentan por estado (con los filtros estado, desde y hasta) y los "proximos 7 dias" son los Pendientes que
+// vencen entre hoy y dentro de 7 dias; la lista de alertas de la prueba se toma como las activas.
+function resumenComoServidor(ruta, params, rutas) {
+  const lista = rutas[`GET ${ruta === "/vencimientos/resumen" ? "/vencimientos" : "/alertas"}`];
+  if (!Array.isArray(lista)) return undefined;
+  if (ruta === "/alertas/resumen") {
+    const vencidas = lista.filter((a) => a.dias_restantes < 0).length;
+    return { activas: lista.length, por_vencer: lista.length - vencidas, vencidas };
+  }
+  const filas = comoServidor("/vencimientos", params, lista);
+  const hoy = new Date();
+  const inicio = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const dias = (v) => (Date.parse(String(v.fecha_vencimiento).slice(0, 10)) - inicio) / 86400000;
+  const cuenta = (estado) => filas.filter((v) => v.estado === estado).length;
+  return {
+    total: filas.length,
+    pendientes: cuenta("Pendiente"),
+    cumplidos: cuenta("Cumplido"),
+    vencidos: cuenta("Vencido"),
+    proximos_7_dias: filas.filter((v) => v.estado === "Pendiente" && dias(v) >= 0 && dias(v) <= 7).length,
+  };
+}
+
 // rutas: { "GET /clientes": datos | (opts, consulta) => datos, ... }  (la ruta es la que recibe apiFetch, sin /api)
 // Responde 404 a lo que no este definido. Cada llamada queda registrada en `llamadas`.
 function backendFalso(rutas) {
@@ -85,7 +109,10 @@ function backendFalso(rutas) {
     llamadas.push({ metodo, ruta, body: opts.body ? JSON.parse(opts.body) : undefined });
     const clave = `${metodo} ${ruta}`;
     const sinQuery = `${metodo} ${ruta.split("?")[0]}`;
-    const handler = rutas[clave] !== undefined ? rutas[clave] : rutas[sinQuery];
+    let handler = rutas[clave] !== undefined ? rutas[clave] : rutas[sinQuery];
+    if (handler === undefined && metodo === "GET" && /^\/(vencimientos|alertas)\/resumen$/.test(ruta.split("?")[0])) {
+      handler = resumenComoServidor(ruta.split("?")[0], new URLSearchParams(ruta.split("?")[1] || ""), rutas);
+    }
     if (handler === undefined) {
       return { status: 404, ok: false, json: async () => ({ mensaje: "Recurso no encontrado" }) };
     }

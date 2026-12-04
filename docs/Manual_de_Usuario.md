@@ -31,7 +31,7 @@ Si se intenta una accion sin permiso, el sistema muestra "No tiene permisos para
 ## 3. Panel principal
 
 Resume la situacion del estudio al dia de hoy (la fecha aparece bajo el titulo): tarjetas con el numero de **alertas activas**, las que estan **por vencer** y las **ya vencidas**,
-las alertas activas con sus dias restantes y los proximos vencimientos, **lo mas urgente primero** (vencido, luego lo que vence antes; lo ya cumplido no aparece). Bajo el titulo de esa lista, una frase resume la semana (por ejemplo, *Esta semana: 2 vencimientos en los proximos 7 dias y 1 ya vencido*).
+las alertas activas con sus dias restantes y los proximos vencimientos, **lo mas urgente primero** (vencido, luego lo que vence antes; lo ya cumplido no aparece). Bajo el titulo de esa lista, una frase resume la semana (por ejemplo, *Esta semana: 2 vencimientos en los proximos 7 dias y 1 ya vencido*). Las cifras cubren todo lo registrado; las tablas muestran solo los primeros (8 vencimientos y 6 alertas): para ver el resto, usar *Reportes* o el *Calendario*.
 
 ## 4. Clientes
 
@@ -101,9 +101,10 @@ Las fechas del cronograma las ingresa el estudio; el sistema no las trae de SUNA
 ## 8. Reportes
 
 - Elegir un rango **Desde / Hasta** y pulsar *Filtrar* para ver el total de vencimientos y cuantos estan pendientes, cumplidos y vencidos.
+- El detalle del periodo y las alertas se muestran **de a 25** (se puede cambiar a 10, 50 o 100); *Anterior* y *Siguiente* cambian de pagina. Las cifras de arriba cuentan siempre todo el periodo, no solo la pagina que se ve.
 - La tabla de **alertas activas** muestra los vencimientos que ya entraron en su ventana de aviso; con *Marcar enviada* se registra que el cliente ya fue avisado y la alerta sale de esa lista (y deja de contarse en el Panel).
-- La tabla del periodo tambien va por urgencia, se puede reordenar y se descarga con *Exportar CSV*.
-- *Imprimir reporte* abre la impresion del navegador (los botones de accion no se imprimen). Desde ahi tambien se puede guardar como PDF.
+- La tabla del periodo tambien va por urgencia, se puede reordenar y se descarga con *Exportar CSV* (el archivo lleva **todos** los vencimientos del periodo, no solo la pagina que se ve).
+- *Imprimir reporte* abre la impresion del navegador con **todos** los vencimientos y alertas, no solo la pagina que se ve (los botones de accion y el control de paginas no se imprimen); puede tardar un momento si hay muchos. Desde ahi tambien se puede guardar como PDF.
 
 ## 9. Problemas frecuentes
 

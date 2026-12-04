@@ -356,6 +356,7 @@ test("reportes: la tabla del periodo tambien va por urgencia y se puede exportar
   const descargas = [];
   p.window.descargarArchivo = (nombre) => descargas.push(nombre);
   p.document.getElementById("btn-exportar").click();
+  await esperarHasta(() => descargas.length === 1); // trae todas las paginas antes de descargar
   assert.match(descargas[0], /^reporte-vencimientos-/);
 });
 

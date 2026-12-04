@@ -6,6 +6,9 @@ renderLayout("dashboard.html", "Panel principal");
 document.getElementById("fecha-hoy").textContent =
   `Resumen del estudio. Hoy es ${new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}.`;
 
+const PROXIMOS_A_MOSTRAR = 8;
+const ALERTAS_A_MOSTRAR = 6;
+
 function filaProximoVencimiento(v) {
   return `<tr>
     <td class="celda-principal">${escapeHtml(textoVisible(v.razon_social_nombres))}</td>
@@ -15,14 +18,8 @@ function filaProximoVencimiento(v) {
   </tr>`;
 }
 
-// "Esta semana: 2 vencimientos en los proximos 7 dias y 1 ya vencido."
-function resumenSemana(vencimientos) {
-  const abiertos = vencimientos.filter((v) => v.estado !== "Cumplido");
-  const vencidos = abiertos.filter((v) => v.estado === "Vencido").length;
-  const proximos = abiertos.filter((v) => {
-    const dias = diasHasta(v.fecha_vencimiento);
-    return v.estado !== "Vencido" && dias !== null && dias >= 0 && dias <= 7;
-  }).length;
+// "Esta semana: 2 vencimientos en los proximos 7 dias y 1 ya vencido." Las cifras las cuenta el servidor (GET /vencimientos/resumen).
+function resumenSemana({ proximos_7_dias: proximos, vencidos }) {
   const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
   if (proximos === 0 && vencidos === 0) return "Nada vence en los próximos 7 días.";
   const partes = [];
@@ -41,22 +38,27 @@ function filaAlertaPanel(a) {
   </tr>`;
 }
 
+// El Panel no trae todo: pide las cifras ya contadas y solo las primeras filas de cada lista.
 async function cargarVencimientos() {
   estadoLista("proximos", "cargando", "Cargando vencimientos…");
   try {
-    const vencimientos = await apiFetch("/vencimientos");
-    if (vencimientos.length === 0) {
+    // "urgencia" deja primero lo vencido y lo pendiente mas cercano, y al final lo cumplido.
+    const [pagina, resumen] = await Promise.all([
+      apiFetch(`/vencimientos?orden=urgencia&pagina=1&limite=${PROXIMOS_A_MOSTRAR}`),
+      apiFetch("/vencimientos/resumen"),
+    ]);
+    if (resumen.total === 0) {
       estadoLista("proximos", "vacio", "Aún no hay vencimientos registrados", "Registre el primero desde el Calendario tributario.");
       return;
     }
-    // Lo mas urgente primero; lo ya cumplido no es "proximo".
-    const abiertos = vencimientos.filter((v) => v.estado !== "Cumplido").sort(compararUrgencia);
-    document.getElementById("resumen-semana").textContent = resumenSemana(vencimientos);
-    if (abiertos.length === 0) {
+    document.getElementById("resumen-semana").textContent = resumenSemana(resumen);
+    // Lo ya cumplido no es "proximo".
+    const abiertos = pagina.datos.filter((v) => v.estado !== "Cumplido");
+    if (resumen.pendientes + resumen.vencidos === 0 || abiertos.length === 0) {
       estadoLista("proximos", "vacio", "No quedan vencimientos pendientes", "Todo lo registrado está cumplido.");
       return;
     }
-    reemplazarFilas("tabla-vencimientos", abiertos.slice(0, 8).map(filaProximoVencimiento));
+    reemplazarFilas("tabla-vencimientos", abiertos.map(filaProximoVencimiento));
     estadoLista("proximos", null);
   } catch (err) {
     mostrarErrorLista("proximos", err);
@@ -67,21 +69,22 @@ async function cargarAlertas() {
   const statRow = document.getElementById("stat-row-alertas");
   estadoLista("alertas-dash", "cargando", "Cargando alertas…");
   try {
-    const alertas = await apiFetch("/alertas?activas=true");
-    const vencidas = alertas.filter((a) => a.dias_restantes < 0).length;
-    const porVencer = alertas.length - vencidas;
+    const [pagina, resumen] = await Promise.all([
+      apiFetch(`/alertas?activas=true&pagina=1&limite=${ALERTAS_A_MOSTRAR}`),
+      apiFetch("/alertas/resumen"),
+    ]);
 
     statRow.innerHTML = `
-      <div class="stat-card bad"><div class="num">${alertas.length}</div><div class="label">Alertas activas</div></div>
-      <div class="stat-card warn"><div class="num">${porVencer}</div><div class="label">Por vencer</div></div>
-      <div class="stat-card bad"><div class="num">${vencidas}</div><div class="label">Ya vencidas</div></div>
+      <div class="stat-card bad"><div class="num">${resumen.activas}</div><div class="label">Alertas activas</div></div>
+      <div class="stat-card warn"><div class="num">${resumen.por_vencer}</div><div class="label">Por vencer</div></div>
+      <div class="stat-card bad"><div class="num">${resumen.vencidas}</div><div class="label">Ya vencidas</div></div>
     `;
 
-    if (alertas.length === 0) {
+    if (pagina.datos.length === 0) {
       estadoLista("alertas-dash", "vacio", "No hay alertas activas por el momento", "Todo está al día.");
       return;
     }
-    reemplazarFilas("tabla-alertas-dash", alertas.slice(0, 6).map(filaAlertaPanel));
+    reemplazarFilas("tabla-alertas-dash", pagina.datos.map(filaAlertaPanel));
     estadoLista("alertas-dash", null);
   } catch (err) {
     mostrarErrorLista("alertas-dash", err);

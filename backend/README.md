@@ -54,13 +54,15 @@ Las mismas pruebas corren solas en GitHub Actions en cada subida (`.github/workf
 | GET | /api/expedientes/:id/documentos | Documentos de un expediente | Cualquier usuario autenticado |
 | POST | /api/expedientes/:id/documentos | Registrar documento (metadata) | Administrador, Contador |
 | GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=&estado=&id_cliente=&orden=&pagina=&limite=, ver *Paginacion*) | Cualquier usuario autenticado |
+| GET | /api/vencimientos/resumen | Cifras con los mismos filtros (?desde=&hasta=&estado=&id_cliente=): `{total, pendientes, cumplidos, vencidos, proximos_7_dias}` | Cualquier usuario autenticado |
 | POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) | Administrador, Contador |
 | PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento | Administrador, Contador |
 | GET | /api/cronograma | Fechas del cronograma de obligaciones (?periodo=AAAA-MM) | Cualquier usuario autenticado |
 | POST | /api/cronograma | Cargar o corregir fechas por ultimo digito del RUC (`{obligacion, periodo, fechas}`) | Administrador, Contador |
 | DELETE | /api/cronograma | Quitar una fila (?obligacion=&periodo=&fecha=) | Administrador, Contador |
 | POST | /api/cronograma/generar | Generar vencimientos y alertas de un periodo para los clientes juridicos activos (`{periodo, dias_anticipacion?, simular?}`; `simular` solo cuenta) | Administrador, Contador |
-| GET | /api/alertas | Listar alertas (?estado=&activas=true) | Cualquier usuario autenticado |
+| GET | /api/alertas | Listar alertas (?estado=&activas=true&orden=&pagina=&limite=, ver *Paginacion*) | Cualquier usuario autenticado |
+| GET | /api/alertas/resumen | Cifras de las alertas activas: `{activas, por_vencer, vencidas}` (contadas en la base) | Cualquier usuario autenticado |
 | PATCH | /api/alertas/:id/enviar | Marcar una alerta como enviada | Administrador, Contador |
 | GET | /api/usuarios | Listar usuarios (?buscar=&rol=&estado=&orden=&pagina=&limite=; nunca devuelve el hash) | Administrador |
 | POST | /api/usuarios | Crear usuario (`{nombres_apellidos, correo, usuario, rol, password}`); queda con contrasena provisional | Administrador |
@@ -92,20 +94,21 @@ Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`
 
 ## Paginacion y orden
 
-`GET /api/clientes` y `GET /api/vencimientos` filtran, ordenan y paginan en el servidor (`src/utils/paginacion.js`):
+`GET /api/clientes`, `GET /api/vencimientos` y `GET /api/alertas` filtran, ordenan y paginan en el servidor (`src/utils/paginacion.js`):
 
 | Parametro | Valores | Notas |
 |---|---|---|
 | `pagina` | entero >= 1 | Pagina que se pide (por defecto 1 si solo se manda `limite`) |
 | `limite` | entero de 1 a 100 | Filas por pagina (por defecto 25 si solo se manda `pagina`) |
-| `orden` | clientes: `reciente` (por defecto), `nombre-asc`, `nombre-desc`, `documento-asc`, `documento-desc`. Vencimientos: `vence-asc` (por defecto), `vence-desc`, `urgencia`, `cliente-asc`, `cliente-desc`, `obligacion-asc`, `obligacion-desc` | Siempre con la clave del registro como desempate, para que las paginas no repitan ni omitan filas |
+| `orden` | clientes: `reciente` (por defecto), `nombre-asc`, `nombre-desc`, `documento-asc`, `documento-desc`. Vencimientos: `vence-asc` (por defecto), `vence-desc`, `urgencia`, `cliente-asc`, `cliente-desc`, `obligacion-asc`, `obligacion-desc`. Alertas: `vence-asc` (por defecto), `vence-desc`, `cliente-asc`, `cliente-desc` | Siempre con la clave del registro como desempate, para que las paginas no repitan ni omitan filas |
 | `buscar` (clientes) | texto | Parte del nombre o del documento |
 | `estado` | clientes: `Activo`, `Inactivo`. Vencimientos: `Pendiente`, `Vencido`, `Cumplido` | El estado "Vencido" se calcula al leer (pendiente con fecha pasada) |
 
-- **Sin `pagina` ni `limite`** la respuesta es el arreglo de siempre (lo usan el calendario Semana/Mes, la ficha del cliente, el panel y los reportes).
+- **Sin `pagina` ni `limite`** la respuesta es el arreglo de siempre (lo usan el calendario Semana/Mes y la ficha del cliente). El Panel y Reportes ya no piden todo: usan las listas paginadas y los endpoints `/resumen`.
 - **Con `pagina` o `limite`** la respuesta es `{ "datos": [...], "total": 134, "pagina": 2, "limite": 25, "paginas": 6 }`. Una pagina fuera de rango devuelve `datos` vacio con el `total` real.
 - Un valor invalido (`pagina=0`, `limite=101`, `orden` desconocido, `estado` desconocido) responde 400 sin tocar la base de datos.
-- `GET /api/alertas` no pagina todavia.
+- **Alertas**: `?activas=true` se resuelve en la base (la alerta esta *Programada*, su vencimiento no esta *Cumplido* y faltan `dias_anticipacion` dias o menos), de modo que `total` y las paginas cuentan solo las activas; cada fila trae `alerta_activa` con la misma regla.
+- **Resumenes**: `GET /api/alertas/resumen` y `GET /api/vencimientos/resumen` cuentan en la base lo que antes calculaba el navegador sobre la lista completa (cifras del Panel y de Reportes). El de vencimientos acepta los mismos filtros del listado.
 
 ## Validaciones de datos
 

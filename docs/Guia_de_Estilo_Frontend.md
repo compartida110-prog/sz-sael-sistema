@@ -21,6 +21,8 @@ framework y sin paso de compilacion; todo se sirve tal cual desde `frontend/`.
 | `css/base.css` | Reinicio, titulos, foco, enlace "Saltar al contenido", movimiento reducido |
 | `css/componentes.css` | Botones, campos, tarjetas, tablas, insignias, dialogos, avisos, barra lateral y superior |
 | `css/paginas.css` | Disposicion del acceso y de la pagina 404 |
+| `js/paginas/reportes.js` | Reportes: detalle de vencimientos y alertas activas paginados en el servidor (dos paginadores), cifras de `/vencimientos/resumen`, exportar CSV e imprimir con todas las filas |
+| `js/paginas/dashboard.js` | Panel: cifras de `/alertas/resumen` y `/vencimientos/resumen` y solo las primeras filas de cada lista |
 | `js/paginas/cliente.js` | Ficha del cliente (`cliente.html?id=N`): datos, cifras, vencimientos, expedientes y documentos |
 | `js/paginas/cronograma.js` | Pantalla del cronograma de obligaciones: filas de fechas dinamicas, lectura de digitos (`5`, `2, 3`, `4-6`), simulacion y generacion |
 | `js/paginas/usuarios.js` | Gestion de usuarios (solo Administrador): lista paginada en el servidor, alta, edicion, baja/reactivacion, restablecer contrasena y `generarContrasena` (12 caracteres con `crypto.getRandomValues`, sin caracteres que se confundan) |

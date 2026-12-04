@@ -86,7 +86,11 @@ test("reportes: el filtro de fechas se envia a la API", async () => {
   p.document.getElementById("f-desde").value = "2026-11-01";
   p.document.getElementById("f-hasta").value = "2026-11-30";
   p.window.generarReporte();
-  await esperarHasta(() => p.llamadas.some((l) => l.ruta === "/vencimientos?desde=2026-11-01&hasta=2026-11-30"));
+  // las cifras y el detalle llevan los mismos filtros; el detalle ademas pide su orden y su pagina
+  await esperarHasta(() => p.llamadas.some((l) => l.ruta === "/vencimientos/resumen?desde=2026-11-01&hasta=2026-11-30"));
+  await esperarHasta(() =>
+    p.llamadas.some((l) => l.ruta === "/vencimientos?desde=2026-11-01&hasta=2026-11-30&orden=urgencia&pagina=1&limite=25"),
+  );
 });
 
 test("reportes: 'Marcar enviada' solo para quien puede escribir; las ya enviadas muestran la etiqueta", async () => {

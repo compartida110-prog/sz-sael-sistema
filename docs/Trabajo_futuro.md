@@ -20,7 +20,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Paginacion de `alertas` (y de los reportes) | `clientes` y `vencimientos` ya paginan en el servidor; `alertas` y el reporte siguen trayendo todo, y el panel y el reporte calculan sus cifras en el navegador | Medio (backend y frontend) |
+| Que el Calendario (vistas Semana y Mes), la ficha del cliente y las listas desplegables dejen de traer todos los registros | `clientes`, `vencimientos` y `alertas` ya paginan donde se listan (Clientes, Calendario en Lista, Reportes, Panel, Bitacora, Usuarios), pero esas vistas piden el arreglo completo porque dibujan todo un mes o una lista entera | Medio |
 | Indice sobre `vencimientos_tributarios(estado, fecha_vencimiento)` si crece la tabla | El estado "Vencido" se calcula al leer; con muchos datos conviene indexar | Bajo |
 | Sistema de migraciones numeradas con registro de cuales se aplicaron | Hoy las migraciones de `docs/migraciones/` se aplican a mano | Medio |
 | Respaldos automaticos probados (restauracion verificada) y copia fuera del servidor | La guia describe el respaldo, pero no hay verificacion automatica | Bajo |
@@ -51,6 +51,5 @@ campos: cuando el backend las ofrezca, la pantalla correspondiente se agrega sin
 | Pendiente | Que necesita el frontend de la API | Estado en el frontend |
 |---|---|---|
 | Sesion en cookie `HttpOnly` (reemplaza `localStorage`) | Login que fije la cookie (`SameSite`), `POST /api/auth/logout` que la borre y `GET /api/auth/yo` para conocer al usuario | `js/api.js` concentra el token (`getToken`, `setSesion`, `apiFetch`): solo hay que cambiar ese archivo |
-| Paginacion en `alertas` | Parametros `pagina` y `limite` con total, como en `clientes` y `vencimientos` | `js/paginador.js` ya sirve para cualquier lista: basta con pasarle la respuesta del servidor |
 | Fecha de cumplimiento del vencimiento | Campo `fecha_cumplimiento` al marcar como cumplido | Hoy solo se envia `{ "estado": "Cumplido" }` |
 | Documento con archivo adjunto | Subida de archivos (ver Seguridad) y una ruta para descargarlos | Hoy solo se registra la referencia |

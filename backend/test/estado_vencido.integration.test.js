@@ -65,22 +65,14 @@ test("GET /api/vencimientos?estado= filtra por el estado calculado (Vencido incl
 test("GET /api/alertas usa el mismo estado calculado, y un pendiente atrasado cuenta como alerta activa pero no un cumplido", async (t) => {
   const { server, baseUrl } = await iniciarServidor(app);
   t.after(() => server.close());
-  const fila = (id, estado_vencimiento, dias_restantes) => ({
-    id_alerta: id, dias_anticipacion: 5, fecha_envio: null, estado: "Programada", id_vencimiento: id,
-    tipo_obligacion: "IGV", fecha_vencimiento: "2026-11-20", estado_vencimiento, id_cliente: 1,
-    razon_social_nombres: "Juan Perez", dias_restantes,
-  });
-  const consulta = t.mock.method(pool, "query", async () => [[
-    fila(1, "Vencido", -12), // en la base sigue Pendiente, pero el SQL ya lo devuelve como Vencido
-    fila(2, "Cumplido", -20),
-    fila(3, "Pendiente", 3),
-  ]]);
+  const consulta = t.mock.method(pool, "query", async () => [[]]);
 
   const r = await fetch(`${baseUrl}/api/alertas?activas=true`, { headers: cabecera() });
   assert.equal(r.status, 200);
-  assert.ok(consulta.mock.calls[0].arguments[0].includes(`${CASE_ESPERADO} AS estado_vencimiento`));
-  const ids = (await r.json()).map((a) => a.id_alerta);
-  assert.deepEqual(ids, [1, 3]);
+  const sql = consulta.mock.calls[0].arguments[0].replace(/\s+/g, " ");
+  assert.ok(sql.includes(`${CASE_ESPERADO} AS estado_vencimiento`));
+  // La alerta activa se decide con el estado calculado (un Pendiente atrasado es Vencido y sigue activo; un Cumplido no)
+  assert.ok(sql.includes(`${CASE_ESPERADO.replace(/\s+/g, " ")} <> 'Cumplido'`));
 });
 
 test("el estado calculado no modifica la base: listar no ejecuta ningun UPDATE", async (t) => {
