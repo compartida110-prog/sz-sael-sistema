@@ -22,7 +22,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 |---|---|---|
 | Que el Calendario (vistas Semana y Mes), la ficha del cliente y las listas desplegables dejen de traer todos los registros | `clientes`, `vencimientos` y `alertas` ya paginan donde se listan (Clientes, Calendario en Lista, Reportes, Panel, Bitacora, Usuarios), pero esas vistas piden el arreglo completo porque dibujan todo un mes o una lista entera | Medio |
 | Indice sobre `vencimientos_tributarios(estado, fecha_vencimiento)` si crece la tabla | El estado "Vencido" se calcula al leer; con muchos datos conviene indexar | Bajo |
-| Sistema de migraciones numeradas con registro de cuales se aplicaron | Hoy las migraciones de `docs/migraciones/` se aplican a mano | Medio |
+| Avisar al arrancar la API si hay migraciones pendientes (`npm run migrar -- --estado`) | Hoy la API arranca aunque falte una migracion obligatoria y falla recien al iniciar sesion; revisar el estado antes de arrancar depende de quien despliega | Bajo |
 | Respaldos automaticos probados (restauracion verificada) y copia fuera del servidor | La guia describe el respaldo, pero no hay verificacion automatica | Bajo |
 
 ## Funcionalidad

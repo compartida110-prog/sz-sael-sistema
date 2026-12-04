@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "test": "node --test --import ./test/entorno.js",
     "crear-usuario": "node scripts/crear_usuario.js",
+    "migrar": "node scripts/migrar.js",
     "prueba-humo": "node scripts/prueba_humo.js"
   },
   "dependencies": {

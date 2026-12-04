@@ -9,7 +9,19 @@
 -- Si aparecen DOS indices sobre numero_documento (uno "numero_documento" y otro "idx_clientes_documento"),
 -- ejecutar esta migracion. Una base nueva, creada con el script actual, NO la necesita.
 --
--- Es segura: el indice UNIQUE (que es el que garantiza que no haya documentos repetidos) no se toca.
+-- Es segura: el indice UNIQUE (que es el que garantiza que no haya documentos repetidos) no se toca. Solo quita
+-- idx_clientes_documento si existe, asi que se puede ejecutar mas de una vez (o en una base que no lo tenia) sin error.
 -- Ejecutar con la base seleccionada, por ejemplo:   mysql -u sz_sael -p sz_sael_gestion < 001_quitar_indice_duplicado.sql
 
-ALTER TABLE clientes DROP INDEX idx_clientes_documento;
+SET @existe = (
+  SELECT COUNT(*) FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'clientes' AND INDEX_NAME = 'idx_clientes_documento'
+);
+SET @sentencia = IF(
+  @existe > 0,
+  'ALTER TABLE clientes DROP INDEX idx_clientes_documento',
+  'SELECT ''El indice idx_clientes_documento no existe'' AS aviso'
+);
+PREPARE ejecutar FROM @sentencia;
+EXECUTE ejecutar;
+DEALLOCATE PREPARE ejecutar;

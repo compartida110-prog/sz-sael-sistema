@@ -42,7 +42,17 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > Tambien sirve abrir MySQL Workbench y ejecutar el archivo con *File > Open SQL Script*. Los comandos
 > `CREATE USER` y `GRANT` de arriba se pueden escribir directamente en la consola `mysql -u root -p` o en Workbench.
 
-> **Base creada con una version anterior del script:** revise la carpeta `docs/migraciones/`. Cada archivo explica cuando
+> **Actualizar una base existente: `npm run migrar`.** Aplica en orden las migraciones de `docs/migraciones/` que falten y las anota en la tabla `migraciones_aplicadas`; ejecutarlo de nuevo no repite nada. Haga antes un respaldo y ejecutelo **antes de arrancar la version nueva de la API**:
+>
+> ```
+> cd backend
+> npm run migrar -- --estado        # muestra cuales estan aplicadas y cuales faltan (no cambia datos)
+> npm run migrar                    # aplica las pendientes
+> ```
+>
+> Las migraciones cambian la estructura, y el usuario `sz_sael` de la API solo tiene `SELECT/INSERT/UPDATE/DELETE`: indique otro usuario con `MIGRAR_DB_USER` y `MIGRAR_DB_PASSWORD` (por ejemplo `root`, o uno con `ALTER`, `CREATE`, `INDEX` y `DROP` sobre la base). Funciona igual en una base nueva (creada con `modelo_base_datos.sql`, que ya incluye todo: las migraciones no hacen nada y quedan anotadas) y en una que se migro a mano antes de existir el registro. `npm run migrar -- --simular` termina con codigo 2 si hay pendientes, util para revisarlo en un script de despliegue.
+>
+> **Aplicar a mano una migracion** (alternativa a `npm run migrar`): revise la carpeta `docs/migraciones/`. Cada archivo explica cuando
 > hace falta (por ejemplo, `001_quitar_indice_duplicado.sql` elimina un indice repetido de `clientes`, y `002_cronograma_obligaciones.sql` crea la tabla del cronograma de obligaciones, necesaria para la pantalla *Cronograma de obligaciones*). Una base nueva no necesita ninguna.
 >
 > **`003_cambio_de_password_obligatorio.sql` es obligatoria** en una base anterior: agrega la columna `usuarios.debe_cambiar_password`, que el inicio de sesion lee. **Aplicarla antes de arrancar la version nueva de la API**; sin ella el login falla con error de servidor. Es segura de repetir y los usuarios que ya existen quedan sin obligacion de cambiar su clave.

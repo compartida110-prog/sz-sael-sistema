@@ -76,6 +76,12 @@ Las mismas pruebas corren solas en GitHub Actions en cada subida (`.github/workf
 Todas las rutas, salvo `/api/auth/login` y `/api/salud`, requieren el header `Authorization: Bearer <token>`.
 Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`) segun la tabla anterior.
 
+## Migraciones de la base de datos
+
+`npm run migrar` (`scripts/migrar.js`, logica en `src/utils/migraciones.js`) aplica en orden las migraciones de `docs/migraciones/NNN_descripcion.sql` que todavia no se hayan aplicado y las anota en la tabla `migraciones_aplicadas` (nombre, checksum y fecha). Opciones: `-- --estado` (lista aplicadas y pendientes) y `-- --simular` (igual, pero sale con codigo 2 si hay pendientes). Se detiene en la primera que falla; usa un bloqueo de MySQL para que dos ejecuciones a la vez no se pisen; avisa si un archivo ya aplicado cambio (no lo repite). Necesita un usuario con permiso para cambiar la estructura: `MIGRAR_DB_USER` y `MIGRAR_DB_PASSWORD` (ver `docs/Guia_de_Despliegue.md`).
+
+Para agregar una migracion: crear el archivo con el numero siguiente (tres digitos, sin saltos ni repetidos) y escribirla **idempotente** (`CREATE TABLE IF NOT EXISTS`, o comprobar `information_schema` y usar `PREPARE`/`EXECUTE`), porque una base creada con `modelo_base_datos.sql` ya incluye los cambios y aun asi las "aplica" la primera vez. Una migracion ya aplicada no se edita: se agrega otra. Una prueba automatica revisa la numeracion y que ninguna migracion altere, cree o borre sin comprobar antes. Tambien se actualiza `docs/modelo_base_datos.sql` para las bases nuevas.
+
 ## Sesiones revocables y bloqueo por usuario
 
 - **Version de sesion.** Cada usuario tiene `usuarios.version_sesion` y cada token lleva esa version en el campo `sv` (`utils/token.js`). El autenticador la compara con la de la base en cada peticion: si no coincide responde `401 { codigo: "SESION_REVOCADA" }`. La version sube con **`POST /api/auth/logout`**, al **cambiar** o **restablecer** la contrasena y al **dar de baja**. Efecto: cualquiera de esas acciones cierra **todas** las sesiones abiertas de esa persona, en todos los equipos. Al cambiar la propia contrasena la respuesta trae un `token` nuevo para que esa persona siga adentro. Un token anterior a esta version (sin `sv`) vale como version 0 hasta que algo suba la version o venza (8 h).
