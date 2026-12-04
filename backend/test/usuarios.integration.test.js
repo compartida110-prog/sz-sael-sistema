@@ -215,7 +215,7 @@ test("POST /api/usuarios/:id/restablecer-password", async (t) => {
     const r = await llamar(baseUrl, "POST", "/api/usuarios/5/restablecer-password", { body: { password: "nueva-provisoria-9" } });
     assert.equal(r.status, 200);
     const update = consultas.find((c) => c.sql.startsWith("UPDATE usuarios"));
-    assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 1 WHERE id_usuario = \?/);
+    assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 1, version_sesion = version_sesion \+ 1,\s+intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = \?/);
     assert.equal(await bcrypt.compare("nueva-provisoria-9", update.params[0]), true);
     assert.equal(update.params[1], 5);
     await new Promise((ok) => setImmediate(ok));
@@ -245,7 +245,7 @@ test("PATCH /api/usuarios/yo/password (cambio propio)", async (t) => {
       const r = await llamar(baseUrl, "PATCH", ruta, { rol, body: { password_actual: "clave-actual-1", password_nueva: "clave-nueva-2026" } });
       assert.equal(r.status, 200, rol);
       const update = consultas.find((c) => c.sql.startsWith("UPDATE usuarios"));
-      assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 0 WHERE id_usuario = \?/);
+      assert.match(update.sql, /SET password_hash = \?, debe_cambiar_password = 0, version_sesion = version_sesion \+ 1 WHERE id_usuario = \?/);
       assert.equal(await bcrypt.compare("clave-nueva-2026", update.params[0]), true);
       t.mock.restoreAll();
     }

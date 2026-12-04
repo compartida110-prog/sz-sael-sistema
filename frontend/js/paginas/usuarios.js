@@ -52,6 +52,9 @@ function filaUsuario(u) {
     yo
       ? ""
       : `<button type="button" class="btn btn--secundario btn--sm" data-accion="restablecer" data-id="${Number(u.id_usuario)}">Restablecer contraseña</button>`,
+    u.bloqueado
+      ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="desbloquear" data-id="${Number(u.id_usuario)}">Desbloquear</button>`
+      : "",
     !yo && u.estado === "Activo"
       ? `<button type="button" class="btn btn--peligro-suave btn--sm" data-accion="baja" data-id="${Number(u.id_usuario)}">Dar de baja</button>`
       : "",
@@ -63,7 +66,7 @@ function filaUsuario(u) {
     <td class="celda-principal celda-doble">${escapeHtml(u.nombres_apellidos)}${yo ? ' <span class="fecha__plazo">Usted</span>' : ""}<span class="fecha__plazo fecha__plazo--correo">${escapeHtml(u.correo)}</span></td>
     <td class="fecha">${escapeHtml(u.usuario)}</td>
     <td>${escapeHtml(u.rol)}</td>
-    <td>${insignia(u.estado)}${u.debe_cambiar_password ? '<span class="fecha__plazo">Contraseña provisional</span>' : ""}</td>
+    <td>${insignia(u.estado)}${u.bloqueado ? '<span class="fecha__plazo fecha__plazo--alerta">Bloqueado por intentos fallidos</span>' : ""}${u.debe_cambiar_password ? '<span class="fecha__plazo">Contraseña provisional</span>' : ""}</td>
     <td class="acciones">${acciones}</td>
   </tr>`;
 }
@@ -319,7 +322,21 @@ document.getElementById("form-restablecer").addEventListener("submit", async (e)
   }
 });
 
+async function desbloquear(u, boton) {
+  try {
+    await conBotonOcupado(boton, "Desbloqueando…", () => apiFetch(`/usuarios/${u.id_usuario}/desbloquear`, { method: "POST" }));
+    mostrarAviso("Usuario desbloqueado.", "exito");
+    cargarUsuarios();
+  } catch (err) {
+    mostrarAviso(err.message, "error");
+  }
+}
+
 delegarAcciones(document.getElementById("tabla-usuarios"), {
+  desbloquear: (id, el) => {
+    const u = buscarUsuarioPorId(id);
+    if (u) desbloquear(u, el);
+  },
   editar: (id, el) => {
     const u = buscarUsuarioPorId(id);
     if (u) abrirEdicion(u, el);

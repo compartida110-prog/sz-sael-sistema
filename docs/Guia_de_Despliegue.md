@@ -46,6 +46,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > hace falta (por ejemplo, `001_quitar_indice_duplicado.sql` elimina un indice repetido de `clientes`, y `002_cronograma_obligaciones.sql` crea la tabla del cronograma de obligaciones, necesaria para la pantalla *Cronograma de obligaciones*). Una base nueva no necesita ninguna.
 >
 > **`003_cambio_de_password_obligatorio.sql` es obligatoria** en una base anterior: agrega la columna `usuarios.debe_cambiar_password`, que el inicio de sesion lee. **Aplicarla antes de arrancar la version nueva de la API**; sin ella el login falla con error de servidor. Es segura de repetir y los usuarios que ya existen quedan sin obligacion de cambiar su clave.
+>
+> **`004_sesiones_revocables_y_bloqueo_por_usuario.sql` tambien es obligatoria** en una base anterior: agrega `version_sesion`, `intentos_fallidos` y `bloqueado_hasta` a `usuarios`, que el login y cada peticion autenticada leen. **Aplicarla antes de arrancar la version nueva de la API** (sin ella, nadie puede ingresar). Es segura de repetir; las sesiones abiertas siguen valiendo hasta que venzan o se cierren.
 
 ## 3. Backend
 
@@ -68,6 +70,8 @@ Editar `.env` con los valores reales:
 | `CORS_ORIGIN` | Origenes del frontend que pueden llamar a la API desde el navegador, separados por comas y sin `/` final (por ejemplo `https://sistema.tu-dominio.com`). **Nunca `*`**. Si no se define, solo se acepta `http://localhost:8080` y `http://127.0.0.1:8080`. **No hace falta** si nginx publica el frontend y `/api` en el mismo dominio (como en el paso 4). Para probar en la PC con `npm start` del frontend, usar `http://localhost:5500` |
 | `LOGIN_MAX_INTENTOS` | Intentos de inicio de sesion **fallidos** permitidos por direccion IP en cada ventana (por defecto `10`). Pasado el limite la API responde 429 |
 | `LOGIN_VENTANA_MIN` | Duracion de esa ventana en minutos (por defecto `15`) |
+| `LOGIN_USUARIO_MAX_INTENTOS` | Contrasenas incorrectas **seguidas de un mismo usuario** antes de bloquearlo (por defecto `5`). Es aparte del limite por IP |
+| `LOGIN_USUARIO_BLOQUEO_MIN` | Minutos que dura ese bloqueo (por defecto `15`). Un administrador puede levantarlo antes desde *Usuarios* |
 | `TRUST_PROXY` | Numero de proxies de confianza delante de la API. **Con nginx poner `1`**; sin proxy dejarlo sin definir. Sin esto, el limite de intentos veria siempre la IP de nginx y todos los usuarios compartirian el mismo cupo |
 
 **El `JWT_SECRET` debe ser propio de este servidor**: generado aqui, distinto al de cualquier otro entorno y distinto al del ejemplo. El backend **no arranca** si falta, si conserva el valor de ejemplo o si tiene menos de 16 caracteres (tampoco arranca en produccion con `DB_USER=root` o sin `DB_PASSWORD`); el mensaje de error indica que variable corregir.

@@ -30,6 +30,11 @@ function crearAutenticador({ permitirClaveInicial }) {
       if (!actual || actual.estado !== "Activo") {
         return res.status(401).json({ mensaje: "Sesion no valida: el usuario ya no esta activo" });
       }
+      // Sesion revocada: se cerro la sesion, se cambio o restablecio la contrasena o hubo una baja despues de emitir este
+      // token. Un token de antes de existir la version (sin `sv`) cuenta como version 0, la de partida.
+      if ((payload.sv || 0) !== (actual.version_sesion || 0)) {
+        return res.status(401).json({ mensaje: "Sesion cerrada: vuelva a iniciar sesion", codigo: "SESION_REVOCADA" });
+      }
       if (actual.debe_cambiar_password && !permitirClaveInicial) {
         return res.status(403).json({
           mensaje: "Debe cambiar su contrasena inicial antes de continuar",

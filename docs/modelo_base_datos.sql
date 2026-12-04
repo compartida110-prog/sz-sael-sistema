@@ -36,6 +36,9 @@ CREATE TABLE usuarios (
   id_rol            INT NOT NULL,
   estado            ENUM('Activo','Inactivo') NOT NULL DEFAULT 'Activo',
   debe_cambiar_password TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = debe elegir su propia contrasena antes de usar el sistema (migracion 003)',
+  version_sesion        INT NOT NULL DEFAULT 0 COMMENT 'sube en 1 para invalidar las sesiones abiertas (migracion 004)',
+  intentos_fallidos     INT NOT NULL DEFAULT 0 COMMENT 'contrasenas incorrectas seguidas (migracion 004)',
+  bloqueado_hasta       DATETIME NULL COMMENT 'bloqueo temporal por intentos fallidos (migracion 004)',
   fecha_creacion    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_usuarios_rol FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
 );

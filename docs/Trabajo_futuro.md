@@ -8,9 +8,9 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Sesion en cookie `HttpOnly` en lugar de `localStorage` (requiere tocar el frontend) | Hoy el token vive en `localStorage`: un fallo XSS lo expondria. Con cookie `HttpOnly` + `SameSite` el script de la pagina no puede leerlo | Medio (backend y frontend) |
-| Cerrar sesion real (lista de tokens revocados o sesiones en base) y renovar el token | Hoy "Salir" solo borra el token del navegador; el token sigue valido hasta que vence (8 h). La baja de un usuario ya lo corta, pero un token robado de un usuario activo no se puede anular; tampoco se invalidan las sesiones abiertas al cambiar o restablecer una contrasena | Medio |
-| Bloqueo por usuario (ademas de por IP) tras varios intentos fallidos | El limite actual es por IP; quien ataca desde muchas IPs sobre un mismo usuario no lo activa | Bajo |
+| Sesion en cookie `HttpOnly` en lugar de `localStorage` (requiere tocar backend y frontend) | Hoy el token vive en `localStorage`: un fallo XSS lo expondria. Con cookie `HttpOnly` + `SameSite` el script de la pagina no puede leerlo | Medio (backend y frontend) |
+| Renovar el token (hoy dura 8 h y luego hay que ingresar de nuevo) y cerrar solo UNA sesion en vez de todas las de la persona | "Salir", cambiar la contrasena, restablecerla y dar de baja ya invalidan los tokens en el servidor (version de sesion), pero lo hacen para todos los equipos de esa persona a la vez; para cerrar solo uno haria falta una tabla de sesiones | Medio |
+| Evitar que el bloqueo por usuario se use para bloquear a otros a proposito | Cinco claves incorrectas bloquean 15 minutos a cualquier usuario, incluido un administrador; alguien que conozca el nombre de usuario puede repetirlo. Una espera creciente o una verificacion adicional lo atenuaria | Bajo |
 | Politica de contrasenas mas fuerte (lista de claves comunes, caducidad) | Hoy se exige de 8 a 72 caracteres y que no sea igual al usuario | Bajo |
 | Recuperar la contrasena sin ayuda del administrador (enlace por correo) | Hoy quien la olvida debe pedir al administrador que la restablezca; requiere envio de correo | Medio |
 | Subida real de archivos con antivirus, limite de tamano y almacenamiento fuera del servidor web | Hoy solo se registra la ruta del documento (metadatos) | Alto |

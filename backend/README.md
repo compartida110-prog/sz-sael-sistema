@@ -67,10 +67,18 @@ Las mismas pruebas corren solas en GitHub Actions en cada subida (`.github/workf
 | PATCH | /api/usuarios/:id | Cambiar nombre, correo, rol o estado (`Activo`/`Inactivo`). No puede quitarse el rol ni darse de baja a si mismo | Administrador |
 | POST | /api/usuarios/:id/restablecer-password | Fijar una contrasena provisional (`{password}`); no sobre si mismo | Administrador |
 | GET | /api/bitacora | Consultar la bitacora (?buscar=&id_usuario=&entidad=&desde=&hasta=&orden=&pagina=&limite=); siempre paginada | Administrador |
+| POST | /api/usuarios/:id/desbloquear | Levantar el bloqueo temporal por intentos fallidos | Administrador |
+| POST | /api/auth/logout | Cerrar la sesion de verdad (invalida el token en el servidor) | Cualquier usuario autenticado, incluso con contrasena provisional |
 | PATCH | /api/usuarios/yo/password | Cambiar la propia contrasena (`{password_actual, password_nueva}`) | Cualquier usuario autenticado, incluso con contrasena provisional |
 
 Todas las rutas, salvo `/api/auth/login` y `/api/salud`, requieren el header `Authorization: Bearer <token>`.
 Las rutas de escritura ademas validan el rol del usuario (middleware `autorizar`) segun la tabla anterior.
+
+## Sesiones revocables y bloqueo por usuario
+
+- **Version de sesion.** Cada usuario tiene `usuarios.version_sesion` y cada token lleva esa version en el campo `sv` (`utils/token.js`). El autenticador la compara con la de la base en cada peticion: si no coincide responde `401 { codigo: "SESION_REVOCADA" }`. La version sube con **`POST /api/auth/logout`**, al **cambiar** o **restablecer** la contrasena y al **dar de baja**. Efecto: cualquiera de esas acciones cierra **todas** las sesiones abiertas de esa persona, en todos los equipos. Al cambiar la propia contrasena la respuesta trae un `token` nuevo para que esa persona siga adentro. Un token anterior a esta version (sin `sv`) vale como version 0 hasta que algo suba la version o venza (8 h).
+- **Bloqueo por usuario** (ademas del limite por IP). Cada contrasena incorrecta de un usuario real y activo suma `intentos_fallidos`; al llegar a `LOGIN_USUARIO_MAX_INTENTOS` (5) se fija `bloqueado_hasta` por `LOGIN_USUARIO_BLOQUEO_MIN` (15) minutos y el contador vuelve a 0 (queda anotado en la bitacora). Mientras dure, el login responde **429** `{ codigo: "USUARIO_BLOQUEADO" }` con los minutos que faltan, **aunque la contrasena sea correcta** y sin sumar intentos. Un ingreso correcto reinicia el contador. Lo levantan un Administrador (`POST /api/usuarios/:id/desbloquear` o restablecer la contrasena) o el paso del tiempo. Un usuario inexistente o inactivo nunca acumula intentos (no se delata cuales existen). Compromiso: quien conoce un nombre de usuario puede bloquearlo a proposito durante 15 minutos (ver `docs/Trabajo_futuro.md`).
+- **Migracion obligatoria**: `docs/migraciones/004_sesiones_revocables_y_bloqueo_por_usuario.sql` agrega las tres columnas (`version_sesion`, `intentos_fallidos`, `bloqueado_hasta`). Aplicarla **antes** de arrancar esta version, porque el login y la verificacion de cada peticion las leen.
 
 ## Usuarios y cambio de contrasena obligatorio
 

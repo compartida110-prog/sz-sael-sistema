@@ -89,12 +89,15 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Casilla | `<label class="casilla"><input type="checkbox"> Texto</label>` | "Mostrar contrasena" en los formularios de contrasena; el area clicable es toda la etiqueta |
 | Campo con boton al lado | `.campo__fila` (input + `.btn--sm`) | El *Generar* de la contrasena provisional; el boton va despues del campo en el orden de tabulacion |
 | Aviso fijo | `.aviso-fijo` (con `hidden` cuando no aplica) | Mensaje que no se cierra y explica por que la pantalla esta restringida (contrasena provisional en Mi cuenta). Distinto de `mostrarAviso`, que desaparece |
+| Marca de alerta en una celda | `<span class="fecha__plazo fecha__plazo--alerta">` | Texto pequeno en rojo y negrita bajo el estado ("Bloqueado por intentos fallidos"); siempre lleva texto, no solo color |
 | Celda con dos lineas | `td.celda-principal.celda-doble` con `.fecha__plazo--correo` | Nombre arriba y correo debajo, tambien en las tarjetas del celular |
 | Fecha y hora | `fechaHora("2026-12-03 09:15:02")` en `bitacora.js` | "3 dic. 2026, 09:15"; la hora ya viene en la hora del servidor y no se convierte de zona. Para solo fecha, `formatearFecha` |
 | Aviso | `mostrarAviso(texto, "exito" / "error" / "info")` | Reemplaza a `alert()`; los errores se leen de inmediato |
 | Barra lateral | `renderLayout(pagina, titulo)` en `layout.js` | En movil es un menu desplegable |
 
 El error de un campo se quita solo cuando la persona lo corrige (escuchador `input` global en `ui.js`); los demas siguen marcados hasta que se reenvie el formulario.
+
+**Cerrar sesion.** `cerrarSesion()` primero avisa a `POST /auth/logout` (con un tope de 3 segundos) para que el token deje de valer en el servidor y despues borra la sesion del navegador; si no hay conexion, sale igual. Si el servidor responde 401 con `codigo: "SESION_REVOCADA"` (otro equipo salio o se cambio la contrasena), el aviso del ingreso lo explica. `errorApi` muestra los mensajes de la API con tildes (`textoVisible`).
 
 **Contrasena provisional.** `api.js` guarda en la sesion si el usuario debe cambiar su contrasena (`debeCambiarPassword()`, `marcarCambioDePassword(bool)`). `requiereSesion()` lleva a `cuenta.html` mientras la marca este puesta, `layout.js` solo muestra *Mi cuenta* (`opcionesDeNavegacion`) y `apiFetch` trata el 403 con `codigo: "CAMBIO_PASSWORD_OBLIGATORIO"` del servidor igual (por si la marca de la sesion estaba desactualizada). La regla verdadera esta en el servidor; esto solo evita llevar a la persona a pantallas que van a fallar.
 

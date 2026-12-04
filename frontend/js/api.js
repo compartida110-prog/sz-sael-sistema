@@ -14,6 +14,11 @@ function setSesion(token, usuario) {
   localStorage.setItem("sz_usuario", JSON.stringify(usuario));
 }
 
+// Solo el token: al cambiar la contrasena el servidor entrega uno nuevo (el anterior ya no vale) y los datos de la persona siguen igual.
+function setToken(token) {
+  localStorage.setItem("sz_token", token);
+}
+
 function getUsuario() {
   const raw = localStorage.getItem("sz_usuario");
   return raw ? JSON.parse(raw) : null;
@@ -56,7 +61,24 @@ function irACuenta() {
   window.location.href = rutaDeCuenta(window.location.pathname);
 }
 
-function cerrarSesion() {
+// Salir: primero se le avisa al servidor para que el token deje de valer de verdad (no solo se borre del navegador); si no
+// responde en 3 segundos o falla, se sale igual. Efecto: se cierran todas las sesiones abiertas de esa persona.
+async function cerrarSesion() {
+  const token = getToken();
+  if (token) {
+    const control = typeof AbortController === "function" ? new AbortController() : null;
+    const espera = setTimeout(() => control && control.abort(), 3000);
+    try {
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: control ? control.signal : undefined,
+      });
+    } catch (e) {
+      /* sin conexion: igual se sale de este navegador */
+    }
+    clearTimeout(espera);
+  }
   localStorage.removeItem("sz_token");
   localStorage.removeItem("sz_usuario");
   irAIngreso();
@@ -71,8 +93,9 @@ function requiereSesion() {
 }
 
 // Error de la API con el codigo HTTP en .status (para que cada pantalla decida que mostrar).
+// Los mensajes de la API van sin tildes ("contrasena"): se muestran con ellas (textoVisible, de ui.js, corrige una lista corta de palabras).
 function errorApi(mensaje, status) {
-  const err = new Error(mensaje);
+  const err = new Error(typeof textoVisible === "function" ? textoVisible(mensaje) : mensaje);
   err.status = status;
   return err;
 }
@@ -125,8 +148,13 @@ async function apiFetch(path, options = {}) {
   if (resp.status === 401) {
     if (token) {
       const baja = /activo/i.test(data.mensaje || "");
+      const cerrada = data.codigo === "SESION_REVOCADA";
       expirarSesion(
-        baja ? "Su usuario ya no está activo. Consulte con el administrador del estudio." : "Su sesión expiró. Inicie sesión de nuevo.",
+        baja
+          ? "Su usuario ya no está activo. Consulte con el administrador del estudio."
+          : cerrada
+            ? "Su sesión se cerró (cambió la contraseña o salió desde otro equipo). Inicie sesión de nuevo."
+            : "Su sesión expiró. Inicie sesión de nuevo.",
       );
       throw errorApi("Sesión expirada", 401);
     }
@@ -138,8 +166,10 @@ async function apiFetch(path, options = {}) {
     if (!enPantallaDeCuenta()) irACuenta();
     throw errorApi(data.mensaje || "Debe cambiar su contraseña inicial antes de continuar.", 403);
   }
-  // 429: limite de intentos del login (y de la API en general)
-  if (resp.status === 429) throw errorApi("Demasiados intentos, intente más tarde", 429);
+  // 429: limite de intentos del login por IP, o bloqueo temporal de ese usuario (su mensaje dice cuanto falta y que hacer)
+  if (resp.status === 429) {
+    throw errorApi(data.codigo === "USUARIO_BLOQUEADO" && data.mensaje ? data.mensaje : "Demasiados intentos, intente más tarde", 429);
+  }
   // 400 y 403/404/409: el mensaje que explica la API (se muestra junto al formulario o en un aviso)
   if (resp.status >= 500) throw errorApi(data.mensaje || "El servidor tuvo un problema. Intente de nuevo en unos minutos.", resp.status);
   throw errorApi(data.mensaje || "No se pudo completar la solicitud.", resp.status);

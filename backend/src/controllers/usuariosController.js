@@ -5,6 +5,7 @@ const { validarTexto, validarEnum, leerIdParam, primerError } = require("../util
 const { registrarAccion } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 const { crearUsuario, errorDePassword, ROLES_VALIDOS, costoBcrypt } = require("../utils/usuarios");
+const { firmarToken } = require("../utils/token");
 
 // Largos maximos = columnas de docs/modelo_base_datos.sql (tabla usuarios)
 const MAX = { nombres_apellidos: 150, correo: 120, usuario: 50 };
@@ -21,7 +22,7 @@ const ORDENES_USUARIOS = {
   reciente: "u.fecha_creacion DESC, u.id_usuario DESC",
 };
 
-const aPublico = (u) => ({ ...u, debe_cambiar_password: Boolean(u.debe_cambiar_password) });
+const aPublico = (u) => ({ ...u, debe_cambiar_password: Boolean(u.debe_cambiar_password), bloqueado: Boolean(u.bloqueado) });
 
 // GET /api/usuarios?buscar=&estado=&rol=&orden=&pagina=&limite=   (solo Administrador)
 // Nunca devuelve password_hash.
@@ -54,7 +55,7 @@ async function listarUsuarios(req, res) {
     }
     const desde = ` FROM usuarios u JOIN roles r ON r.id_rol = u.id_rol${condiciones.length ? " WHERE " + condiciones.join(" AND ") : ""}`;
     const columnas = `SELECT u.id_usuario, u.nombres_apellidos, u.correo, u.usuario, r.nombre_rol AS rol, u.estado,
-                      u.debe_cambiar_password, u.fecha_creacion`;
+                      u.debe_cambiar_password, (u.bloqueado_hasta IS NOT NULL AND u.bloqueado_hasta > NOW()) AS bloqueado, u.fecha_creacion`;
     const ordenar = ` ORDER BY ${ordenLeido.clausula}`;
 
     if (!paginacion.paginar) {
@@ -158,6 +159,8 @@ async function actualizarUsuario(req, res) {
     if (hayCorreo) { sets.push("correo = ?"); params.push(correo.trim()); }
     if (hayRol) { sets.push("id_rol = (SELECT id_rol FROM roles WHERE nombre_rol = ?)"); params.push(rol); }
     if (hayEstado) { sets.push("estado = ?"); params.push(estado); }
+    // Una baja tambien revoca las sesiones abiertas: si no, al reactivar al usuario volverian a valer los tokens de antes.
+    if (hayEstado && estado === "Inactivo" && actual.estado !== "Inactivo") sets.push("version_sesion = version_sesion + 1");
     await pool.query(`UPDATE usuarios SET ${sets.join(", ")} WHERE id_usuario = ?`, [...params, id]);
 
     const detalle = `usuario:${actual.usuario}`;
@@ -189,12 +192,34 @@ async function restablecerPassword(req, res) {
     const errorPassword = errorDePassword(password, { usuario: actual.usuario });
     if (errorPassword) return res.status(400).json({ mensaje: errorPassword });
     const hash = await bcrypt.hash(password, costoBcrypt());
-    await pool.query("UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 1 WHERE id_usuario = ?", [hash, id]);
+    // Ademas de fijar la clave provisional: cierra las sesiones abiertas de esa persona y levanta un bloqueo por intentos.
+    await pool.query(
+      `UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 1, version_sesion = version_sesion + 1,
+       intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = ?`,
+      [hash, id]
+    );
     registrarAccion(req.usuario.id_usuario, "Contrasena de usuario restablecida", `usuario:${actual.usuario}`);
     return res.json({ mensaje: "Contrasena restablecida. El usuario debera elegir una nueva al ingresar." });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ mensaje: "Error al restablecer la contrasena" });
+  }
+}
+
+// POST /api/usuarios/:id/desbloquear   (solo Administrador)
+// Levanta el bloqueo temporal por intentos fallidos sin tocar la contrasena (quien solo se equivoco al escribirla).
+async function desbloquearUsuario(req, res) {
+  const { id, error: errorId } = leerIdParam(req.params.id);
+  if (errorId) return res.status(400).json({ mensaje: errorId });
+  try {
+    const actual = await buscarUsuario(id);
+    if (!actual) return res.status(404).json({ mensaje: "Usuario no encontrado" });
+    await pool.query("UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL WHERE id_usuario = ?", [id]);
+    registrarAccion(req.usuario.id_usuario, "Usuario desbloqueado", `usuario:${actual.usuario}`);
+    return res.json({ mensaje: "Usuario desbloqueado" });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ mensaje: "Error al desbloquear el usuario" });
   }
 }
 
@@ -219,13 +244,25 @@ async function cambiarMiPassword(req, res) {
       return res.status(400).json({ mensaje: "La contrasena nueva debe ser distinta de la actual" });
     }
     const hash = await bcrypt.hash(password_nueva, costoBcrypt());
-    await pool.query("UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 0 WHERE id_usuario = ?", [hash, req.usuario.id_usuario]);
+    // Sube la version de sesion: cierra las demas sesiones abiertas (por ejemplo, la de quien conociera la clave anterior).
+    // La de esta persona sigue abierta con un token nuevo que se entrega en la respuesta.
+    await pool.query(
+      "UPDATE usuarios SET password_hash = ?, debe_cambiar_password = 0, version_sesion = version_sesion + 1 WHERE id_usuario = ?",
+      [hash, req.usuario.id_usuario]
+    );
+    const [vigente] = await pool.query("SELECT version_sesion FROM usuarios WHERE id_usuario = ? LIMIT 1", [req.usuario.id_usuario]);
     registrarAccion(req.usuario.id_usuario, "Cambio de contrasena propio", `usuario:${fila.usuario}`);
-    return res.json({ mensaje: "Contrasena actualizada" });
+    const token = firmarToken({
+      id_usuario: req.usuario.id_usuario,
+      usuario: req.usuario.usuario,
+      rol: req.usuario.rol,
+      version_sesion: vigente[0] ? vigente[0].version_sesion : 0,
+    });
+    return res.json({ mensaje: "Contrasena actualizada", token });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ mensaje: "Error al cambiar la contrasena" });
   }
 }
 
-module.exports = { listarUsuarios, crearUsuarioNuevo, actualizarUsuario, restablecerPassword, cambiarMiPassword };
+module.exports = { listarUsuarios, crearUsuarioNuevo, actualizarUsuario, restablecerPassword, desbloquearUsuario, cambiarMiPassword };

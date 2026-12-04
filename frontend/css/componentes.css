@@ -390,6 +390,13 @@
 .tabla .acciones > * + * {
   margin-left: var(--espacio-2);
 }
+/* Usuarios puede tener hasta cuatro botones por fila (con Desbloquear): se parten en dos lineas en vez de salirse de la tabla */
+#tabla-usuarios .acciones {
+  white-space: normal;
+}
+#tabla-usuarios .acciones .btn {
+  margin-block: 2px;
+}
 .tabla .fecha {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1519,4 +1526,8 @@ th[aria-sort="descending"] {
 .cuenta-secciones {
   display: grid;
   gap: var(--espacio-4);
+}
+.tabla .fecha__plazo--alerta {
+  color: var(--color-error);
+  font-weight: 600;
 }

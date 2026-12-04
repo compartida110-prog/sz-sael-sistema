@@ -1,6 +1,6 @@
 const express = require("express");
 const {
-  listarUsuarios, crearUsuarioNuevo, actualizarUsuario, restablecerPassword, cambiarMiPassword,
+  listarUsuarios, crearUsuarioNuevo, actualizarUsuario, restablecerPassword, desbloquearUsuario, cambiarMiPassword,
 } = require("../controllers/usuariosController");
 const { autenticar, autenticarPermitiendoClaveInicial, autorizar } = require("../middleware/auth");
 const { crearLimitadorLogin } = require("../middleware/limiteLogin");
@@ -18,5 +18,6 @@ router.get("/", listarUsuarios);
 router.post("/", crearUsuarioNuevo);
 router.patch("/:id", actualizarUsuario);
 router.post("/:id/restablecer-password", restablecerPassword);
+router.post("/:id/desbloquear", desbloquearUsuario);
 
 module.exports = router;
