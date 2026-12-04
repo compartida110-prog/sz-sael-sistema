@@ -186,6 +186,10 @@ Con `SMTP_HOST` configurado (y la migracion 011 aplicada) se activan dos funcion
 
 **Antes de activar el envio a clientes**: son mensajes automaticos a terceros. Confirme que los clientes aceptaron recibir avisos en el correo registrado (la ley peruana de proteccion de datos personales pide su consentimiento para tratar su correo con esta finalidad) y use un remitente de su propio dominio con SPF/DKIM configurados, o los avisos terminaran en correo no deseado.
 
+### Generar el cronograma cada mes sin intervencion
+
+`npm run generar-cronograma` crea los vencimientos (y sus alertas) de un mes con las fechas ya cargadas en la pantalla *Cronograma*, igual que el boton *Generar vencimientos*: `-- --siguiente` genera el mes que viene (para tenerlo listo antes), `-- --periodo=AAAA-MM` uno concreto, `-- --dias=N` los dias de anticipacion de las alertas (5 por defecto) y `-- --simular` solo cuenta lo que crearia. Es segura de repetir (no duplica). Programela el dia 1 de cada mes, por ejemplo `0 7 1 * *  cd /ruta/sz-sael/backend && npm run generar-cronograma --silent >> /var/log/sz-sael-cronograma.log 2>&1`. Sale con codigo 1, y lo explica en su salida, si el mes no tiene fechas cargadas (no crea nada) o si hay clientes juridicos activos sin fecha para su ultimo digito. Las fechas oficiales las sigue cargando el contador: el sistema no las baja de la SUNAT.
+
 ### Vigilar que el sistema responda
 
 `npm run vigilar` (en `backend/`) pide `GET /api/salud` y sale con codigo `0` si la API **y la base de datos** responden, o `1` si no; imprime una sola linea (`OK ok (12 ms)` o `FALLO responde 503, base de datos: sin conexion (9 ms)`). Programelo **cada minuto** desde el Programador de tareas de Windows o desde cron:

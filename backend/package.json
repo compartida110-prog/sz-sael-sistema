@@ -12,7 +12,8 @@
     "prueba-humo": "node scripts/prueba_humo.js",
     "vigilar": "node scripts/vigilar.js",
     "respaldar": "node scripts/respaldar.js",
-    "enviar-alertas": "node scripts/enviar_alertas.js"
+    "enviar-alertas": "node scripts/enviar_alertas.js",
+    "generar-cronograma": "node scripts/generar_cronograma.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

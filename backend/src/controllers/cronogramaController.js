@@ -1,7 +1,8 @@
 const pool = require("../config/db");
 const { validarTexto, validarEntero, validarFecha, aEntero, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
-const { leerPeriodo, validarPeriodo, normalizarFechas, observacionGenerada } = require("../utils/cronograma");
+const { leerPeriodo, validarPeriodo, normalizarFechas } = require("../utils/cronograma");
+const generacion = require("../utils/generacionCronograma");
 const log = require("../utils/log");
 
 const MAX_OBLIGACION = 100; // = vencimientos_tributarios.tipo_obligacion (la generacion copia este texto)
@@ -87,41 +88,6 @@ async function quitarCronograma(req, res) {
   }
 }
 
-// Clientes que recibiran un vencimiento: juridicos activos con RUC de 11 digitos cuyo ultimo digito tiene fecha en el periodo.
-// ya_existe = el cliente ya tiene un vencimiento con esa obligacion y esa fecha (cargado a mano o en una generacion anterior).
-const SQL_CANDIDATOS = `
-  SELECT cr.id_cronograma, cr.obligacion, cr.ultimo_digito, cr.fecha_vencimiento,
-         c.id_cliente, c.razon_social_nombres,
-         EXISTS (SELECT 1 FROM vencimientos_tributarios v
-                 WHERE v.id_cliente = c.id_cliente AND v.tipo_obligacion = cr.obligacion
-                   AND v.fecha_vencimiento = cr.fecha_vencimiento) AS ya_existe
-  FROM cronograma_obligaciones cr
-  JOIN clientes c ON c.tipo_cliente = 'Juridica' AND c.estado = 'Activo'
-                 AND c.numero_documento REGEXP '^[0-9]{11}$'
-                 AND CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED) = cr.ultimo_digito
-  WHERE cr.periodo = ?
-  ORDER BY cr.obligacion, c.razon_social_nombres`;
-
-// Clientes juridicos activos que NO reciben nada porque su ultimo digito no tiene fecha en ninguna obligacion del periodo.
-const SQL_SIN_FECHA = `
-  SELECT c.id_cliente, c.razon_social_nombres, CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED) AS ultimo_digito
-  FROM clientes c
-  WHERE c.tipo_cliente = 'Juridica' AND c.estado = 'Activo' AND c.numero_documento REGEXP '^[0-9]{11}$'
-    AND NOT EXISTS (SELECT 1 FROM cronograma_obligaciones cr
-                    WHERE cr.periodo = ? AND cr.ultimo_digito = CAST(RIGHT(c.numero_documento, 1) AS UNSIGNED))
-  ORDER BY c.razon_social_nombres`;
-
-function resumir(candidatos, sinFecha) {
-  const nuevos = candidatos.filter((c) => !c.ya_existe);
-  return {
-    por_crear: nuevos.length,
-    ya_existian: candidatos.length - nuevos.length,
-    clientes: new Set(nuevos.map((c) => c.id_cliente)).size,
-    obligaciones: new Set(nuevos.map((c) => c.obligacion)).size,
-    sin_fecha: sinFecha.map((c) => ({ id_cliente: c.id_cliente, razon_social_nombres: c.razon_social_nombres, ultimo_digito: c.ultimo_digito })),
-  };
-}
-
 // POST /api/cronograma/generar   { periodo: "AAAA-MM", dias_anticipacion?: 0-365, simular?: true }
 // Crea (con su alerta) el vencimiento de cada cliente juridico activo para cada obligacion del periodo, con la fecha que
 // corresponde al ultimo digito de su RUC. No duplica: si el cliente ya tiene esa obligacion con esa fecha, se omite.
@@ -134,49 +100,18 @@ async function generarVencimientos(req, res) {
     simular !== undefined && typeof simular !== "boolean" ? "simular debe ser verdadero o falso" : null
   );
   if (error) return res.status(400).json({ mensaje: error });
-  const p = leerPeriodo(periodo);
   const dias = aEntero(dias_anticipacion) ?? 5; // 0 es valido (avisar el mismo dia)
 
-  let conn;
   try {
-    if (simular) {
-      const [candidatos] = await pool.query(SQL_CANDIDATOS, [p.inicio]);
-      const [sinFecha] = await pool.query(SQL_SIN_FECHA, [p.inicio]);
-      return res.json({ simulado: true, ...resumir(candidatos, sinFecha) });
-    }
-
-    conn = await pool.getConnection();
-    await conn.beginTransaction();
-    const [candidatos] = await conn.query(SQL_CANDIDATOS, [p.inicio]);
-    const [sinFecha] = await conn.query(SQL_SIN_FECHA, [p.inicio]);
-    let creados = 0;
-    for (const c of candidatos) {
-      if (c.ya_existe) continue;
-      // Se vuelve a comprobar al insertar: si otra persona lo cargo un instante antes, no se duplica.
-      const [r] = await conn.query(
-        `INSERT INTO vencimientos_tributarios (id_cliente, tipo_obligacion, fecha_vencimiento, observaciones)
-         SELECT ?, ?, ?, ? FROM DUAL
-         WHERE NOT EXISTS (SELECT 1 FROM vencimientos_tributarios
-                           WHERE id_cliente = ? AND tipo_obligacion = ? AND fecha_vencimiento = ?)`,
-        [c.id_cliente, c.obligacion, c.fecha_vencimiento, observacionGenerada(p, c.ultimo_digito), c.id_cliente, c.obligacion, c.fecha_vencimiento]
-      );
-      if (r.affectedRows === 1) {
-        await conn.query("INSERT INTO alertas (id_vencimiento, dias_anticipacion) VALUES (?, ?)", [r.insertId, dias]);
-        creados++;
-      }
-    }
-    await conn.commit();
-    registrarAccion(req.usuario.id_usuario, `Generacion de ${creados} vencimientos del cronograma`, `cronograma:${periodo}`, {
-      datos: { creados, ya_existian: candidatos.length - creados, clientes_sin_fecha: sinFecha.length },
+    if (simular) return res.json(await generacion.simularGeneracion(pool, periodo));
+    const r = await generacion.generarVencimientos(pool, periodo, dias);
+    registrarAccion(req.usuario.id_usuario, `Generacion de ${r.creados} vencimientos del cronograma`, `cronograma:${periodo}`, {
+      datos: { creados: r.creados, ya_existian: r.ya_existian, clientes_sin_fecha: r.sin_fecha.length },
     });
-    const resumen = resumir(candidatos, sinFecha);
-    return res.status(201).json({ simulado: false, creados, ...resumen, por_crear: 0, ya_existian: candidatos.length - creados });
+    return res.status(201).json(r);
   } catch (err) {
-    if (conn) await conn.rollback().catch(() => {});
     log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al generar los vencimientos del cronograma" });
-  } finally {
-    if (conn) conn.release();
   }
 }
 
