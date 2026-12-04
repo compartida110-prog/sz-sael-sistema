@@ -45,6 +45,18 @@ services:
       # Detras de nginx: la IP real de quien ingresa viene en X-Forwarded-For
       TRUST_PROXY: "1"
       PASSWORD_MAX_DIAS: ${PASSWORD_MAX_DIAS:-0}
+      # Cookie de sesion: Secure si la peticion llego por HTTPS (con nginx y TRUST_PROXY); defina COOKIE_SECURE=true con HTTPS fijo
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      # Correo (recuperar la contrasena y enviar alertas a los clientes). Vacio = desactivado. Requiere la migracion 011 (ya la aplica el arranque)
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_CIFRADO: ${SMTP_CIFRADO:-}
+      SMTP_USUARIO: ${SMTP_USUARIO:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      CORREO_REMITENTE: ${CORREO_REMITENTE:-}
+      CORREO_FIRMA: ${CORREO_FIRMA:-}
+      APP_URL: ${APP_URL:-}
+      ALERTAS_COPIA: ${ALERTAS_COPIA:-}
       LOG_FORMATO: ${LOG_FORMATO:-texto}
       LOG_PETICIONES: ${LOG_PETICIONES:-false}
     # Antes de arrancar aplica las migraciones pendientes (en una base nueva solo crea el registro; son idempotentes). Si actualiza una

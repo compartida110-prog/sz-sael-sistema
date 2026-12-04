@@ -8,6 +8,13 @@ document.title = MARCA.titulo("Iniciar sesion");
 const avisoDeSesion = tomarAvisoDeSesion();
 if (avisoDeSesion) mostrarAviso(avisoDeSesion, "info", 12000);
 
+// "¿Olvido su contrasena?" solo se ofrece si el servidor puede enviar correo; si la consulta falla, simplemente no aparece.
+apiFetch("/auth/opciones")
+  .then((o) => {
+    document.getElementById("nota-recuperar").hidden = !(o && o.correo);
+  })
+  .catch(() => {});
+
 // Foco inicial solo con puntero preciso (escritorio): en el movil abriria el teclado antes de que se vea la pantalla.
 if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) document.getElementById("usuario").focus();
 

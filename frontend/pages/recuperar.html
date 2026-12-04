@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f1e8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:4000; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Recuperar contraseña - SZ SAEL</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../css/marca.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/componentes.css">
+<link rel="stylesheet" href="../css/paginas.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido-recuperar">Saltar al formulario</a>
+  <main class="acceso">
+    <section class="acceso__marca" aria-labelledby="titulo-acceso">
+      <a class="marca" href="../index.html">
+        <span class="marca__logo" id="logo-marca" aria-hidden="true"></span>
+        <span class="marca__nombre" translate="no"><strong id="nombre-producto"></strong><small id="nombre-estudio"></small></span>
+      </a>
+      <div class="acceso__texto">
+        <h1 id="titulo-acceso">Recuperar <span class="acento">el acceso.</span></h1>
+        <p class="subtitle">Le enviamos un enlace al correo de su usuario para que elija una contraseña nueva.</p>
+      </div>
+    </section>
+
+    <section class="acceso__formulario" id="contenido-recuperar" tabindex="-1" aria-labelledby="titulo-form">
+      <div class="card card--relleno acceso__tarjeta">
+        <h2 id="titulo-form">¿Olvidó su contraseña?</h2>
+
+        <!-- El correo no esta configurado en el servidor -->
+        <div id="paso-sin-correo" hidden>
+          <p class="subtitle">La recuperación por correo no está habilitada en este sistema. Pida al administrador del estudio que restablezca su contraseña.</p>
+          <a class="btn btn--secundario btn--bloque" href="../index.html">Volver a iniciar sesión</a>
+        </div>
+
+        <!-- Paso 1: pedir el enlace -->
+        <div id="paso-pedir" hidden>
+          <p class="subtitle">Escriba el correo electrónico de su usuario.</p>
+          <form id="form-pedir" aria-describedby="error-pedir" novalidate>
+            <div class="campo">
+              <label for="correo">Correo electrónico</label>
+              <input type="email" id="correo" name="correo" required maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false">
+            </div>
+            <button type="submit" class="btn btn--bloque" id="btn-pedir">Enviar enlace</button>
+            <div class="error-msg" id="error-pedir" role="alert"></div>
+          </form>
+          <p class="subtitle" id="resultado-pedir" role="status" tabindex="-1" hidden></p>
+          <p class="card__nota"><a href="../index.html">Volver a iniciar sesión</a></p>
+        </div>
+
+        <!-- Paso 2: elegir la contrasena (con el enlace del correo) -->
+        <div id="paso-elegir" hidden>
+          <p class="subtitle">Elija su contraseña nueva. Al guardarla se cerrarán las sesiones abiertas.</p>
+          <form id="form-elegir" aria-describedby="error-elegir" novalidate>
+            <div class="campo">
+              <label for="password_nueva">Contraseña nueva</label>
+              <input type="password" id="password_nueva" required maxlength="72" autocomplete="new-password" aria-describedby="ayuda-nueva">
+              <span class="campo__ayuda" id="ayuda-nueva">Mínimo 8 caracteres. No use una clave conocida (123456, password…) ni su nombre de usuario.</span>
+            </div>
+            <div class="campo">
+              <label for="password_repetida">Repita la contraseña nueva</label>
+              <input type="password" id="password_repetida" required maxlength="72" autocomplete="new-password">
+            </div>
+            <label class="casilla"><input type="checkbox" id="ver-passwords"> Mostrar contraseñas</label>
+            <button type="submit" class="btn btn--bloque" id="btn-elegir">Guardar contraseña</button>
+            <div class="error-msg" id="error-elegir" role="alert"></div>
+          </form>
+          <p class="card__nota" id="enlace-nuevo" hidden><a href="recuperar.html">Pedir un enlace nuevo</a></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/marca.js"></script>
+  <script src="../js/iconos.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/paginas/recuperar.js"></script>
+</body>
+</html>

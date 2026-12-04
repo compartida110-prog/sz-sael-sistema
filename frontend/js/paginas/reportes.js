@@ -20,10 +20,17 @@ function filaReporte(v) {
   </tr>`;
 }
 
+// El servidor puede enviar las alertas por correo al cliente solo si tiene SMTP configurado (GET /auth/opciones).
+let correoDisponible = false;
+
 function filaAlerta(a) {
+  const id = Number(a.id_alerta);
+  const porCorreo = correoDisponible
+    ? `<button type="button" class="btn btn--sm no-print" data-accion="correo" data-id="${id}">Enviar por correo</button> `
+    : "";
   const accion =
     a.estado === "Programada" && puedeEscribir()
-      ? `<button type="button" class="btn btn--secundario btn--sm no-print" data-accion="enviar" data-id="${Number(a.id_alerta)}">Marcar enviada</button>`
+      ? `${porCorreo}<button type="button" class="btn btn--secundario btn--sm no-print" data-accion="enviar" data-id="${id}">Marcar enviada</button>`
       : "";
   return `<tr>
     <td class="celda-principal">${escapeHtml(textoVisible(a.razon_social_nombres))}</td>
@@ -175,6 +182,16 @@ async function cargarAlertas() {
   }
 }
 
+async function enviarAlertaPorCorreo(id, boton) {
+  try {
+    const r = await conBotonOcupado(boton, "Enviando…", () => apiFetch(`/alertas/${id}/enviar-correo`, { method: "POST" }));
+    mostrarAviso(`${r.mensaje}.`, "exito");
+    cargarAlertas();
+  } catch (err) {
+    mostrarAviso(err.message, "error");
+  }
+}
+
 async function marcarAlertaEnviada(id) {
   try {
     await apiFetch(`/alertas/${id}/enviar`, { method: "PATCH" });
@@ -237,10 +254,17 @@ async function imprimirReporte(boton) {
 
 delegarAcciones(document.getElementById("tabla-alertas"), {
   enviar: (id) => marcarAlertaEnviada(id),
+  correo: (id, boton) => enviarAlertaPorCorreo(id, boton),
 });
 document.getElementById("btn-filtrar").addEventListener("click", generarReporte);
 document.getElementById("btn-exportar").addEventListener("click", (e) => exportarReporte(e.currentTarget));
 document.getElementById("btn-imprimir").addEventListener("click", (e) => imprimirReporte(e.currentTarget));
 
 generarReporte();
-cargarAlertas();
+// Las alertas se dibujan cuando se sabe si hay correo (para mostrar u ocultar "Enviar por correo"); si la consulta falla, sin el boton.
+apiFetch("/auth/opciones")
+  .then((o) => {
+    correoDisponible = Boolean(o && o.correo);
+  })
+  .catch(() => {})
+  .then(() => cargarAlertas());

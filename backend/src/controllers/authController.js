@@ -7,12 +7,36 @@ const { entregarSesion, esClienteWeb, limpiarCookie } = require("../utils/cookie
 const { crearSesion, ID_VALIDO } = require("../utils/sesiones");
 const { sqlPasswordVencida } = require("../utils/caducidad");
 const { maxIntentosPorUsuario, maxIntentosTotales, minutosDeBloqueo } = require("../utils/bloqueo");
+const { correoHabilitado, configuracionCorreo, enviarEnSegundoPlano } = require("../utils/correo");
 const log = require("../utils/log");
 
 // Hash de una clave que nadie conoce. Cuando el usuario no existe o esta inactivo se compara contra este hash,
 // para que la respuesta tarde lo mismo que con un usuario real y no se pueda saber por el tiempo cuales existen.
 // (Si hay usuarios con hashes de costo 10 de antes, su comparacion es algo mas rapida que esta; los usuarios nuevos usan 12.)
 const HASH_FALSO = bcrypt.hashSync("clave-falsa-para-igualar-tiempos", costoBcrypt());
+
+// Si el correo esta configurado, avisa a la persona que su usuario se bloqueo (quien lo ataca desde muchas direcciones no podria
+// dejarla fuera sin que se entere) y le dice como desbloquearlo sin esperar: elegir una contrasena nueva desde el enlace del correo.
+function avisarBloqueo(user) {
+  if (!user.correo || !correoHabilitado()) return;
+  const { firma } = configuracionCorreo();
+  enviarEnSegundoPlano({
+    para: user.correo,
+    asunto: "Su usuario fue bloqueado temporalmente",
+    texto:
+      `Hola ${user.nombres_apellidos}:
+
+` +
+      `Su usuario "${user.usuario}" se bloqueó ${minutosDeBloqueo()} minutos porque se escribió una contraseña incorrecta muchas veces seguidas.
+
+` +
+      `Si fue usted, espere y vuelva a intentarlo. Si no fue usted, alguien está probando contraseñas de su usuario: en la pantalla de ingreso ` +
+      `pulse "¿Olvidó su contraseña?" para elegir una nueva y desbloquearlo, y avise al administrador.
+
+${firma}
+`,
+  });
+}
 
 async function login(req, res) {
   const { usuario, password } = req.body;
@@ -34,7 +58,7 @@ async function login(req, res) {
     // usuario desde otra direccion. Un intento de mas de un dia atras ya no cuenta.
     const ip = String(req.ip || "desconocida").slice(0, 45);
     const [rows] = await pool.query(
-      `SELECT u.id_usuario, u.nombres_apellidos, u.usuario, u.password_hash, u.estado, u.debe_cambiar_password, ${sqlPasswordVencida("u")} AS password_vencida,
+      `SELECT u.id_usuario, u.nombres_apellidos, u.correo, u.usuario, u.password_hash, u.estado, u.debe_cambiar_password, ${sqlPasswordVencida("u")} AS password_vencida,
               u.version_sesion, u.intentos_fallidos,
               (u.bloqueado_hasta IS NOT NULL AND u.bloqueado_hasta > NOW()) AS bloqueado,
               GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), u.bloqueado_hasta)) AS segundos_de_bloqueo,
@@ -83,7 +107,10 @@ async function login(req, res) {
            WHERE id_usuario = ?`,
           [bloquea, minutosDeBloqueo(), bloquea, user.id_usuario]
         );
-        if (bloquea) registrarAccion(user.id_usuario, "Usuario bloqueado por intentos fallidos", `usuario:${user.usuario}`);
+        if (bloquea) {
+          registrarAccion(user.id_usuario, "Usuario bloqueado por intentos fallidos", `usuario:${user.usuario}`);
+          avisarBloqueo(user);
+        }
 
         // Contador de esta pareja usuario + direccion: el que se alcanza primero.
         const bloqueaIp = Number(user.ip_intentos || 0) + 1 >= maxIntentosPorUsuario();

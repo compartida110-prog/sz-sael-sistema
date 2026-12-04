@@ -81,6 +81,22 @@ CREATE TABLE sesiones (
 );
 
 -- -------------------------------------------------------------------------
+-- Tabla: recuperaciones_password
+-- Enlaces de "Olvido su contrasena" (migracion 011). Solo se guarda el SHA-256 del codigo, nunca el codigo.
+-- -------------------------------------------------------------------------
+CREATE TABLE recuperaciones_password (
+  id_recuperacion INT AUTO_INCREMENT PRIMARY KEY,
+  id_usuario      INT NOT NULL,
+  token_hash      CHAR(64) NOT NULL COMMENT 'SHA-256 del codigo del enlace (el codigo no se guarda)',
+  creada_en       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expira_en       DATETIME NOT NULL,
+  usada           TINYINT(1) NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_recuperaciones_token (token_hash),
+  KEY idx_recuperaciones_usuario (id_usuario, usada),
+  CONSTRAINT fk_recuperaciones_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+-- -------------------------------------------------------------------------
 -- Tabla: clientes
 -- -------------------------------------------------------------------------
 CREATE TABLE clientes (
@@ -146,6 +162,9 @@ CREATE TABLE alertas (
   dias_anticipacion  INT NOT NULL DEFAULT 5,
   fecha_envio        DATETIME,
   estado             ENUM('Programada','Enviada') NOT NULL DEFAULT 'Programada',
+  canal              VARCHAR(20) NULL COMMENT 'Correo si se envio por correo (migracion 011)',
+  destinatario       VARCHAR(120) NULL COMMENT 'direccion a la que se envio',
+  error_envio        VARCHAR(200) NULL COMMENT 'motivo del ultimo envio fallido',
   CONSTRAINT fk_alertas_vencimiento FOREIGN KEY (id_vencimiento) REFERENCES vencimientos_tributarios(id_vencimiento)
 );
 

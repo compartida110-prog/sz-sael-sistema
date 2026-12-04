@@ -11,7 +11,8 @@
     "migrar": "node scripts/migrar.js",
     "prueba-humo": "node scripts/prueba_humo.js",
     "vigilar": "node scripts/vigilar.js",
-    "respaldar": "node scripts/respaldar.js"
+    "respaldar": "node scripts/respaldar.js",
+    "enviar-alertas": "node scripts/enviar_alertas.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -21,7 +22,8 @@
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
-    "mysql2": "^3.26.1"
+    "mysql2": "^3.26.1",
+    "nodemailer": "^10.6.3"
   },
   "engines": {
     "node": ">=20"

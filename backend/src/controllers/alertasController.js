@@ -3,6 +3,7 @@ const { validarEnum, leerIdParam, primerError } = require("../utils/validaciones
 const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
 const { registrarAccion } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
+const { enviarAlertaPorCorreo } = require("../utils/alertasCorreo");
 const log = require("../utils/log");
 
 // Activa = pendiente de avisar: aun no se marco como enviada, el vencimiento no esta cumplido (no necesita aviso)
@@ -104,4 +105,34 @@ async function marcarEnviada(req, res) {
   }
 }
 
-module.exports = { listarAlertas, resumenAlertas, marcarEnviada };
+// POST /api/alertas/:id/enviar-correo
+// Envia el aviso al correo del cliente y marca la alerta como enviada (con su canal y destinatario). Reintentable si falla.
+const RESPUESTAS_ENVIO = {
+  no_habilitado: [503, "El envío por correo no está habilitado en este sistema (falta configurar SMTP en el servidor)"],
+  no_encontrada: [404, "Alerta no encontrada"],
+  ya_enviada: [409, "Esta alerta ya fue enviada"],
+  cumplida: [409, "El vencimiento ya está cumplido: no hace falta avisar"],
+  sin_correo: [422, "El cliente no tiene un correo registrado. Regístrelo en Clientes, o marque la alerta como enviada si ya le avisó por otro medio"],
+};
+async function enviarPorCorreo(req, res) {
+  const { id, error } = leerIdParam(req.params.id);
+  if (error) return res.status(400).json({ mensaje: error });
+  try {
+    const r = await enviarAlertaPorCorreo(id);
+    if (RESPUESTAS_ENVIO[r.estado]) {
+      const [status, mensaje] = RESPUESTAS_ENVIO[r.estado];
+      return res.status(status).json({ mensaje, codigo: r.estado.toUpperCase() });
+    }
+    if (r.estado === "fallo") {
+      registrarAccion(req.usuario.id_usuario, "Fallo el envio de una alerta por correo", `alerta:${id}`);
+      return res.status(502).json({ mensaje: `No se pudo enviar el correo: ${r.detalle}. La alerta sigue programada; puede intentar de nuevo.`, codigo: "FALLO_ENVIO" });
+    }
+    registrarAccion(req.usuario.id_usuario, "Alerta enviada por correo", `alerta:${id}`);
+    return res.json({ mensaje: `Aviso enviado a ${r.destinatario}`, destinatario: r.destinatario });
+  } catch (err) {
+    log.error("Error al atender la peticion", err);
+    return res.status(500).json({ mensaje: "Error al enviar la alerta" });
+  }
+}
+
+module.exports = { listarAlertas, resumenAlertas, marcarEnviada, enviarPorCorreo, ACTIVA_SQL, DESDE_SQL };

@@ -8,9 +8,8 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Que el tope total de intentos por usuario (25 desde cualquier direccion) no se pueda usar para bloquear a otros a proposito | Desde una sola direccion ya no se puede dejar fuera a nadie (el bloqueo vale solo para ese equipo), pero quien use muchas direcciones distintas todavia puede llegar al tope y bloquear a un usuario, incluido un administrador, hasta que alguien lo desbloquee. Una verificacion adicional (CAPTCHA o aviso por correo al usuario) lo cerraria | Medio |
+| Que el tope total de intentos por usuario (25 desde cualquier direccion) no se pueda usar para bloquear a otros a proposito, tampoco en instalaciones sin correo | Desde una sola direccion ya no se puede dejar fuera a nadie (el bloqueo vale solo para ese equipo). Con el correo configurado, quien llegue al tope de 25 recibe un aviso y puede desbloquearse solo eligiendo una contrasena nueva con el enlace. Sin correo configurado, o contra una cuenta sin correo valido, sigue haciendo falta que un administrador lo desbloquee: ahi lo cerraria un CAPTCHA | Bajo |
 | Consultar filtraciones conocidas (por ejemplo Have I Been Pwned) al elegir una clave | La caducidad ya existe (`PASSWORD_MAX_DIAS`) y la lista de claves comunes se amplio, pero sigue siendo una lista local escrita a mano; consultar un servicio externo exige salida a internet desde el servidor y enviar parte del hash de cada clave nueva | Bajo |
-| Recuperar la contrasena sin ayuda del administrador (enlace por correo) | Hoy quien la olvida debe pedir al administrador que la restablezca; requiere envio de correo | Medio |
 | Subida real de archivos con antivirus, limite de tamano y almacenamiento fuera del servidor web | Hoy solo se registra la ruta del documento (metadatos) | Alto |
 | Subir `jsdom` (pruebas del frontend) de la 26 a la 31 cuando se deje de probar con Node 20 | La 31 pide Node 22.22 o superior y la integracion continua prueba con Node 20 y 22; mientras tanto se queda en la 26 (sin vulnerabilidades conocidas). Dependabot avisara de las demas actualizaciones | Bajo |
 
@@ -25,7 +24,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Envio real de alertas (correo o WhatsApp) | Hoy una alerta solo se "marca como enviada"; nadie recibe el aviso | Alto |
+| Enviar las alertas tambien por WhatsApp (u otro canal que no sea correo) | El correo ya funciona (`npm run enviar-alertas` y el boton *Enviar por correo*), pero muchos clientes responden antes por WhatsApp. Requiere una cuenta de un proveedor (WhatsApp Business API, Twilio u otro) con plantillas aprobadas, algo que debe contratar el estudio | Alto |
 | Registrar tambien las consultas de lectura corrientes (ver la ficha de un cliente, listar expedientes) y las descargas hechas fuera del navegador | Hoy se anotan las consultas mas sensibles (abrir los documentos de un expediente) y las descargas CSV, pero esta ultima constancia la envia el navegador: quien llame a la API directamente y arme su propio archivo no deja descarga anotada. Cerrarlo exigiria generar el CSV en el servidor | Bajo |
 | Generar el cronograma sin intervencion (tarea programada cada mes) y traer las fechas oficiales de SUNAT | Hoy el contador carga las fechas del mes y pulsa *Generar vencimientos*; los vencimientos ya generados no se actualizan si despues cambia una fecha | Medio |
 | Vencimientos recurrentes de otras periodicidades (anuales, trimestrales) y de personas naturales | El cronograma cubre las obligaciones mensuales de clientes juridicos con RUC de 11 digitos | Medio |

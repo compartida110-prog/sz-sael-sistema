@@ -56,6 +56,40 @@ function validarConfiguracion(env = process.env, { exigirJwt = true } = {}) {
     errores.push(`COOKIE_SECURE debe ser true o false (valor actual: "${env.COOKIE_SECURE}"). Sin definirla, la cookie es Secure cuando la peticion llega por HTTPS.`);
   }
 
+  // Correo (SMTP): opcional, pero si se define SMTP_HOST el resto debe estar completo para que no falle recien al primer envio.
+  if (!vacio(env.SMTP_HOST)) {
+    const cifrado = vacio(env.SMTP_CIFRADO) ? "starttls" : String(env.SMTP_CIFRADO).trim().toLowerCase();
+    if (!["starttls", "implicito", "ninguno"].includes(cifrado)) {
+      errores.push(`SMTP_CIFRADO debe ser starttls, implicito o ninguno (valor actual: "${env.SMTP_CIFRADO}").`);
+    }
+    if (!vacio(env.SMTP_PORT) && !(enteroPositivo(env.SMTP_PORT) && Number(env.SMTP_PORT) <= 65535)) {
+      errores.push(`SMTP_PORT debe ser un numero entre 1 y 65535 (valor actual: "${env.SMTP_PORT}").`);
+    }
+    const local = /^(localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(String(env.SMTP_HOST).trim());
+    if (env.NODE_ENV === "production" && cifrado === "ninguno" && !local) {
+      errores.push("En produccion SMTP_CIFRADO=ninguno solo se permite con un servidor de la misma maquina (localhost): las credenciales y los enlaces viajarian en claro.");
+    }
+    if (!vacio(env.SMTP_USUARIO) && vacio(env.SMTP_PASSWORD)) errores.push("SMTP_USUARIO esta definido pero SMTP_PASSWORD esta vacio.");
+    if (vacio(env.CORREO_REMITENTE)) {
+      errores.push("CORREO_REMITENTE es obligatorio con SMTP_HOST (la direccion \"De\", por ejemplo Estudio SZ SAEL <no-responder@mi-dominio.pe>).");
+    } else if (!/<?[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>?\s*$/.test(String(env.CORREO_REMITENTE).trim())) {
+      errores.push(`CORREO_REMITENTE no contiene una direccion de correo valida (valor actual: "${env.CORREO_REMITENTE}").`);
+    }
+    if (vacio(env.APP_URL)) {
+      errores.push("APP_URL es obligatorio con SMTP_HOST: la direccion publica del sistema, para armar el enlace de recuperacion (por ejemplo https://sistema.mi-dominio.pe).");
+    } else if (!/^https?:\/\/[^\s/]+(\/[^\s?#]*)?$/.test(String(env.APP_URL).trim())) {
+      errores.push(`APP_URL no es una direccion valida (use https://dominio, sin parametros; valor actual: "${env.APP_URL}").`);
+    } else if (env.NODE_ENV === "production" && !/^https:\/\//.test(String(env.APP_URL).trim()) && !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(String(env.APP_URL).trim())) {
+      errores.push("En produccion APP_URL debe empezar con https:// (el enlace de recuperacion lleva un codigo que no debe viajar en claro).");
+    }
+    if (!vacio(env.ALERTAS_COPIA) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(env.ALERTAS_COPIA).trim())) {
+      errores.push(`ALERTAS_COPIA no es una direccion de correo valida (valor actual: "${env.ALERTAS_COPIA}").`);
+    }
+  }
+  if (!vacio(env.RECUPERACION_MINUTOS) && !(enteroPositivo(env.RECUPERACION_MINUTOS) && Number(env.RECUPERACION_MINUTOS) <= 1440)) {
+    errores.push(`RECUPERACION_MINUTOS debe ser un numero entero de minutos entre 1 y 1440 (valor actual: "${env.RECUPERACION_MINUTOS}").`);
+  }
+
   if (!vacio(env.LOG_FORMATO) && !["texto", "json"].includes(String(env.LOG_FORMATO))) {
     errores.push(`LOG_FORMATO debe ser texto o json (valor actual: "${env.LOG_FORMATO}").`);
   }

@@ -6,7 +6,8 @@ const rateLimit = require("express-rate-limit");
 // Solo cuentan los intentos fallidos: un login correcto no consume el cupo. Pasado el limite responde 429.
 // Con NODE_ENV=test no se aplica, para no estorbar a las pruebas. Detras de nginx hay que definir TRUST_PROXY
 // (ver app.js), si no todos los usuarios compartirian la misma IP (la del proxy) y el mismo cupo.
-function crearLimitadorLogin({ max, ventanaMin, omitir } = {}) {
+// contarTodo: cuenta tambien las respuestas correctas (para rutas que siempre responden 200, como pedir un enlace de recuperacion).
+function crearLimitadorLogin({ max, ventanaMin, omitir, contarTodo = false } = {}) {
   const maxIntentos = max ?? (Number(process.env.LOGIN_MAX_INTENTOS) || 10);
   const ventana = ventanaMin ?? (Number(process.env.LOGIN_VENTANA_MIN) || 15);
   return rateLimit({
@@ -14,7 +15,7 @@ function crearLimitadorLogin({ max, ventanaMin, omitir } = {}) {
     limit: maxIntentos,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    skipSuccessfulRequests: true,
+    skipSuccessfulRequests: !contarTodo,
     skip: omitir ?? (() => process.env.NODE_ENV === "test"),
     message: { mensaje: "Demasiados intentos, intente mas tarde" },
   });

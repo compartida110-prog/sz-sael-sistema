@@ -73,6 +73,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 
 > **`010_sesiones_renovables.sql` es obligatoria** en una base anterior: crea la tabla `sesiones`, que el inicio de sesion y cada peticion autenticada consultan (sin ella, nadie puede ingresar). **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir y no toca datos. Las sesiones abiertas antes de actualizar siguen valiendo hasta que venzan (8 horas como maximo) y se cambian por una sesion nueva en la primera renovacion.
 
+> **`011_correo_recuperacion_y_alertas.sql` solo hace falta antes de configurar el correo** (`SMTP_HOST`): crea la tabla `recuperaciones_password` y agrega a `alertas` las columnas `canal`, `destinatario` y `error_envio`. Sin correo configurado el sistema no las usa. `npm run migrar` ya la incluye y es segura de repetir.
+
 ## 3. Backend
 
 ```
@@ -94,6 +96,10 @@ Editar `.env` con los valores reales:
 | `SESION_MAX_HORAS` | Limite absoluto de una sesion desde el ingreso, aunque se renueve (por defecto `72`). Pasado el limite hay que volver a escribir la contrasena. Entero de 1 o mas |
 | `CORS_ORIGIN` | Origenes del frontend que pueden llamar a la API desde el navegador, separados por comas y sin `/` final (por ejemplo `https://sistema.tu-dominio.com`). **Nunca `*`**. Si no se define, solo se acepta `http://localhost:8080` y `http://127.0.0.1:8080`. **No hace falta** si nginx publica el frontend y `/api` en el mismo dominio (como en el paso 4). Para probar en la PC con `npm start` del frontend, usar `http://localhost:5500` |
 | `COOKIE_SECURE` | La sesion del navegador va en una cookie `HttpOnly` y `SameSite=Strict` (el JavaScript de la pagina no puede leerla). Sin definir, la cookie es `Secure` cuando la peticion llega por HTTPS (con nginx hace falta `TRUST_PROXY=1`). **Con HTTPS, poner `true`**; `false` solo si el sistema se usa por HTTP en una red interna. Con el frontend y `/api` en el mismo dominio no hace falta nada mas; si estan en dominios o puertos distintos, el origen del frontend debe estar en `CORS_ORIGIN` (el navegador envia la cookie con `credentials`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_CIFRADO`, `SMTP_USUARIO`, `SMTP_PASSWORD` | Servidor de correo saliente. **Sin `SMTP_HOST` el correo queda desactivado** y no cambia nada. Puerto por defecto 587; `SMTP_CIFRADO` = `starttls` (por defecto: se niega a enviar sin cifrado), `implicito` (puerto 465) o `ninguno` (solo un servidor de la misma maquina). Ver *Correo* mas abajo |
+| `CORREO_REMITENTE`, `APP_URL` | Obligatorias con `SMTP_HOST`. El remitente (`Estudio SZ SAEL <no-responder@mi-dominio.pe>`) y la direccion publica del sistema (`https://sistema.mi-dominio.pe`, con `https` en produccion), que arma el enlace de recuperacion |
+| `CORREO_FIRMA`, `ALERTAS_COPIA` | Opcionales: el nombre del estudio al pie de los avisos y una direccion que recibe copia oculta de cada alerta enviada a un cliente |
+| `RECUPERACION_MINUTOS`, `RECUPERACION_MAX_SOLICITUDES` | Cuanto vale el enlace de recuperacion (por defecto 30 minutos) y cuantos enlaces puede pedir una misma direccion IP cada 15 minutos (por defecto 5) |
 | `LOGIN_MAX_INTENTOS` | Intentos de inicio de sesion **fallidos** permitidos por direccion IP en cada ventana (por defecto `10`). Pasado el limite la API responde 429 |
 | `LOGIN_VENTANA_MIN` | Duracion de esa ventana en minutos (por defecto `15`) |
 | `LOGIN_USUARIO_MAX_INTENTOS` | Contrasenas incorrectas **seguidas de un mismo usuario desde una misma direccion IP** antes de bloquearlo **solo desde esa direccion** (por defecto `5`): el usuario sigue pudiendo ingresar desde otro equipo, asi que nadie puede dejar fuera a otra persona repitiendo su nombre. Es aparte del limite por IP |
@@ -168,6 +174,17 @@ pm2 startup
 Los logs (`pm2 logs sz-sael-api`) salen en texto legible; con `LOG_FORMATO=json` y `LOG_PETICIONES=true` salen estructurados y cada respuesta lleva la cabecera `X-Request-Id`, que es el mismo `id` de las lineas de log de esa peticion: si una persona reporta un error, pida ese id y busquelo en el log.
 
 Verificar que responde: `curl http://localhost:4000/api/salud` debe devolver `{"estado":"ok", ...}`. Si MySQL no responde, devuelve `503` con `"bd":"sin conexion"`.
+
+### Correo: recuperar la contrasena y avisar las alertas
+
+Con `SMTP_HOST` configurado (y la migracion 011 aplicada) se activan dos funciones; sin el, el sistema funciona como siempre:
+
+- **Recuperar la contrasena.** La pantalla de ingreso muestra *¿Olvido su contrasena?*. La persona escribe el correo de su usuario y recibe un enlace de un solo uso (vale `RECUPERACION_MINUTOS`); al elegir la nueva se cierran todas sus sesiones y se levanta cualquier bloqueo por intentos fallidos. La respuesta es siempre la misma exista o no el correo (no revela quien tiene cuenta), y en la base solo se guarda el SHA-256 del codigo. Cuando un usuario se bloquea por el tope de intentos (25 desde cualquier direccion) tambien recibe un aviso con esta salida, de modo que nadie puede dejar fuera a otro sin que se entere y sin que pueda desbloquearse solo.
+- **Enviar las alertas a los clientes.** En *Reportes*, cada alerta programada tiene *Enviar por correo* (ademas de *Marcar enviada*). Escribe al correo registrado del cliente, con copia oculta a `ALERTAS_COPIA` si esta definida, y la alerta queda enviada con su canal y destinatario. Para enviarlas todas cada dia: `npm run enviar-alertas` (con `-- --simular` solo muestra a quien se enviaria; `-- --limite=N` acota la corrida). Programelo una vez al dia, por ejemplo `0 8 * * *  cd /ruta/sz-sael/backend && npm run enviar-alertas --silent >> /var/log/sz-sael-alertas.log 2>&1`. Sale con codigo 1 si algun envio fallo; las alertas de clientes sin correo se listan como `SIN CORREO` en cada corrida hasta que se registre el correo. Una alerta se reserva antes de enviarse (dos corridas a la vez no duplican avisos) y, si el envio falla, vuelve a *Programada* con el motivo para reintentar.
+
+**Probar la configuracion.** Con el servidor ya configurado, `npm run enviar-alertas -- --simular` comprueba que haya alertas y correos, y pedir un enlace de recuperacion desde la pantalla de ingreso con su propio correo prueba el envio real. El sistema nunca escribe las contrasenas, los codigos ni los enlaces en el log.
+
+**Antes de activar el envio a clientes**: son mensajes automaticos a terceros. Confirme que los clientes aceptaron recibir avisos en el correo registrado (la ley peruana de proteccion de datos personales pide su consentimiento para tratar su correo con esta finalidad) y use un remitente de su propio dominio con SPF/DKIM configurados, o los avisos terminaran en correo no deseado.
 
 ### Vigilar que el sistema responda
 
