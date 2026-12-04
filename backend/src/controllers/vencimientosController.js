@@ -59,7 +59,7 @@ async function listarVencimientos(req, res) {
   try {
     const { donde, params } = filtrosDeVencimientos(req.query);
     const columnas = `SELECT v.id_vencimiento, v.id_cliente, v.tipo_obligacion, v.fecha_vencimiento,
-                      ${ESTADO_V} AS estado,
+                      ${ESTADO_V} AS estado, v.fecha_cumplimiento,
                       v.observaciones, c.razon_social_nombres`;
     const ordenar = ` ORDER BY ${ordenLeido.clausula}`;
 
@@ -165,28 +165,53 @@ async function crearVencimiento(req, res) {
   }
 }
 
-// PATCH /api/vencimientos/:id/estado
+// PATCH /api/vencimientos/:id/estado   { estado, fecha_cumplimiento? }
+// Al marcar Cumplido se guarda fecha_cumplimiento: la que se envie (AAAA-MM-DD, no posterior a hoy), o la que ya tenia si sigue
+// Cumplido, o la de hoy. Con cualquier otro estado la fecha se borra, y enviarla es un error.
 async function actualizarEstado(req, res) {
   const { id, error: errorId } = leerIdParam(req.params.id);
   if (errorId) return res.status(400).json({ mensaje: errorId });
-  const { estado } = req.body;
+  const { estado, fecha_cumplimiento: fechaEnviada } = req.body;
   if (validarEnum(estado, "estado", ESTADOS_VENCIMIENTO)) {
     return res.status(400).json({ mensaje: "Estado invalido" });
   }
+  const errorFecha = validarFecha(fechaEnviada, "fecha_cumplimiento", { obligatorio: false });
+  if (errorFecha) return res.status(400).json({ mensaje: errorFecha });
+  const traeFecha = fechaEnviada !== undefined && fechaEnviada !== null && fechaEnviada !== "";
+  if (traeFecha && estado !== "Cumplido") {
+    return res.status(400).json({ mensaje: "fecha_cumplimiento solo se envia al marcar el vencimiento como Cumplido" });
+  }
   try {
-    const [previos] = await pool.query("SELECT estado FROM vencimientos_tributarios WHERE id_vencimiento = ?", [id]);
+    // "hoy" y la comparacion con una fecha futura salen de la base (CURDATE()), la misma hora que usa el resto del sistema
+    const [previos] = await pool.query(
+      "SELECT estado, fecha_cumplimiento, CURDATE() AS hoy, (? > CURDATE()) AS fecha_futura FROM vencimientos_tributarios WHERE id_vencimiento = ?",
+      [traeFecha ? fechaEnviada : null, id]
+    );
     if (previos.length === 0) {
       return res.status(404).json({ mensaje: "Vencimiento no encontrado" });
     }
+    const previo = previos[0];
+    if (Number(previo.fecha_futura) === 1) {
+      return res.status(400).json({ mensaje: "La fecha de cumplimiento no puede ser posterior a hoy" });
+    }
+    let nuevaFecha = null;
+    if (estado === "Cumplido") {
+      nuevaFecha = traeFecha ? fechaEnviada : previo.estado === "Cumplido" && previo.fecha_cumplimiento ? previo.fecha_cumplimiento : previo.hoy || null;
+    }
     const [result] = await pool.query(
-      "UPDATE vencimientos_tributarios SET estado = ? WHERE id_vencimiento = ?",
-      [estado, id]
+      "UPDATE vencimientos_tributarios SET estado = ?, fecha_cumplimiento = ? WHERE id_vencimiento = ?",
+      [estado, nuevaFecha, id]
     );
     if (result.affectedRows === 0) {
       return res.status(404).json({ mensaje: "Vencimiento no encontrado" });
     }
     // Lo guardado (Pendiente, Cumplido o Vencido), no el estado calculado que se muestra en pantalla
-    registrarAccion(req.usuario.id_usuario, `Vencimiento marcado como ${estado}`, `vencimiento:${id}`, diferencias(previos[0], { estado }, ["estado"]));
+    registrarAccion(
+      req.usuario.id_usuario,
+      `Vencimiento marcado como ${estado}`,
+      `vencimiento:${id}`,
+      diferencias(previo, { estado, fecha_cumplimiento: nuevaFecha }, ["estado", "fecha_cumplimiento"])
+    );
     return res.json({ mensaje: "Estado actualizado" });
   } catch (err) {
     console.error(err);

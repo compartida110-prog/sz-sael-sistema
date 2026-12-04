@@ -46,7 +46,7 @@ function filaVencimiento(v) {
     v.estado !== "Cumplido" && puedeEscribir()
       ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="cumplir" data-id="${Number(v.id_vencimiento)}">Marcar cumplido</button>`
       : "";
-  const plazo = v.estado === "Cumplido" ? "" : textoPlazo(v);
+  const plazo = v.estado === "Cumplido" ? textoCumplimiento(v) : textoPlazo(v);
   return `<tr>
     <td class="celda-principal">${escapeHtml(textoVisible(v.tipo_obligacion))}</td>
     <td class="fecha"><span class="fecha__valor">${escapeHtml(formatearFecha(v.fecha_vencimiento))}${plazo ? `<span class="fecha__plazo">${escapeHtml(plazo)}</span>` : ""}</span></td>
@@ -80,9 +80,14 @@ async function cargarVencimientos() {
   }
 }
 
-async function marcarCumplido(id) {
+async function marcarCumplido(id, disparador) {
+  const fecha = await pedirFechaDeCumplimiento(disparador);
+  if (fecha === null) return;
   try {
-    await apiFetch(`/vencimientos/${id}/estado`, { method: "PATCH", body: JSON.stringify({ estado: "Cumplido" }) });
+    await apiFetch(`/vencimientos/${id}/estado`, {
+      method: "PATCH",
+      body: JSON.stringify({ estado: "Cumplido", fecha_cumplimiento: fecha }),
+    });
     mostrarAviso("Vencimiento marcado como cumplido.", "exito");
     await cargarVencimientos();
     pintarCifras(expedientesActuales);
@@ -176,5 +181,5 @@ async function cargarFicha() {
   cargarExpedientes();
 }
 
-delegarAcciones(document.getElementById("tabla-ficha-venc"), { cumplir: (id) => marcarCumplido(id) });
+delegarAcciones(document.getElementById("tabla-ficha-venc"), { cumplir: (id, boton) => marcarCumplido(id, boton) });
 cargarFicha();

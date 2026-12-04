@@ -117,9 +117,9 @@ test("exportar: descarga un CSV con lo que se ve en pantalla, en el mismo orden"
   assert.match(descargas[0].nombre, /^vencimientos-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.equal(descargas[0].tipo, "text/csv;charset=utf-8");
   const lineas = descargas[0].contenido.replace(/^﻿/, "").trim().split("\r\n");
-  assert.equal(lineas[0], "Cliente,Obligación,Fecha de vencimiento,Plazo,Estado,Observaciones");
+  assert.equal(lineas[0], "Cliente,Obligación,Fecha de vencimiento,Plazo,Estado,Fecha de cumplimiento,Observaciones");
   assert.equal(lineas.length, 6);
-  assert.match(lineas[1], /^Delta SAC,Renta,\d{4}-\d{2}-\d{2},Hace 30 días,Vencido,$/);
+  assert.match(lineas[1], /^Delta SAC,Renta,\d{4}-\d{2}-\d{2},Hace 30 días,Vencido,,$/);
 });
 
 test("exportar: el CSV empieza con BOM, escapa comillas y comas, y neutraliza formulas de Excel", async () => {

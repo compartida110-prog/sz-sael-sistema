@@ -203,6 +203,20 @@ async function auditarAxe(pagina, etiqueta, extra = {}) {
       await pagina.keyboard.press("Escape");
     }
 
+    // Cuadro "Marcar como cumplido" (necesita algun vencimiento abierto en la lista)
+    await pagina.goto(`${FRONT}/pages/vencimientos.html`);
+    await pagina.waitForLoadState("networkidle");
+    const marcar = pagina.getByRole("button", { name: "Marcar cumplido" }).first();
+    if ((await marcar.count()) > 0) {
+      await marcar.click();
+      await pagina.waitForSelector("#dialogo-fecha.open");
+      await pagina.waitForTimeout(350);
+      await auditarAxe(pagina, `modal de fecha de cumplimiento (${vp.nombre})`);
+      await pagina.keyboard.press("Escape");
+    } else {
+      console.log(`Aviso: sin vencimientos abiertos, no se audito el cuadro de fecha de cumplimiento (${vp.nombre}).`);
+    }
+
     // Menu movil abierto
     if (vp.nombre === "movil") {
       await pagina.goto(`${FRONT}/pages/dashboard.html`);

@@ -111,6 +111,7 @@ CREATE TABLE vencimientos_tributarios (
   tipo_obligacion   VARCHAR(100) NOT NULL,
   fecha_vencimiento DATE NOT NULL,
   estado            ENUM('Pendiente','Cumplido','Vencido') NOT NULL DEFAULT 'Pendiente',
+  fecha_cumplimiento DATE NULL COMMENT 'dia en que se cumplio (solo si esta Cumplido) (migracion 008)',
   observaciones     VARCHAR(255),
   CONSTRAINT fk_vencimientos_cliente FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente)
 );
@@ -163,4 +164,5 @@ CREATE TABLE cronograma_obligaciones (
 -- (clientes.numero_documento ya tiene indice por su restriccion UNIQUE; no se crea un segundo indice.
 --  Bases creadas con versiones anteriores de este script: ver docs/migraciones/001_quitar_indice_duplicado.sql)
 CREATE INDEX idx_vencimientos_fecha ON vencimientos_tributarios(fecha_vencimiento);
+CREATE INDEX idx_vencimientos_estado_fecha ON vencimientos_tributarios(estado, fecha_vencimiento); -- migracion 007
 CREATE INDEX idx_documentos_tipo ON documentos(tipo_documento);

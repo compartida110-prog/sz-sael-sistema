@@ -82,13 +82,18 @@ test("PUT /api/clientes/:id sin cambios reales anota la accion sin detalle", asy
 test("PATCH /api/vencimientos/:id/estado anota el estado anterior y el nuevo", async (t) => {
   const { server, baseUrl } = await iniciarServidor(app);
   t.after(() => server.close());
-  const espia = t.mock.method(pool, "query", async (sql) => (sql.startsWith("SELECT") ? [[{ estado: "Pendiente" }]] : [{ affectedRows: 1 }]));
+  const espia = t.mock.method(pool, "query", async (sql) =>
+    sql.startsWith("SELECT") ? [[{ estado: "Pendiente", fecha_cumplimiento: null, hoy: "2026-12-04", fecha_futura: null }]] : [{ affectedRows: 1 }],
+  );
   const r = await fetch(`${baseUrl}/api/vencimientos/3/estado`, { method: "PATCH", headers: cabecera("Contador"), body: JSON.stringify({ estado: "Cumplido" }) });
   assert.equal(r.status, 200);
   await esperarBitacora();
   const [[, params]] = inserciones(espia);
   assert.deepEqual(params.slice(0, 3), [1, "Vencimiento marcado como Cumplido", "vencimiento:3"]);
-  assert.deepEqual(JSON.parse(params[3]), { antes: { estado: "Pendiente" }, despues: { estado: "Cumplido" } });
+  assert.deepEqual(JSON.parse(params[3]), {
+    antes: { estado: "Pendiente", fecha_cumplimiento: null },
+    despues: { estado: "Cumplido", fecha_cumplimiento: "2026-12-04" },
+  });
 });
 
 test("PATCH /api/usuarios/:id anota nombre y correo anteriores y nuevos, y nunca una contrasena", async (t) => {

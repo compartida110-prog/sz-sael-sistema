@@ -66,6 +66,7 @@ const CAMPOS = {
   correo: "Correo",
   direccion: "Dirección",
   estado: "Estado",
+  fecha_cumplimiento: "Fecha de cumplimiento",
   rol: "Rol",
 };
 

@@ -178,4 +178,12 @@ const filas = (document, idTabla) =>
 
 const botonesCon = (document, texto) => [...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === texto);
 
-module.exports = { abrirPagina, esperarHasta, filas, botonesCon };
+// Contesta el cuadro "Marcar como cumplido": cambia la fecha si se da una y pulsa Marcar cumplido (o Cancelar con cancelar: true).
+async function responderFecha(p, { fecha, cancelar = false } = {}) {
+  await esperarHasta(() => p.document.getElementById("dialogo-fecha")?.classList.contains("open"));
+  if (fecha !== undefined) p.document.getElementById("dialogo-fecha-campo").value = fecha;
+  if (cancelar) p.document.querySelector("#dialogo-fecha [data-cerrar-dialogo]").click();
+  else p.document.getElementById("dialogo-fecha-ok").click();
+}
+
+module.exports = { abrirPagina, esperarHasta, filas, botonesCon, responderFecha };

@@ -21,7 +21,6 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
 | Que el Calendario (vistas Semana y Mes), la ficha del cliente y las listas desplegables dejen de traer todos los registros | `clientes`, `vencimientos` y `alertas` ya paginan donde se listan (Clientes, Calendario en Lista, Reportes, Panel, Bitacora, Usuarios), pero esas vistas piden el arreglo completo porque dibujan todo un mes o una lista entera | Medio |
-| Indice sobre `vencimientos_tributarios(estado, fecha_vencimiento)` si crece la tabla | El estado "Vencido" se calcula al leer; con muchos datos conviene indexar | Bajo |
 | Respaldos automaticos probados (restauracion verificada) y copia fuera del servidor | La guia describe el respaldo, pero no hay verificacion automatica | Bajo |
 
 ## Funcionalidad
@@ -50,5 +49,4 @@ campos: cuando el backend las ofrezca, la pantalla correspondiente se agrega sin
 | Pendiente | Que necesita el frontend de la API | Estado en el frontend |
 |---|---|---|
 | Sesion en cookie `HttpOnly` (reemplaza `localStorage`) | Login que fije la cookie (`SameSite`), `POST /api/auth/logout` que la borre y `GET /api/auth/yo` para conocer al usuario | `js/api.js` concentra el token (`getToken`, `setSesion`, `apiFetch`): solo hay que cambiar ese archivo |
-| Fecha de cumplimiento del vencimiento | Campo `fecha_cumplimiento` al marcar como cumplido | Hoy solo se envia `{ "estado": "Cumplido" }` |
 | Documento con archivo adjunto | Subida de archivos (ver Seguridad) y una ruta para descargarlos | Hoy solo se registra la referencia |

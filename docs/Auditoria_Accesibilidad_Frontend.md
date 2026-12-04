@@ -7,7 +7,7 @@ pueden repetir en cualquier momento (ver `docs/Guia_de_Estilo_Frontend.md`).
 
 Reglas WCAG 2.0/2.1/2.2 A y AA más buenas prácticas, con el navegador Edge controlado por Playwright. Se auditan
 las 12 pantallas (acceso, 404, panel, clientes, ficha del cliente, documentos, vencimientos, cronograma, reportes, usuarios, bitácora, mi cuenta) en escritorio (1440 px) y móvil
-(390 px), los cinco diálogos abiertos y el menú móvil abierto: **49 estados** (con las vistas Semana y Mes del calendario, los paginadores y Mi cuenta con contraseña provisional), **0 violaciones** (ninguna seria o crítica,
+(390 px), los seis diálogos abiertos y el menú móvil abierto: **51 estados** (con las vistas Semana y Mes del calendario, los paginadores y Mi cuenta con contraseña provisional), **0 violaciones** (ninguna seria o crítica,
 tampoco menores). Además la misma corrida verifica que la consola no tenga errores ni avisos (incluidas violaciones de
 la CSP) y que no haya peticiones a otros hosts.
 
@@ -189,3 +189,14 @@ Con la columna nueva `bitacora.detalle` (migración `005`), su escritura al edit
 - **Verificación real contra la API y MySQL reales:** se aplicó la migración con `npm run migrar`; se creó un cliente, un vencimiento y un usuario de prueba, se cambiaron teléfono y dirección del cliente, el estado del vencimiento, el rol del usuario y su nombre y correo, y `GET /api/bitacora` devolvió exactamente el antes y el después de cada uno; un guardado sin cambios y el restablecimiento de contraseña quedaron sin detalle, y editar o cambiar el estado de un registro que no existe responde 404. Después se borraron los registros de prueba y sus filas de bitácora.
 - **Recorrido real por la interfaz:** en *Bitácora* las líneas aparecen bajo el nombre de la acción («Rol: Asistente → Contador», «Teléfono: 900000001 → 911111111»), el CSV trae la columna *Cambios* y en 390 px no hay desplazamiento horizontal.
 - **Limitación:** el detalle solo existe para las acciones nuevas (las filas antiguas quedan sin él), no cubre altas, bajas ni cronograma, y la búsqueda de la bitácora no mira dentro del detalle. Ver `docs/Trabajo_futuro.md`.
+
+## 16. Duodécima ronda: fecha de cumplimiento
+
+Con la columna nueva `vencimientos_tributarios.fecha_cumplimiento` (migración `008`), el cuadro que pregunta el día al marcar un vencimiento como cumplido y el día mostrado en la lista, la ficha, la bitácora y los CSV:
+
+- **Pruebas automáticas:** 214 del frontend (jsdom) y 353 del backend, todas correctas. Las nuevas cubren la API (hoy por defecto, fecha enviada, conservar la anterior, rechazar una fecha futura, inválida o con otro estado, borrarla al reabrir, el detalle de la bitácora) y, en el frontend, el cuadro (fecha de partida, Cancelar, Escape, fecha vacía, fecha futura con su aviso junto al campo, fecha válida enviada tal cual), el texto «Cumplido el…» y su ausencia cuando no hay fecha, y las columnas nuevas de los CSV.
+- **Axe:** 51 estados (se suma el cuadro de fecha en escritorio y móvil), 0 violaciones; consola limpia y sin peticiones externas.
+- **Lighthouse:** cumple los umbrales (accesibilidad ≥ 95 y buenas prácticas ≥ 90) en las 22 combinaciones pantalla/tamaño.
+- **Verificación real contra la API y MySQL reales:** se aplicaron las migraciones `007` y `008`; se creó un cliente y un vencimiento de prueba; una fecha futura, una fecha con estado Pendiente y una fecha inexistente respondieron 400; al cumplir con el cuadro del navegador (día elegido 30 nov.) la lista mostró «Cumplido el 30 nov. 2026», la API y el CSV devolvieron la fecha y la bitácora trajo el antes y el después; reabrir la borró y cumplir sin fecha guardó la de hoy de la base. Después se borraron los registros de prueba y sus filas de bitácora.
+- **Índice (migración 007):** medido en una tabla temporal de 200 mil filas (ya borrada): «próximos 7 días» pasó de 2,6 a 0,9 ms y «vencidos» de 97 a 42 ms; el resumen sin filtros (426 ms) no mejora porque recorre todas las filas.
+- **Limitación:** los vencimientos que ya estaban cumplidos no tienen fecha (queda vacía, no se inventa); el cuadro de fecha no se audita si no hay ningún vencimiento abierto en la lista.

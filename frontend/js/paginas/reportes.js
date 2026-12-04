@@ -201,6 +201,7 @@ async function exportarReporte(boton) {
       { titulo: "Obligación", valor: (v) => textoVisible(v.tipo_obligacion) },
       { titulo: "Fecha de vencimiento", valor: (v) => String(v.fecha_vencimiento).slice(0, 10) },
       { titulo: "Estado", valor: (v) => v.estado },
+      { titulo: "Fecha de cumplimiento", valor: (v) => (v.fecha_cumplimiento ? String(v.fecha_cumplimiento).slice(0, 10) : "") },
       { titulo: "Observaciones", valor: (v) => v.observaciones },
     ],
     todos,

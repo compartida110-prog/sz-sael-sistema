@@ -23,11 +23,14 @@ async function cargarClientesEnSelect() {
   }
 }
 
-async function marcarCumplido(id) {
+// Pregunta el dia en que se cumplio (hoy por defecto, nunca posterior a hoy) y lo guarda junto con el estado.
+async function marcarCumplido(id, disparador) {
+  const fecha = await pedirFechaDeCumplimiento(disparador);
+  if (fecha === null) return;
   try {
     await apiFetch(`/vencimientos/${id}/estado`, {
       method: "PATCH",
-      body: JSON.stringify({ estado: "Cumplido" }),
+      body: JSON.stringify({ estado: "Cumplido", fecha_cumplimiento: fecha }),
     });
     mostrarAviso("Vencimiento marcado como cumplido.", "exito");
     cargar();
@@ -73,7 +76,7 @@ function filaVencimiento(v) {
     v.estado !== "Cumplido" && puedeEscribir()
       ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="cumplir" data-id="${Number(v.id_vencimiento)}">Marcar cumplido</button>`
       : "";
-  const plazo = v.estado === "Cumplido" ? "" : textoPlazo(v); // el estado ya dice "Cumplido"
+  const plazo = v.estado === "Cumplido" ? textoCumplimiento(v) : textoPlazo(v);
   return `<tr>
     <td class="celda-principal">${enlaceCliente(v)}</td>
     <td>${escapeHtml(textoVisible(v.tipo_obligacion))}</td>
@@ -191,7 +194,7 @@ function recargarDesdeLaPrimera() {
 }
 
 delegarAcciones(document.getElementById("tabla-vencimientos"), {
-  cumplir: (id) => marcarCumplido(id),
+  cumplir: (id, boton) => marcarCumplido(id, boton),
 });
 
 // ---------- Vistas Semana y Mes ----------
@@ -204,7 +207,7 @@ function itemDetalle(v) {
     v.estado !== "Cumplido" && puedeEscribir()
       ? `<button type="button" class="btn btn--secundario btn--sm" data-accion="cumplir" data-id="${Number(v.id_vencimiento)}">Marcar cumplido</button>`
       : "";
-  const plazo = v.estado === "Cumplido" ? "" : textoPlazo(v);
+  const plazo = v.estado === "Cumplido" ? textoCumplimiento(v) : textoPlazo(v);
   return `<li class="lista-venc__item">
     <div class="lista-venc__texto">
       <strong>${enlaceCliente(v)}</strong>
@@ -299,7 +302,7 @@ document.getElementById("tabla-calendario").addEventListener("keydown", (e) => {
   }
 });
 delegarAcciones(document.getElementById("detalle-dia"), {
-  cumplir: (id) => marcarCumplido(id),
+  cumplir: (id, boton) => marcarCumplido(id, boton),
 });
 
 document.getElementById("f-estado").addEventListener("change", recargarDesdeLaPrimera);
@@ -321,6 +324,7 @@ document.getElementById("btn-exportar").addEventListener("click", async (e) => {
       { titulo: "Fecha de vencimiento", valor: (v) => String(v.fecha_vencimiento).slice(0, 10) },
       { titulo: "Plazo", valor: (v) => textoPlazo(v) },
       { titulo: "Estado", valor: (v) => v.estado },
+      { titulo: "Fecha de cumplimiento", valor: (v) => (v.fecha_cumplimiento ? String(v.fecha_cumplimiento).slice(0, 10) : "") },
       { titulo: "Observaciones", valor: (v) => v.observaciones },
     ],
     todos,

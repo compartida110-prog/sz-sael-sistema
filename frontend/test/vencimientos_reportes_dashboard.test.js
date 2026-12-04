@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { abrirPagina, esperarHasta, filas, botonesCon } = require("./helpers");
+const { abrirPagina, esperarHasta, filas, botonesCon, responderFecha } = require("./helpers");
 
 const vencimientos = [
   { id_vencimiento: 3, razon_social_nombres: "Luis Diaz", tipo_obligacion: "PLAME", fecha_vencimiento: "2026-10-12", estado: "Vencido" },
@@ -68,8 +68,74 @@ test("vencimientos: marcar cumplido envia PATCH con el estado correcto", async (
   });
   await esperarHasta(() => botonesCon(p.document, "Marcar cumplido").length === 2);
   botonesCon(p.document, "Marcar cumplido")[0].click();
+  await responderFecha(p);
   await esperarHasta(() => p.llamadas.some((l) => l.metodo === "PATCH"));
-  assert.deepEqual(p.llamadas.find((l) => l.metodo === "PATCH").body, { estado: "Cumplido" });
+  const cuerpo = p.llamadas.find((l) => l.metodo === "PATCH").body;
+  assert.equal(cuerpo.estado, "Cumplido");
+  assert.match(cuerpo.fecha_cumplimiento, /^\d{4}-\d{2}-\d{2}$/, "por defecto, el dia de hoy");
+});
+
+test("vencimientos: marcar cumplido pregunta el dia; se puede elegir otro, cancelar y no acepta una fecha futura", async () => {
+  const p = await abrirPagina("pages/vencimientos.html", {
+    rol: "Contador",
+    rutas: { ...rutas, "PATCH /vencimientos/1/estado": { mensaje: "ok" } },
+  });
+  await esperarHasta(() => botonesCon(p.document, "Marcar cumplido").length === 2);
+  const boton = botonesCon(p.document, "Marcar cumplido")[0];
+  const patches = () => p.llamadas.filter((l) => l.metodo === "PATCH");
+
+  // Cancelar: no se envia nada
+  boton.click();
+  await responderFecha(p, { cancelar: true });
+  await esperarHasta(() => !p.document.getElementById("dialogo-fecha").classList.contains("open"));
+  assert.equal(patches().length, 0);
+
+  // Una fecha futura se rechaza junto al campo y el cuadro sigue abierto
+  boton.click();
+  await responderFecha(p, { fecha: "2999-01-01" });
+  const dialogo = p.document.getElementById("dialogo-fecha");
+  assert.match(p.document.getElementById("dialogo-fecha-error").textContent, /no puede ser posterior a hoy/);
+  assert.equal(p.document.getElementById("dialogo-fecha-campo").getAttribute("aria-invalid"), "true");
+  assert.ok(dialogo.classList.contains("open"));
+  assert.equal(patches().length, 0);
+
+  // Sin fecha tambien se pide
+  p.document.getElementById("dialogo-fecha-campo").value = "";
+  p.document.getElementById("dialogo-fecha-ok").click();
+  assert.match(p.document.getElementById("dialogo-fecha-error").textContent, /Elija la fecha/);
+
+  // Una fecha valida pasada se envia tal cual
+  p.document.getElementById("dialogo-fecha-campo").value = "2026-11-30";
+  p.document.getElementById("dialogo-fecha-ok").click();
+  await esperarHasta(() => patches().length === 1);
+  assert.deepEqual(patches()[0].body, { estado: "Cumplido", fecha_cumplimiento: "2026-11-30" });
+  await esperarHasta(() => !p.document.getElementById("dialogo-fecha").classList.contains("open"));
+});
+
+test("vencimientos: un cumplido muestra el dia en que se cumplio, y uno sin fecha registrada no inventa ninguna", async () => {
+  const datos = [
+    {
+      id_vencimiento: 1,
+      razon_social_nombres: "Ana Lopez",
+      tipo_obligacion: "PDT 621",
+      fecha_vencimiento: "2026-11-12",
+      estado: "Cumplido",
+      fecha_cumplimiento: "2026-11-10",
+    },
+    {
+      id_vencimiento: 2,
+      razon_social_nombres: "Beto Diaz",
+      tipo_obligacion: "IGV",
+      fecha_vencimiento: "2026-11-12",
+      estado: "Cumplido",
+      fecha_cumplimiento: null,
+    },
+  ];
+  const p = await abrirPagina("pages/vencimientos.html", { rol: "Contador", rutas: { ...rutas, "GET /vencimientos": datos } });
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length === 2);
+  const [con, sin] = filas(p.document, "tabla-vencimientos").map((tr) => tr.textContent.replace(/\s+/g, " "));
+  assert.match(con, /Cumplido el 10 nov 2026|Cumplido el 10 nov\. 2026/);
+  assert.doesNotMatch(sin, /Cumplido el/);
 });
 
 test("reportes: cuenta pendientes, cumplidos y vencidos", async () => {

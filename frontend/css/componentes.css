@@ -981,6 +981,10 @@ th[aria-sort="descending"] {
   color: var(--color-texto-suave);
   line-height: 1.55;
 }
+/* El cuadro que pide una fecha (pedirFecha en ui.js): el campo respira bajo el texto */
+.modal--confirmar .modal__texto + form {
+  margin-top: 1rem;
+}
 
 /* ---------- Tablas apiladas en pantallas angostas ----------
    En el celular cada fila es una tarjeta: el nombre arriba, cada dato con su etiqueta y las acciones al pie.

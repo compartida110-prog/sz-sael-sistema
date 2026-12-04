@@ -321,6 +321,73 @@ function confirmar({ titulo, mensaje, confirmar: textoOk = "Confirmar", peligro 
   });
 }
 
+// ---------- Pedir una fecha con un cuadro propio ----------
+// Devuelve una promesa: la fecha "AAAA-MM-DD" que se eligio, o null si se cancela, se pulsa Escape o se hace clic fuera.
+//   const dia = await pedirFecha({ titulo: "Marcar como cumplido", mensaje: "...", etiqueta: "Fecha", valor: hoy, max: hoy, errorMax: "..." });
+// valor es la fecha de partida y max la mayor que se acepta (el aviso errorMax sale si se pasa). El foco inicial queda en la fecha.
+function pedirFecha({ titulo, mensaje, etiqueta, valor, max, errorMax, confirmar: textoOk = "Aceptar", disparador }) {
+  return new Promise((resolver) => {
+    let fondo = document.getElementById("dialogo-fecha");
+    if (!fondo) {
+      fondo = document.createElement("div");
+      fondo.className = "modal-bg";
+      fondo.id = "dialogo-fecha";
+      fondo.innerHTML = `
+        <div class="modal modal--confirmar" role="dialog" aria-modal="true" aria-labelledby="dialogo-fecha-titulo" aria-describedby="dialogo-fecha-texto">
+          <h2 class="modal__titulo" id="dialogo-fecha-titulo"></h2>
+          <p class="modal__texto" id="dialogo-fecha-texto"></p>
+          <form id="dialogo-fecha-form" novalidate>
+            <div class="campo">
+              <label for="dialogo-fecha-campo" id="dialogo-fecha-etiqueta"></label>
+              <input id="dialogo-fecha-campo" type="date" required data-foco-inicial aria-describedby="dialogo-fecha-error">
+            </div>
+            <div class="error-msg" id="dialogo-fecha-error" role="alert"></div>
+            <div class="modal__acciones">
+              <button type="button" class="btn btn--secundario" data-cerrar-dialogo>Cancelar</button>
+              <button type="submit" class="btn" id="dialogo-fecha-ok"></button>
+            </div>
+          </form>
+        </div>`;
+      document.body.appendChild(fondo);
+      prepararDialogo(fondo);
+    }
+    const campo = fondo.querySelector("#dialogo-fecha-campo");
+    const error = fondo.querySelector("#dialogo-fecha-error");
+    fondo.querySelector("#dialogo-fecha-titulo").textContent = titulo;
+    fondo.querySelector("#dialogo-fecha-texto").textContent = mensaje || "";
+    fondo.querySelector("#dialogo-fecha-etiqueta").textContent = etiqueta;
+    fondo.querySelector("#dialogo-fecha-ok").textContent = textoOk;
+    campo.value = valor || "";
+    if (max) campo.max = max;
+    else campo.removeAttribute("max");
+    campo.removeAttribute("aria-invalid");
+    error.textContent = "";
+    fondo.querySelector("#dialogo-fecha-form").onsubmit = (e) => {
+      e.preventDefault();
+      const dia = campo.value;
+      const problema = !/^\d{4}-\d{2}-\d{2}$/.test(dia)
+        ? "Elija la fecha."
+        : max && dia > max
+          ? errorMax || "La fecha elegida no es válida."
+          : "";
+      if (problema) {
+        error.textContent = problema;
+        campo.setAttribute("aria-invalid", "true");
+        campo.focus();
+        return;
+      }
+      fondo._alCerrar = null;
+      cerrarDialogo(fondo.id);
+      resolver(dia);
+    };
+    fondo._alCerrar = () => {
+      fondo._alCerrar = null;
+      resolver(null);
+    };
+    abrirDialogo(fondo.id, disparador);
+  });
+}
+
 // ---------- Errores por campo en formularios ----------
 // El mensaje aparece justo debajo del campo, el campo se marca con aria-invalid y queda unido a su mensaje con aria-describedby;
 // al enviar, el foco va al primer campo con error. Los formularios usan "novalidate" para que el aviso sea siempre el propio.

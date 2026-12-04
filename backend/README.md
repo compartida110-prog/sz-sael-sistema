@@ -56,7 +56,7 @@ Las mismas pruebas corren solas en GitHub Actions en cada subida (`.github/workf
 | GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=&estado=&id_cliente=&orden=&pagina=&limite=, ver *Paginacion*) | Cualquier usuario autenticado |
 | GET | /api/vencimientos/resumen | Cifras con los mismos filtros (?desde=&hasta=&estado=&id_cliente=): `{total, pendientes, cumplidos, vencidos, proximos_7_dias}` | Cualquier usuario autenticado |
 | POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) | Administrador, Contador |
-| PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento | Administrador, Contador |
+| PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento. Al marcar `Cumplido` acepta `fecha_cumplimiento` (`AAAA-MM-DD`, no posterior a hoy; si falta, la de hoy o la que ya tenia). Con otro estado la fecha se borra y enviarla es un 400. Los listados la devuelven en `fecha_cumplimiento` (`null` si no se conoce) | Administrador, Contador |
 | GET | /api/cronograma | Fechas del cronograma de obligaciones (?periodo=AAAA-MM) | Cualquier usuario autenticado |
 | POST | /api/cronograma | Cargar o corregir fechas por ultimo digito del RUC (`{obligacion, periodo, fechas}`) | Administrador, Contador |
 | DELETE | /api/cronograma | Quitar una fila (?obligacion=&periodo=&fecha=) | Administrador, Contador |

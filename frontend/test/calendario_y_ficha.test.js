@@ -1,7 +1,7 @@
 // Calendario tributario (lista agrupada por plazo, vistas Semana y Mes) y ficha del cliente.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { abrirPagina, esperarHasta, filas } = require("./helpers");
+const { abrirPagina, esperarHasta, filas, responderFecha } = require("./helpers");
 
 // Fecha "YYYY-MM-DD" a N dias de hoy (calendario local, igual que el frontend).
 function enDias(n) {
@@ -218,10 +218,11 @@ test("mes: Siguiente muestra el mes que viene, se elige un dia y se marca cumpli
   const boton = [...p.document.querySelectorAll("#detalle-dia button")].find((b) => b.textContent === "Marcar cumplido");
   assert.ok(boton);
   boton.click();
+  await responderFecha(p, { fecha: "2026-11-30" });
   await esperarHasta(() => p.llamadas.some((l) => l.metodo === "PATCH"));
   const patch = p.llamadas.find((l) => l.metodo === "PATCH");
   assert.equal(patch.ruta, "/vencimientos/3/estado");
-  assert.deepEqual(patch.body, { estado: "Cumplido" });
+  assert.deepEqual(patch.body, { estado: "Cumplido", fecha_cumplimiento: "2026-11-30" });
 });
 
 test("mes: Hoy vuelve al mes actual y elige el dia de hoy; Anterior retrocede", async () => {
@@ -466,7 +467,9 @@ test("ficha: 'Marcar cumplido' actualiza la tabla y las cifras", async () => {
   await esperarHasta(() => filas(p.document, "tabla-ficha-venc").length === 3);
   const boton = [...filas(p.document, "tabla-ficha-venc")[0].querySelectorAll("button")].find((b) => b.textContent === "Marcar cumplido");
   boton.click();
+  await responderFecha(p);
   await esperarHasta(() => p.llamadas.some((l) => l.metodo === "PATCH"));
+  assert.match(p.llamadas.find((l) => l.metodo === "PATCH").body.fecha_cumplimiento, /^\d{4}-\d{2}-\d{2}$/);
   await esperarHasta(() => p.document.querySelectorAll("#ficha-cifras .num")[1].textContent === "0");
   assert.equal(p.document.querySelectorAll("#ficha-cifras .num")[2].textContent, "2");
 });

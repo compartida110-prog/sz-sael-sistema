@@ -64,6 +64,10 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > **`005_bitacora_detalle_del_cambio.sql` tambien es obligatoria** en una base anterior: agrega la columna `bitacora.detalle` (JSON) donde se guarda el antes y el despues de cada cambio; la API la lee en cada consulta de la bitacora y la escribe al editar clientes, vencimientos y usuarios. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; las filas antiguas quedan sin detalle.
 >
 > **`006_bloqueo_por_usuario_y_equipo.sql` tambien es obligatoria** en una base anterior: crea la tabla `intentos_login` (contrasenas incorrectas por usuario y direccion IP), que el inicio de sesion consulta. **Aplicarla antes de arrancar la version nueva de la API** (sin ella, nadie puede ingresar; `npm run migrar` ya la incluye). Es segura de repetir y no toca datos. **Detras de nginx hay que definir `TRUST_PROXY=1`**: el bloqueo por equipo usa la direccion IP real de quien ingresa; sin eso todos compartirian la del proxy y se comportaria como un bloqueo del usuario entero.
+>
+> **`007_indice_vencimientos_estado_fecha.sql` es opcional**: agrega un indice sobre `vencimientos_tributarios(estado, fecha_vencimiento)` que acelera las cuentas de "vencidos" y "proximos 7 dias" cuando la tabla crece (con 200 mil filas, de 97 a 42 ms los vencidos). No cambia ningun resultado ni dato. Una base nueva ya lo incluye.
+>
+> **`008_fecha_de_cumplimiento.sql` es obligatoria** en una base anterior: agrega `vencimientos_tributarios.fecha_cumplimiento`, que leen los listados de vencimientos. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; los vencimientos que ya estaban Cumplidos quedan sin fecha registrada.
 
 ## 3. Backend
 

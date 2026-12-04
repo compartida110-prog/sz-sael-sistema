@@ -76,7 +76,7 @@ Hay tres **vistas**, que se eligen con los botones *Lista*, *Semana* y *Mes*:
 - **Exportar CSV**: descarga **todos** los vencimientos que cumplen los filtros de la vista Lista, no solo los de la pagina que se ve.
 - **Nuevo vencimiento**: elegir cliente (solo activos), escribir la obligacion, la fecha y los **dias de anticipacion** de la alerta
   (por defecto 5). Al guardarlo se crea automaticamente su alerta.
-- **Marcar cumplido**: disponible en los vencimientos pendientes y tambien en los **vencidos** (una obligacion presentada con retraso se deja registrada como cumplida).
+- **Marcar cumplido**: disponible en los vencimientos pendientes y tambien en los **vencidos** (una obligacion presentada con retraso se deja registrada como cumplida). El sistema pregunta **que dia se cumplio**: viene elegido el de hoy, se puede poner uno anterior (nunca uno futuro) y *Cancelar* o Escape no cambia nada. El dia queda a la vista bajo la fecha de vencimiento ("Cumplido el 30 nov. 2026"), en la ficha del cliente, en la *Bitacora* y en el CSV (columna *Fecha de cumplimiento*). Los vencimientos que ya estaban cumplidos antes de esta mejora no muestran fecha: no se inventa una.
 - **Estados**: *Pendiente* (en ambar) aun no llega su fecha; *Vencido* (en rojo) paso la fecha sin cumplirse; *Cumplido* (en verde) ya se atendio. Cada estado lleva siempre su texto, no solo el color.
 
 ## 7. Cronograma de obligaciones

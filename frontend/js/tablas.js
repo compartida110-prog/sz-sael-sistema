@@ -26,6 +26,26 @@ function textoPlazo(v) {
   return dias === null ? "" : textoDias(dias);
 }
 
+// "Cumplido el 4 dic. 2026" si se sabe el dia; "" si no (los vencimientos cumplidos antes de existir la fecha no la tienen).
+function textoCumplimiento(v) {
+  return v.estado === "Cumplido" && v.fecha_cumplimiento ? `Cumplido el ${formatearFecha(v.fecha_cumplimiento)}` : "";
+}
+
+// El cuadro que pregunta el dia de cumplimiento (hoy por defecto; nunca posterior a hoy). Requiere js/ui.js. Devuelve la fecha o null.
+function pedirFechaDeCumplimiento(disparador) {
+  const hoy = hoyIso();
+  return pedirFecha({
+    titulo: "Marcar como cumplido",
+    mensaje: "¿Qué día se cumplió la obligación?",
+    etiqueta: "Fecha de cumplimiento",
+    valor: hoy,
+    max: hoy,
+    errorMax: "La fecha de cumplimiento no puede ser posterior a hoy.",
+    confirmar: "Marcar cumplido",
+    disparador,
+  });
+}
+
 // ---------- Agrupar por plazo ----------
 // Para encabezados dentro de una lista ordenada por urgencia: vencidos, hoy, proximos 7 dias, resto del mes, mas adelante y cumplidos.
 const GRUPOS_PLAZO = [
