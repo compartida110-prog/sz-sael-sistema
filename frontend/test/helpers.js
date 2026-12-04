@@ -168,7 +168,7 @@ function backendFalso(rutas) {
       return { status: 404, ok: false, json: async () => ({ mensaje: "Recurso no encontrado" }) };
     }
     let data = typeof handler === "function" ? handler(opts, new URLSearchParams(ruta.split("?")[1] || "")) : handler;
-    if (metodo === "GET" && Array.isArray(data) && /^\/clientes\/\d+\/documentos$/.test(sinQuery.slice(4)))
+    if (metodo === "GET" && Array.isArray(data) && /^\/clientes\/\d+\/(documentos|expedientes)$/.test(sinQuery.slice(4)))
       data = documentosDeClienteComoServidor(new URLSearchParams(ruta.split("?")[1] || ""), data);
     else if (metodo === "GET" && Array.isArray(data))
       data = comoServidor(sinQuery.slice(4), new URLSearchParams(ruta.split("?")[1] || ""), data);

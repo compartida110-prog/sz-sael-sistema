@@ -8,18 +8,26 @@ const log = require("../utils/log");
 const MAX = { nombre: 150, descripcion: 255, nombre_archivo: 200, ruta_archivo: 255 };
 const TIPOS_DOCUMENTO = ["Declaracion", "Comprobante", "Contrato", "Otro"];
 
-// GET /api/clientes/:idCliente/expedientes
+// GET /api/clientes/:idCliente/expedientes[?pagina=1&limite=25]
 // Cada expediente trae `total_documentos` (una sola consulta: la ficha del cliente ya no pide los documentos de uno en uno).
+// Sin ?pagina ni ?limite responde un arreglo con todos (como siempre); con alguno de los dos, una pagina { datos, total, pagina, limite, paginas }.
 async function listarPorCliente(req, res) {
   const { id, error } = leerIdParam(req.params.idCliente, "idCliente");
-  if (error) return res.status(400).json({ mensaje: error });
+  const paginacion = leerPaginacion(req.query);
+  const mensaje = error || paginacion.error;
+  if (mensaje) return res.status(400).json({ mensaje });
+  const base = `SELECT e.*, (SELECT COUNT(*) FROM documentos d WHERE d.id_expediente = e.id_expediente) AS total_documentos
+                FROM expedientes e WHERE e.id_cliente = ? ORDER BY e.fecha_creacion DESC, e.id_expediente DESC`;
+  const comoNumero = (r) => ({ ...r, total_documentos: Number(r.total_documentos) });
   try {
-    const [rows] = await pool.query(
-      `SELECT e.*, (SELECT COUNT(*) FROM documentos d WHERE d.id_expediente = e.id_expediente) AS total_documentos
-       FROM expedientes e WHERE e.id_cliente = ? ORDER BY e.fecha_creacion DESC`,
-      [id]
-    );
-    return res.json(rows.map((r) => ({ ...r, total_documentos: Number(r.total_documentos) })));
+    if (!paginacion.paginar) {
+      const [rows] = await pool.query(base, [id]);
+      return res.json(rows.map(comoNumero));
+    }
+    const { pagina, limite, desplazamiento } = paginacion;
+    const [[{ total }]] = await pool.query("SELECT COUNT(*) AS total FROM expedientes WHERE id_cliente = ?", [id]);
+    const [rows] = await pool.query(`${base} LIMIT ? OFFSET ?`, [id, limite, desplazamiento]);
+    return res.json(respuestaPaginada(rows.map(comoNumero), Number(total), { pagina, limite }));
   } catch (err) {
     log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar expedientes" });

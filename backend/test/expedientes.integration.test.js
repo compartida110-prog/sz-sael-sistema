@@ -36,6 +36,26 @@ test("GET /api/clientes/:idCliente/expedientes", async (t) => {
     assert.equal(data.length, 1);
     assert.equal(data[0].nombre, "Expediente IGV 2026");
   });
+
+  await t.test("con pagina o limite responde una pagina con el total y ordena de forma estable", async (t) => {
+    const consultas = [];
+    t.mock.method(pool, "query", async (sql, params = []) => {
+      consultas.push({ sql: sql.replace(/\s+/g, " "), params });
+      if (sql.startsWith("SELECT COUNT(*) AS total")) return [[{ total: "23" }]];
+      return [[{ id_expediente: 9, id_cliente: 1, nombre: "IGV", total_documentos: "4" }]];
+    });
+    const pedir = (q) => fetch(`${baseUrl}/api/clientes/1/expedientes${q}`, { headers: { Authorization: `Bearer ${tokenPara("Asistente")}` } });
+    const r = await pedir("?pagina=2&limite=10");
+    assert.equal(r.status, 200);
+    const c = await r.json();
+    assert.deepEqual([c.total, c.paginas, c.pagina, c.limite], [23, 3, 2, 10]);
+    assert.equal(c.datos[0].total_documentos, 4, "numero, no texto");
+    const lista = consultas.find((x) => x.sql.includes("FROM expedientes e"));
+    assert.match(lista.sql, /ORDER BY e\.fecha_creacion DESC, e\.id_expediente DESC LIMIT \? OFFSET \?/);
+    assert.deepEqual(lista.params, [1, 10, 10]);
+    assert.equal((await pedir("?limite=500")).status, 400);
+    assert.equal((await pedir("?pagina=0")).status, 400);
+  });
 });
 
 test("POST /api/clientes/:idCliente/expedientes", async (t) => {

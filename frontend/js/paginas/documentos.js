@@ -44,13 +44,35 @@ function pintarExpedientes() {
   reemplazarFilas("tabla-expedientes", expedientesActuales.map(filaExpediente));
 }
 
-async function cargarExpedientes(idCliente) {
-  limpiarDocumentos();
+const paginadorExp = crearPaginador({
+  contenedor: "paginador-expedientes",
+  etiqueta: "expedientes",
+  alCambiar: () => cargarExpedientes(clienteActual, { reiniciar: false }),
+  limiteInicial: 10,
+});
+
+// Expedientes del cliente, de a una pagina. Al elegir otro cliente (o crear un expediente) se vuelve a la primera pagina y se limpian los
+// documentos; al pasar de pagina se conserva el expediente que estaba abierto.
+async function cargarExpedientes(idCliente, { reiniciar = true } = {}) {
+  if (reiniciar) {
+    paginadorExp.primera();
+    limpiarDocumentos();
+  }
   estadoLista("expedientes", "cargando", "Cargando expedientes…");
   try {
-    const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
-    expedientesActuales = expedientes;
-    if (expedientes.length === 0) {
+    const params = new URLSearchParams({ pagina: paginadorExp.pagina, limite: paginadorExp.limite });
+    const r = await apiFetch(`/clientes/${idCliente}/expedientes?${params}`);
+    if (idCliente !== clienteActual) return; // se eligio otro cliente mientras llegaba la respuesta
+    if (r.datos.length === 0 && r.total > 0) {
+      const ultima = paginadorExp.ajustar(r.paginas);
+      if (ultima) {
+        paginadorExp.irA(ultima);
+        return cargarExpedientes(idCliente, { reiniciar: false });
+      }
+    }
+    expedientesActuales = r.datos;
+    if (r.total === 0) {
+      paginadorExp.ocultar();
       estadoLista(
         "expedientes",
         "vacio",
@@ -61,6 +83,7 @@ async function cargarExpedientes(idCliente) {
     }
     pintarExpedientes();
     estadoLista("expedientes", null);
+    paginadorExp.mostrar(r);
   } catch (err) {
     mostrarErrorLista("expedientes", err);
   }

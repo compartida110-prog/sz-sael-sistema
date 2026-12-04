@@ -614,3 +614,31 @@ test("ficha: los documentos con archivo guardado se pueden descargar desde la fi
   assert.equal(entregados[0], "igv_nov.pdf");
   assert.ok(p.llamadas.some((l) => l.metodo === "GET" && l.ruta === "/documentos/1/archivo"));
 });
+
+test("ficha: los expedientes se piden de a una pagina; la cifra cuenta todos y al pasar de pagina no se vuelven a pedir los documentos", async () => {
+  const expedientes = Array.from({ length: 12 }, (_, i) => ({
+    id_expediente: i + 1,
+    id_cliente: 7,
+    nombre: `Expediente ${String(i + 1).padStart(2, "0")}`,
+    estado: "Abierto",
+    total_documentos: 0,
+    fecha_creacion: "2026-11-01T10:00:00.000Z",
+  }));
+  const p = await abrirFicha({ rutas: { ...rutasFicha, "GET /clientes/7/expedientes": expedientes } });
+  await esperarHasta(() => filas(p.document, "tabla-ficha-exp").length === 10);
+  assert.equal(textoDe(p, "paginador-ficha-exp-limite-resumen"), "Mostrando 1–10 de 12 expedientes");
+  const cifras = [...p.document.querySelectorAll("#ficha-cifras > *")].map((c) => c.textContent.replace(/\s+/g, " ").trim());
+  assert.match(cifras[3], /12/, "la cifra de expedientes es el total, no el de la pagina");
+  await esperarHasta(() => filas(p.document, "tabla-ficha-doc").length === 2);
+  const documentosAntes = p.llamadas.filter((l) => l.ruta.startsWith("/clientes/7/documentos")).length;
+
+  p.document.querySelector("#paginador-ficha-exp [data-paginador=siguiente]").click();
+  await esperarHasta(() => filas(p.document, "tabla-ficha-exp").length === 2);
+  assert.ok(p.llamadas.some((l) => l.ruta === "/clientes/7/expedientes?pagina=2&limite=10"));
+  assert.equal(filas(p.document, "tabla-ficha-exp")[0].children[0].textContent, "Expediente 11");
+  assert.equal(
+    p.llamadas.filter((l) => l.ruta.startsWith("/clientes/7/documentos")).length,
+    documentosAntes,
+    "los documentos no se vuelven a pedir",
+  );
+});

@@ -168,6 +168,10 @@ test("base real: flujo completo de la API contra MySQL", { skip: razonDeOmitir }
     assert.equal(r.s, 200);
     const cuentas = Object.fromEntries(r.j.map((e) => [e.id_expediente, e.total_documentos]));
     assert.deepEqual([cuentas[exp1], cuentas[exp2]], [3, 0], "total_documentos sale en la misma consulta (numero, no texto)");
+    r = await api(token, "GET", `/clientes/${idCliente}/expedientes?pagina=1&limite=1`);
+    assert.equal(r.s, 200, JSON.stringify(r.j));
+    assert.deepEqual([r.j.total, r.j.paginas, r.j.datos.length], [2, 2, 1], "una pagina de a un expediente (SQL real)");
+    assert.equal(r.j.datos[0].id_expediente, exp2, "el mas reciente primero");
 
     r = await api(token, "GET", `/clientes/${idCliente}/documentos?pagina=1&limite=2`);
     assert.equal(r.s, 200, JSON.stringify(r.j));

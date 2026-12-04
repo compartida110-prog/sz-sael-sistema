@@ -169,3 +169,33 @@ test("archivos: sin archivo se sigue registrando solo la referencia, y la ruta e
     ruta_archivo: "/expedientes/acta.pdf",
   });
 });
+
+test("documentos: los expedientes del cliente se paginan y el expediente abierto se conserva al pasar de pagina", async () => {
+  const expedientes = Array.from({ length: 12 }, (_, i) => ({
+    id_expediente: i + 1,
+    nombre: `Expediente ${String(i + 1).padStart(2, "0")}`,
+    estado: "Abierto",
+  }));
+  const p = await abrirPagina("pages/documentos.html", {
+    rol: "Contador",
+    rutas: {
+      ...conArchivo,
+      "GET /clientes/1/expedientes": expedientes,
+      "GET /expedientes/1/documentos": conArchivo["GET /expedientes/7/documentos"],
+    },
+  });
+  await esperarHasta(() => p.document.querySelectorAll("#select-cliente option").length === 2);
+  const select = p.document.getElementById("select-cliente");
+  select.value = "1";
+  select.dispatchEvent(new p.window.Event("change"));
+  await esperarHasta(() => filas(p.document, "tabla-expedientes").length === 10);
+  assert.equal(p.document.getElementById("paginador-expedientes-limite-resumen").textContent, "Mostrando 1–10 de 12 expedientes");
+  filas(p.document, "tabla-expedientes")[0].click(); // abre el Expediente 01
+  await esperarHasta(() => filas(p.document, "tabla-documentos").length === 2);
+
+  p.document.querySelector("#paginador-expedientes [data-paginador=siguiente]").click();
+  await esperarHasta(() => filas(p.document, "tabla-expedientes").length === 2);
+  assert.ok(p.llamadas.some((l) => l.ruta === "/clientes/1/expedientes?pagina=2&limite=10"));
+  assert.equal(filas(p.document, "tabla-documentos").length, 2, "los documentos del expediente abierto siguen a la vista");
+  assert.match(p.document.getElementById("titulo-documentos").textContent, /Expediente 01/);
+});

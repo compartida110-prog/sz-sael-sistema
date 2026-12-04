@@ -34,13 +34,13 @@ function cifra(clase, numero, etiqueta) {
   return `<div class="stat-card ${clase}"><span class="num">${Number(numero)}</span><span class="label">${escapeHtml(etiqueta)}</span></div>`;
 }
 
-function pintarCifras(expedientes) {
+function pintarCifras(totalExpedientes) {
   const r = resumenDelCliente || {};
   document.getElementById("ficha-cifras").innerHTML = [
     cifra("warn", r.pendientes || 0, "Pendientes"),
     cifra("bad", r.vencidos || 0, "Vencidos"),
     cifra("ok", r.cumplidos || 0, "Cumplidos"),
-    cifra("neutro", expedientes === null ? 0 : expedientes.length, "Expedientes"),
+    cifra("neutro", totalExpedientes === null ? 0 : totalExpedientes, "Expedientes"),
   ].join("");
 }
 
@@ -113,7 +113,7 @@ async function cargarVencimientos() {
     vencimientosDelCliente = r.datos;
     resumenDelCliente = resumen;
     pintarVencimientos(r);
-    pintarCifras(expedientesActuales);
+    pintarCifras(totalExpedientes);
   } catch (err) {
     if (esta === numeroDeCargaVenc) mostrarErrorLista("ficha-venc", err);
   }
@@ -134,7 +134,7 @@ async function marcarCumplido(id, disparador) {
   }
 }
 
-let expedientesActuales = null;
+let totalExpedientes = null; // cuantos expedientes tiene el cliente (todos, no solo los de la pagina en pantalla)
 let documentosDeLaPagina = [];
 
 // Documentos de todos los expedientes del cliente: una pagina del servidor, el mas reciente primero.
@@ -194,20 +194,37 @@ delegarAcciones(document.getElementById("tabla-ficha-doc"), {
   },
 });
 
-// Expedientes (cada uno con su cantidad de documentos, en la misma consulta) y, aparte, los documentos del cliente
-async function cargarExpedientes() {
+const paginadorExp = crearPaginador({
+  contenedor: "paginador-ficha-exp",
+  etiqueta: "expedientes",
+  alCambiar: () => cargarExpedientes({ conDocumentos: false }),
+  limiteInicial: 10,
+});
+
+// Expedientes de a una pagina (cada uno con su cantidad de documentos, en la misma consulta) y, aparte, los documentos del cliente.
+// Al pasar de pagina solo se vuelven a pedir los expedientes.
+async function cargarExpedientes({ conDocumentos = true } = {}) {
   try {
-    const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
-    expedientesActuales = expedientes;
-    pintarCifras(expedientes);
-    if (expedientes.length === 0) {
+    const params = new URLSearchParams({ pagina: paginadorExp.pagina, limite: paginadorExp.limite });
+    const r = await apiFetch(`/clientes/${idCliente}/expedientes?${params}`);
+    if (r.datos.length === 0 && r.total > 0) {
+      const ultima = paginadorExp.ajustar(r.paginas);
+      if (ultima) {
+        paginadorExp.irA(ultima);
+        return cargarExpedientes({ conDocumentos });
+      }
+    }
+    totalExpedientes = r.total;
+    pintarCifras(totalExpedientes);
+    if (r.total === 0) {
+      paginadorExp.ocultar();
       estadoLista("ficha-exp", "vacio", "Este cliente no tiene expedientes", "");
       estadoLista("ficha-doc", "vacio", "Este cliente no tiene documentos", "");
       return;
     }
     reemplazarFilas(
       "tabla-ficha-exp",
-      expedientes.map(
+      r.datos.map(
         (e) => `<tr>
           <td class="celda-principal">${escapeHtml(textoVisible(e.nombre))}</td>
           <td>${insignia(e.estado)}</td>
@@ -217,10 +234,11 @@ async function cargarExpedientes() {
       ),
     );
     estadoLista("ficha-exp", null);
-    cargarDocumentos();
+    paginadorExp.mostrar(r);
+    if (conDocumentos) cargarDocumentos();
   } catch (err) {
     mostrarErrorLista("ficha-exp", err);
-    mostrarErrorLista("ficha-doc", err);
+    if (conDocumentos) mostrarErrorLista("ficha-doc", err);
     pintarCifras(null);
   }
 }
