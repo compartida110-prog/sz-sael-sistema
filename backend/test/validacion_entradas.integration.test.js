@@ -18,7 +18,14 @@ const auth = (rol = "Administrador") => ({
 // Simula pool.query y getConnection guardando lo que se intento ejecutar.
 function espiarBd(t, respuesta = [{ insertId: 1, affectedRows: 1 }]) {
   const consultas = [];
-  t.mock.method(pool, "query", async (sql, params) => { consultas.push({ sql, params }); return respuesta; });
+  t.mock.method(pool, "query", async (sql, params) => {
+    consultas.push({ sql, params });
+    // La edicion lee primero lo que habia (para anotar el antes y el despues en la bitacora)
+    if (/^SELECT razon_social_nombres, telefono, correo, direccion, estado FROM clientes/.test(sql)) {
+      return [[{ razon_social_nombres: "Ana", telefono: "900000000", correo: "a@a.pe", direccion: "Av. 1", estado: "Activo" }]];
+    }
+    return respuesta;
+  });
   t.mock.method(pool, "getConnection", async () => ({
     beginTransaction: async () => {},
     query: async (sql, params) => { consultas.push({ sql, params }); return [{ insertId: 9 }]; },

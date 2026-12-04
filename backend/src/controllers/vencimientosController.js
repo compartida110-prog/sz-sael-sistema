@@ -1,6 +1,6 @@
 const pool = require("../config/db");
 const { validarTexto, validarEntero, validarEnum, validarFecha, leerIdParam, aEntero, primerError } = require("../utils/validaciones");
-const { registrarAccion } = require("../utils/bitacora");
+const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 
@@ -174,6 +174,10 @@ async function actualizarEstado(req, res) {
     return res.status(400).json({ mensaje: "Estado invalido" });
   }
   try {
+    const [previos] = await pool.query("SELECT estado FROM vencimientos_tributarios WHERE id_vencimiento = ?", [id]);
+    if (previos.length === 0) {
+      return res.status(404).json({ mensaje: "Vencimiento no encontrado" });
+    }
     const [result] = await pool.query(
       "UPDATE vencimientos_tributarios SET estado = ? WHERE id_vencimiento = ?",
       [estado, id]
@@ -181,7 +185,8 @@ async function actualizarEstado(req, res) {
     if (result.affectedRows === 0) {
       return res.status(404).json({ mensaje: "Vencimiento no encontrado" });
     }
-    registrarAccion(req.usuario.id_usuario, `Vencimiento marcado como ${estado}`, `vencimiento:${id}`);
+    // Lo guardado (Pendiente, Cumplido o Vencido), no el estado calculado que se muestra en pantalla
+    registrarAccion(req.usuario.id_usuario, `Vencimiento marcado como ${estado}`, `vencimiento:${id}`, diferencias(previos[0], { estado }, ["estado"]));
     return res.json({ mensaje: "Estado actualizado" });
   } catch (err) {
     console.error(err);

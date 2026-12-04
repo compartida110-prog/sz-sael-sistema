@@ -11,9 +11,23 @@ const ORDENES_BITACORA = {
   "fecha-asc": "b.fecha_hora ASC, b.id_bitacora ASC",
 };
 
+// "detalle" es JSON ({ antes, despues }) o NULL. MySQL lo entrega ya convertido; MariaDB lo guarda como texto: se convierte aqui.
+function conDetalle(fila) {
+  let detalle = fila.detalle === undefined ? null : fila.detalle;
+  if (typeof detalle === "string") {
+    try {
+      detalle = JSON.parse(detalle);
+    } catch {
+      detalle = null;
+    }
+  }
+  return { ...fila, detalle };
+}
+
 // GET /api/bitacora?buscar=&id_usuario=&entidad=&desde=&hasta=&orden=&pagina=&limite=   (solo Administrador)
 // A diferencia de otros listados, SIEMPRE responde paginado ({ datos, total, pagina, limite, paginas }): la bitacora
 // solo crece y devolverla entera seria un arreglo sin tope. Sin pagina ni limite se entrega la primera pagina.
+// detalle: lo que cambio ({ antes: {campo: valor}, despues: {campo: valor} }) o null si la accion no cambia datos o es anterior a esta columna.
 // fecha_hora sale como texto "AAAA-MM-DD HH:MM:SS" en la hora de la base de datos, sin conversion de zona horaria.
 async function listarBitacora(req, res) {
   const { buscar, id_usuario, entidad, desde, hasta, orden } = req.query;
@@ -59,11 +73,11 @@ async function listarBitacora(req, res) {
     const desdeSql = ` FROM bitacora b JOIN usuarios u ON u.id_usuario = b.id_usuario${condiciones.length ? " WHERE " + condiciones.join(" AND ") : ""}`;
     const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total${desdeSql}`, params);
     const [rows] = await pool.query(
-      `SELECT b.id_bitacora, DATE_FORMAT(b.fecha_hora, '%Y-%m-%d %H:%i:%s') AS fecha_hora, b.accion, b.entidad_afectada,
+      `SELECT b.id_bitacora, DATE_FORMAT(b.fecha_hora, '%Y-%m-%d %H:%i:%s') AS fecha_hora, b.accion, b.entidad_afectada, b.detalle,
               b.id_usuario, u.usuario, u.nombres_apellidos${desdeSql} ORDER BY ${ordenLeido.clausula} LIMIT ? OFFSET ?`,
       [...params, paginacion.limite, paginacion.desplazamiento]
     );
-    return res.json(respuestaPaginada(rows, total, paginacion));
+    return res.json(respuestaPaginada(rows.map(conDetalle), total, paginacion));
   } catch (err) {
     console.error(err);
     return res.status(500).json({ mensaje: "Error al listar la bitacora" });

@@ -168,7 +168,9 @@ test("PATCH /api/usuarios/:id", async (t) => {
     assert.match(update.sql, /SET id_rol = \(SELECT id_rol FROM roles WHERE nombre_rol = \?\) WHERE id_usuario = \?/);
     assert.deepEqual(update.params, ["Asistente", 5]);
     await new Promise((ok) => setImmediate(ok));
-    assert.deepEqual(bitacora(consultas), [[ID_ADMIN, "Rol de usuario cambiado", "usuario:mquispe Contador->Asistente"]]);
+    assert.deepEqual(bitacora(consultas), [
+      [ID_ADMIN, "Rol de usuario cambiado", "usuario:mquispe Contador->Asistente", '{"antes":{"rol":"Contador"},"despues":{"rol":"Asistente"}}'],
+    ]);
   });
 
   await t.test("dar de baja y reactivar", async (t) => {

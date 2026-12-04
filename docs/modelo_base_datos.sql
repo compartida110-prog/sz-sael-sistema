@@ -119,6 +119,7 @@ CREATE TABLE bitacora (
   id_usuario         INT NOT NULL,
   accion             VARCHAR(150) NOT NULL,
   entidad_afectada   VARCHAR(100),
+  detalle            JSON NULL COMMENT 'campos que cambiaron: {"antes": {...}, "despues": {...}}',
   fecha_hora         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_bitacora_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );

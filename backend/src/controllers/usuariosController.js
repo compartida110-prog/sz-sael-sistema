@@ -2,7 +2,7 @@ const bcrypt = require("bcryptjs");
 const pool = require("../config/db");
 const { esCorreoValido } = require("../utils/validadores");
 const { validarTexto, validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
-const { registrarAccion } = require("../utils/bitacora");
+const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 const { crearUsuario, errorDePassword, ROLES_VALIDOS, costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
@@ -113,7 +113,7 @@ async function crearUsuarioNuevo(req, res) {
 
 async function buscarUsuario(id) {
   const [rows] = await pool.query(
-    `SELECT u.id_usuario, u.usuario, u.estado, r.nombre_rol AS rol
+    `SELECT u.id_usuario, u.usuario, u.nombres_apellidos, u.correo, u.estado, r.nombre_rol AS rol
      FROM usuarios u JOIN roles r ON r.id_rol = u.id_rol
      WHERE u.id_usuario = ? LIMIT 1`,
     [id]
@@ -164,11 +164,18 @@ async function actualizarUsuario(req, res) {
     await pool.query(`UPDATE usuarios SET ${sets.join(", ")} WHERE id_usuario = ?`, [...params, id]);
 
     const detalle = `usuario:${actual.usuario}`;
-    if (hayRol && rol !== actual.rol) registrarAccion(req.usuario.id_usuario, "Rol de usuario cambiado", `${detalle} ${actual.rol}->${rol}`);
+    if (hayRol && rol !== actual.rol) {
+      registrarAccion(req.usuario.id_usuario, "Rol de usuario cambiado", `${detalle} ${actual.rol}->${rol}`, diferencias(actual, { rol }, ["rol"]));
+    }
     if (hayEstado && estado !== actual.estado) {
       registrarAccion(req.usuario.id_usuario, estado === "Inactivo" ? "Usuario dado de baja" : "Usuario reactivado", detalle);
     }
-    if (hayNombre || hayCorreo) registrarAccion(req.usuario.id_usuario, "Datos de usuario actualizados", detalle);
+    if (hayNombre || hayCorreo) {
+      const nuevos = {};
+      if (hayNombre) nuevos.nombres_apellidos = nombres_apellidos.trim();
+      if (hayCorreo) nuevos.correo = correo.trim();
+      registrarAccion(req.usuario.id_usuario, "Datos de usuario actualizados", detalle, diferencias(actual, nuevos, ["nombres_apellidos", "correo"]));
+    }
     return res.json({ mensaje: "Usuario actualizado" });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") return res.status(409).json({ mensaje: "Ya existe un usuario con ese correo" });

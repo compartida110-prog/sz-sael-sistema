@@ -161,10 +161,11 @@ La pantalla *Usuarios* (menu lateral, solo para el Administrador) lista a todas 
 La pantalla *Bitacora* (menu lateral, solo para el Administrador) muestra **quien hizo que y cuando**: cada ingreso al sistema y cada cambio importante (clientes, vencimientos, alertas, cronograma, usuarios y contrasenas). Es solo de consulta: no se puede editar ni borrar nada.
 
 - **Columnas**: *Fecha y hora* (la hora del servidor), *Accion*, *Persona* (nombre y usuario) y *Sobre* (que registro: "Cliente 12", "Vencimiento 8", "Usuario mquispe Asistente → Contador"). El numero de un cliente lleva a su [ficha](#51-ficha-del-cliente).
+- **Cambios**: cuando una accion modifico datos, debajo de su nombre aparece **que cambio**, una linea por campo y con el valor de antes y el de despues ("Telefono: 900000001 → 911111111", "Estado: Pendiente → Cumplido", "Rol: Asistente → Contador"). Un campo vacio se muestra como "(vacio)". Se anotan las ediciones de un cliente (nombre, telefono, correo, direccion y estado), el cambio de estado de un vencimiento y, en usuarios, el cambio de rol y la edicion de nombre y correo. Si al guardar no se cambio nada, no se anota ningun cambio. Las acciones anteriores a esta mejora, las altas, las bajas y todo lo de contrasenas no muestran lineas de cambios.
 - **Buscar** en la accion, el registro o el nombre de la persona; **Persona** (una de las que tienen acceso), **Sobre** (clientes, vencimientos, alertas, cronograma o usuarios y accesos), **Desde** y **Hasta** (el dia de *Hasta* entra completo). Los filtros se combinan. Si *Desde* es posterior a *Hasta*, el sistema lo avisa y no consulta.
 - **Orden**: lo mas reciente primero; *Ordenar por* o un clic en *Fecha y hora* lo invierte.
 - **Paginas**: 25 por pagina, con los mismos controles que en Clientes (*Anterior*, *Siguiente*, *Por pagina*). La bitacora solo crece, por eso nunca se muestra entera de una vez.
-- **Exportar CSV**: descarga **todos** los registros que cumplen los filtros (no solo la pagina que se ve).
+- **Exportar CSV**: descarga **todos** los registros que cumplen los filtros (no solo la pagina que se ve), con una columna final *Cambios* que trae las mismas lineas separadas por punto y coma.
 - Nunca se anota una contrasena; solo el hecho de que se cambio o se restablecio.
 
 ## Anexo: capturas de pantalla

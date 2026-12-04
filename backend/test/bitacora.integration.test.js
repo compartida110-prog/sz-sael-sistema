@@ -55,7 +55,7 @@ test("sin pagina ni limite igual responde paginado: primera pagina de 25, lo mas
   const r = await pedir(baseUrl);
   assert.equal(r.status, 200);
   const cuerpo = await r.json();
-  assert.deepEqual(cuerpo, { datos: [fila], total: 51, pagina: 1, limite: 25, paginas: 3 });
+  assert.deepEqual(cuerpo, { datos: [{ ...fila, detalle: null }], total: 51, pagina: 1, limite: 25, paginas: 3 });
   const q = lista(consultas);
   assert.match(q.sql, /ORDER BY b\.fecha_hora DESC, b\.id_bitacora DESC LIMIT \? OFFSET \?/);
   assert.deepEqual(q.params, [25, 0]);
@@ -128,4 +128,24 @@ test("si la base falla responde 500 con un mensaje generico", async (t) => {
   const r = await pedir(baseUrl);
   assert.equal(r.status, 500);
   assert.deepEqual(await r.json(), { mensaje: "Error al listar la bitacora" });
+});
+
+test("detalle: se entrega el antes y el despues como objeto, y null cuando la accion no lo tiene", async (t) => {
+  const { server, baseUrl } = await iniciarServidor(app);
+  t.after(() => server.close());
+  const cambio = { antes: { telefono: "900" }, despues: { telefono: "911" } };
+  const consultas = baseFalsa(t, {
+    filas: [
+      { ...fila, id_bitacora: 9, detalle: cambio }, // MySQL entrega el JSON ya convertido
+      { ...fila, id_bitacora: 8, detalle: JSON.stringify(cambio) }, // MariaDB lo entrega como texto
+      { ...fila, id_bitacora: 7, detalle: null }, // accion sin cambios de datos o anterior a la columna
+      { ...fila, id_bitacora: 6 }, // sin la clave
+      { ...fila, id_bitacora: 5, detalle: "{no es json" }, // texto danado: no rompe la lista
+    ],
+  });
+  const r = await pedir(baseUrl);
+  assert.equal(r.status, 200);
+  const { datos } = await r.json();
+  assert.deepEqual(datos.map((d) => d.detalle), [cambio, cambio, null, null, null]);
+  assert.match(lista(consultas).sql, /b\.entidad_afectada, b\.detalle,/);
 });

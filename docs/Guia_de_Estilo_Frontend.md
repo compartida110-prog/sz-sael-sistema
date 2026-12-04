@@ -76,6 +76,7 @@ de lo que entra y con `prefers-reduced-motion` se anula todo movimiento.
 | Tarjeta de cifra | `.stat-card` con `.num` (`.neutro`, `.ok`, `.warn`, `.bad`) | Panel y reportes; `.neutro` para totales sin juicio de estado |
 | Tabla | `.tabla` dentro de `.tabla-contenedor` | `<caption>` oculto, `scope="col"`, region con nombre y desplazable por teclado |
 | Insignia de estado | `insignia(estado)` en `ui.js` | Punto de color + texto; cubre Pendiente, Programada, Vencido, Cumplido, Activo, Inactivo, Enviada |
+| Cambios de la bitacora | `.bitacora-cambios` (lista sin vinetas en `componentes.css`), `lineasDeDetalle(detalle)` en `bitacora.js` | Bajo la accion, una linea por campo: "Telefono: 900 → 911", `null` como "(vacio)". Los nombres de campo salen de un mapa fijo y el texto se escapa; un campo desconocido se ignora. Es texto, nunca HTML |
 | Estado de lista | `estadoLista(nombre, "cargando" / "vacio" / "error", titulo, detalle)` | Cada lista tiene `#estado-X` y `#lista-X` |
 | Dialogo | `abrirDialogo(id)` / `cerrarDialogo(id)` | Atrapa el foco, cierra con Escape, inerte el fondo y devuelve el foco |
 | Confirmacion | `await confirmar({ titulo, mensaje, confirmar, peligro, disparador })` | Reemplaza a `confirm()`; devuelve `true` o `false`. El foco inicial va en *Cancelar*. `peligro` usa el boton rojo |

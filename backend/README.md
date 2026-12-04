@@ -125,13 +125,15 @@ Para agregar una migracion: crear el archivo con el numero siguiente (tres digit
 
 ## Auditoria (bitacora)
 
-`GET /api/bitacora` (solo Administrador, solo lectura; `src/controllers/bitacoraController.js`) filtra por `buscar` (accion, registro, nombre o usuario), `id_usuario`, `entidad` (`cliente`, `vencimiento`, `alerta`, `cronograma`, `usuario`: el prefijo de `entidad_afectada`), `desde` y `hasta` (`AAAA-MM-DD`; `hasta` incluye todo ese dia y no puede ser menor que `desde`) y ordena con `orden=fecha-desc` (por defecto) o `fecha-asc`. **Siempre responde paginado** (`{ datos, total, pagina, limite, paginas }`, 25 por pagina si no se pide otra cosa), a diferencia de los otros listados, porque la tabla solo crece. `fecha_hora` sale como texto `AAAA-MM-DD HH:MM:SS` en la hora de la base de datos, sin conversion de zona horaria. Cada fila trae `usuario` y `nombres_apellidos` de quien hizo la accion.
+`GET /api/bitacora` (solo Administrador, solo lectura; `src/controllers/bitacoraController.js`) filtra por `buscar` (accion, registro, nombre o usuario), `id_usuario`, `entidad` (`cliente`, `vencimiento`, `alerta`, `cronograma`, `usuario`: el prefijo de `entidad_afectada`), `desde` y `hasta` (`AAAA-MM-DD`; `hasta` incluye todo ese dia y no puede ser menor que `desde`) y ordena con `orden=fecha-desc` (por defecto) o `fecha-asc`. **Siempre responde paginado** (`{ datos, total, pagina, limite, paginas }`, 25 por pagina si no se pide otra cosa), a diferencia de los otros listados, porque la tabla solo crece. `fecha_hora` sale como texto `AAAA-MM-DD HH:MM:SS` en la hora de la base de datos, sin conversion de zona horaria. Cada fila trae `usuario` y `nombres_apellidos` de quien hizo la accion, y `detalle`: el antes y el despues del cambio (`{ "antes": { "telefono": "900" }, "despues": { "telefono": "911" } }`) o `null` si esa accion no cambia valores.
 
 `src/utils/bitacora.js` registra en la tabla `bitacora` las acciones sensibles: inicio de sesion,
 registro/actualizacion/baja de cliente, registro de vencimientos y cambios de estado (incluyendo
 marcar una alerta como enviada) y la gestion de usuarios (alta, cambio de rol, baja/reactivacion,
 restablecimiento y cambio de contrasena; nunca se anota la contrasena). El registro es best-effort: si falla, no interrumpe la operacion
 principal, solo queda en el log del servidor.
+
+**Antes y despues.** `registrarAccion(idUsuario, accion, entidad, detalle)` acepta un cuarto parametro opcional que se guarda en `bitacora.detalle` (columna `JSON`, migracion `005_bitacora_detalle_del_cambio.sql`). `diferencias(antes, despues, campos)` lo arma: **solo los campos que cambiaron**, y solo de una lista explicita por accion, de modo que una contrasena o un hash nunca puede entrar por descuido. Si nada cambio, la accion se anota sin detalle. Lo llevan hoy: actualizacion de cliente (nombre, telefono, correo, direccion, estado), cambio de estado de un vencimiento (el guardado, no el calculado) y, en usuarios, el cambio de rol y la edicion de nombre y correo. Para agregarlo a otra accion basta leer la fila antes del `UPDATE` y pasar `diferencias(...)` a `registrarAccion`. Quedan sin detalle: las altas, las bajas, el cronograma y las contrasenas.
 
 ## Manejo de errores
 

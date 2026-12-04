@@ -194,7 +194,7 @@ test("bitacora: con muchas filas pide la pagina elegida y exportar trae todas la
   await esperarHasta(() => descargas.length === 1);
   const lineas = descargas[0].contenido.replace(/^﻿/, "").trim().split("\r\n");
   assert.equal(lineas.length, 131, "encabezado + 130 registros");
-  assert.equal(lineas[0], "Fecha y hora,Acción,Persona,Usuario,Sobre");
+  assert.equal(lineas[0], "Fecha y hora,Acción,Persona,Usuario,Sobre,Cambios");
   assert.match(descargas[0].nombre, /^bitacora-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.match(texto(p.document.getElementById("avisos")), /Se exportaron 130 registros/);
 });
@@ -211,4 +211,57 @@ test("bitacora: si el servidor falla se muestra el error en la lista", async () 
     rutas: { "GET /bitacora": { __status: 500, cuerpo: { mensaje: "Error al listar la bitacora" } }, "GET /usuarios": personas },
   });
   await esperarHasta(() => /Error al listar la bitacora/.test(texto(p.document.getElementById("estado-bitacora"))));
+});
+
+test("bitacora: el detalle del cambio se muestra bajo la accion como texto, con 'antes → despues'", async () => {
+  const conCambios = [
+    {
+      id_bitacora: 5,
+      fecha_hora: "2026-12-04 09:00:00",
+      accion: "Actualizacion de cliente",
+      entidad_afectada: "cliente:12",
+      detalle: {
+        antes: { telefono: "900000000", direccion: "Av. <b>1</b>", estado: "Activo" },
+        despues: { telefono: "911111111", direccion: null, estado: "Inactivo" },
+      },
+      id_usuario: 1,
+      usuario: "prueba",
+      nombres_apellidos: "Usuario de Prueba",
+    },
+    { ...registros[0], id_bitacora: 6, detalle: null },
+    { ...registros[1], id_bitacora: 7, detalle: { antes: {}, despues: { campo_nuevo: "x" } } },
+    { ...registros[2], id_bitacora: 8, detalle: "no es un objeto" },
+  ];
+  const p = await abrirBitacora("Administrador", { "GET /bitacora": conCambios });
+  const celdas = filas(p.document, "tabla-bitacora").map((tr) => tr.children[1]);
+  const items = (celda) => [...celda.querySelectorAll(".bitacora-cambios li")].map((li) => li.textContent);
+  assert.deepEqual(items(celdas[0]), ["Teléfono: 900000000 → 911111111", "Dirección: Av. <b>1</b> → (vacío)", "Estado: Activo → Inactivo"]);
+  assert.equal(celdas[0].querySelector("b"), null, "el valor se muestra como texto, no como HTML");
+  assert.equal(texto(celdas[0]).startsWith("Actualización de cliente"), true, "la accion sigue primero");
+  assert.deepEqual(items(celdas[1]), [], "sin detalle no hay lista");
+  assert.deepEqual(items(celdas[2]), ["campo_nuevo: (vacío) → x"], "un campo desconocido se muestra con su nombre");
+  assert.deepEqual(items(celdas[3]), [], "un detalle que no es objeto se ignora");
+});
+
+test("bitacora: exportar incluye los cambios en su propia columna", async () => {
+  const conCambios = [
+    {
+      ...registros[1],
+      accion: "Actualizacion de cliente",
+      detalle: { antes: { telefono: "900" }, despues: { telefono: "911", estado: "Inactivo" } },
+    },
+    { ...registros[0], detalle: null },
+  ];
+  const p = await abrirPagina("pages/bitacora.html", {
+    rol: "Administrador",
+    rutas: { "GET /bitacora": conCambios, "GET /usuarios": personas },
+  });
+  await esperarHasta(() => filas(p.document, "tabla-bitacora").length === 2);
+  const descargas = [];
+  p.window.descargarArchivo = (nombre, contenido) => descargas.push(contenido);
+  p.document.getElementById("btn-exportar").click();
+  await esperarHasta(() => descargas.length === 1);
+  const lineas = descargas[0].replace(/^﻿/, "").trim().split("\r\n");
+  assert.match(lineas.join("\n"), /Teléfono: 900 → 911; Estado: \(vacío\) → Inactivo/);
+  assert.equal(lineas[2].endsWith(","), true, "sin detalle la columna queda vacia");
 });

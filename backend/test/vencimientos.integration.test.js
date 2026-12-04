@@ -155,7 +155,7 @@ test("PATCH /api/vencimientos/:id/estado", async (t) => {
   });
 
   await t.test("responde 404 si el vencimiento no existe", async (t) => {
-    t.mock.method(pool, "query", async () => [{ affectedRows: 0 }]);
+    t.mock.method(pool, "query", async (sql) => (sql.startsWith("SELECT") ? [[]] : [{ affectedRows: 0 }]));
     const resp = await fetch(`${baseUrl}/api/vencimientos/999/estado`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenPara("Administrador")}` },
@@ -165,7 +165,7 @@ test("PATCH /api/vencimientos/:id/estado", async (t) => {
   });
 
   await t.test("actualiza el estado correctamente (200)", async (t) => {
-    t.mock.method(pool, "query", async () => [{ affectedRows: 1 }]);
+    t.mock.method(pool, "query", async (sql) => (sql.startsWith("SELECT") ? [[{ estado: "Pendiente" }]] : [{ affectedRows: 1 }]));
     const resp = await fetch(`${baseUrl}/api/vencimientos/1/estado`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenPara("Administrador")}` },

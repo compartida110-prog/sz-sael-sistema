@@ -1,7 +1,7 @@
 const pool = require("../config/db");
 const { esCorreoValido, esNumeroDocumentoValido } = require("../utils/validadores");
 const { validarTexto, validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
-const { registrarAccion } = require("../utils/bitacora");
+const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 
 // Largos maximos = columnas de docs/modelo_base_datos.sql (tabla clientes)
@@ -159,17 +159,26 @@ async function actualizarCliente(req, res) {
 
   const cambios = [];
   const params = [];
-  if (razon_social_nombres !== undefined) { cambios.push("razon_social_nombres = ?"); params.push(razon_social_nombres.trim()); }
-  if (telefono !== undefined) { cambios.push("telefono = ?"); params.push(opcional(telefono)); }
-  if (correo !== undefined) { cambios.push("correo = ?"); params.push(opcional(correo)); }
-  if (direccion !== undefined) { cambios.push("direccion = ?"); params.push(opcional(direccion)); }
-  if (estado !== undefined) { cambios.push("estado = ?"); params.push(estado); }
+  const nuevos = {}; // los valores ya normalizados, para anotar en la bitacora que cambio
+  if (razon_social_nombres !== undefined) { cambios.push("razon_social_nombres = ?"); nuevos.razon_social_nombres = razon_social_nombres.trim(); params.push(nuevos.razon_social_nombres); }
+  if (telefono !== undefined) { cambios.push("telefono = ?"); nuevos.telefono = opcional(telefono); params.push(nuevos.telefono); }
+  if (correo !== undefined) { cambios.push("correo = ?"); nuevos.correo = opcional(correo); params.push(nuevos.correo); }
+  if (direccion !== undefined) { cambios.push("direccion = ?"); nuevos.direccion = opcional(direccion); params.push(nuevos.direccion); }
+  if (estado !== undefined) { cambios.push("estado = ?"); nuevos.estado = estado; params.push(estado); }
 
   if (cambios.length === 0) {
     return res.status(400).json({ mensaje: "No se envio ningun campo para actualizar" });
   }
 
   try {
+    // Lo de antes se lee para anotar en la bitacora que valores cambiaron
+    const [previos] = await pool.query(
+      "SELECT razon_social_nombres, telefono, correo, direccion, estado FROM clientes WHERE id_cliente = ?",
+      [id]
+    );
+    if (previos.length === 0) {
+      return res.status(404).json({ mensaje: "Cliente no encontrado" });
+    }
     const [result] = await pool.query(
       `UPDATE clientes SET ${cambios.join(", ")} WHERE id_cliente = ?`,
       [...params, id]
@@ -177,7 +186,12 @@ async function actualizarCliente(req, res) {
     if (result.affectedRows === 0) {
       return res.status(404).json({ mensaje: "Cliente no encontrado" });
     }
-    registrarAccion(req.usuario.id_usuario, "Actualizacion de cliente", `cliente:${id}`);
+    registrarAccion(
+      req.usuario.id_usuario,
+      "Actualizacion de cliente",
+      `cliente:${id}`,
+      diferencias(previos[0], nuevos, ["razon_social_nombres", "telefono", "correo", "direccion", "estado"])
+    );
     return res.json({ mensaje: "Cliente actualizado" });
   } catch (err) {
     console.error(err);

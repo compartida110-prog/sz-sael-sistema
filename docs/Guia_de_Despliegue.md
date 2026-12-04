@@ -58,6 +58,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > **`003_cambio_de_password_obligatorio.sql` es obligatoria** en una base anterior: agrega la columna `usuarios.debe_cambiar_password`, que el inicio de sesion lee. **Aplicarla antes de arrancar la version nueva de la API**; sin ella el login falla con error de servidor. Es segura de repetir y los usuarios que ya existen quedan sin obligacion de cambiar su clave.
 >
 > **`004_sesiones_revocables_y_bloqueo_por_usuario.sql` tambien es obligatoria** en una base anterior: agrega `version_sesion`, `intentos_fallidos` y `bloqueado_hasta` a `usuarios`, que el login y cada peticion autenticada leen. **Aplicarla antes de arrancar la version nueva de la API** (sin ella, nadie puede ingresar). Es segura de repetir; las sesiones abiertas siguen valiendo hasta que venzan o se cierren.
+>
+> **`005_bitacora_detalle_del_cambio.sql` tambien es obligatoria** en una base anterior: agrega la columna `bitacora.detalle` (JSON) donde se guarda el antes y el despues de cada cambio; la API la lee en cada consulta de la bitacora y la escribe al editar clientes, vencimientos y usuarios. **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir; las filas antiguas quedan sin detalle.
 
 ## 3. Backend
 

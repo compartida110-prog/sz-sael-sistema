@@ -58,6 +58,29 @@ function describirEntidad(entidad) {
   return { tipo, etiqueta: ENTIDADES[tipo], detalle };
 }
 
+// Nombre en pantalla de cada campo que puede traer el detalle de un cambio.
+const CAMPOS = {
+  razon_social_nombres: "Nombre",
+  nombres_apellidos: "Nombre",
+  telefono: "Teléfono",
+  correo: "Correo",
+  direccion: "Dirección",
+  estado: "Estado",
+  rol: "Rol",
+};
+
+// { antes: {telefono: "900"}, despues: {telefono: "911"} } -> ["Teléfono: 900 → 911"]. Sin valor se lee "(vacío)".
+// Los registros anteriores a esta columna (o las acciones que no cambian datos) no traen detalle: no hay lineas.
+function lineasDeDetalle(detalle) {
+  if (!detalle || typeof detalle !== "object" || !detalle.despues || typeof detalle.despues !== "object") return [];
+  const antes = detalle.antes && typeof detalle.antes === "object" ? detalle.antes : {};
+  const valor = (v) => (v === null || v === undefined || v === "" ? "(vacío)" : String(v));
+  return Object.keys(detalle.despues).map((campo) => {
+    const nombre = Object.prototype.hasOwnProperty.call(CAMPOS, campo) ? CAMPOS[campo] : campo;
+    return `${nombre}: ${valor(antes[campo])} → ${valor(detalle.despues[campo])}`;
+  });
+}
+
 function celdaSobre(entidad) {
   const d = describirEntidad(entidad);
   const texto = escapeHtml(`${d.etiqueta} ${d.detalle}`.trim());
@@ -68,10 +91,16 @@ function celdaSobre(entidad) {
   return texto;
 }
 
+function cambiosDe(r) {
+  const lineas = lineasDeDetalle(r.detalle);
+  if (lineas.length === 0) return "";
+  return `<ul class="bitacora-cambios" aria-label="Cambios">${lineas.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>`;
+}
+
 function filaRegistro(r) {
   return `<tr>
     <td class="fecha">${escapeHtml(fechaHora(r.fecha_hora))}</td>
-    <td class="celda-principal">${escapeHtml(textoVisible(r.accion))}</td>
+    <td class="celda-principal">${escapeHtml(textoVisible(r.accion))}${cambiosDe(r)}</td>
     <td class="celda-doble">${escapeHtml(r.nombres_apellidos)}<span class="fecha__plazo fecha__plazo--correo">${escapeHtml(r.usuario)}</span></td>
     <td>${celdaSobre(r.entidad_afectada)}</td>
   </tr>`;
@@ -199,6 +228,7 @@ document.getElementById("btn-exportar").addEventListener("click", async (e) => {
         titulo: "Sobre",
         valor: (r) => `${describirEntidad(r.entidad_afectada).etiqueta} ${describirEntidad(r.entidad_afectada).detalle}`.trim(),
       },
+      { titulo: "Cambios", valor: (r) => lineasDeDetalle(r.detalle).join("; ") },
     ],
     todos,
   );

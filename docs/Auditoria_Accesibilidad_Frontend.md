@@ -178,3 +178,14 @@ Con las reglas nuevas para una contraseña **nueva** (no demasiado común, no de
 - **Recorrido real por la interfaz:** en *Usuarios*, una clave común muestra «La contraseña es demasiado común…» bajo el campo, con el campo marcado y el cuadro abierto; en *Mi cuenta*, `qwertyuiop` muestra «demasiado simple…» junto a la contraseña nueva.
 - **Hallazgo de la ronda:** el aviso de error de un campo con botón al lado (la clave con *Generar*) se dibujaba dentro de la fila y estrechaba el campo hasta casi cerrarlo; ya existía con el error de «al menos 8 caracteres». Ahora va debajo de la fila (`marcarCampo`).
 - **Limitación:** la lista de claves comunes es corta y escrita a mano; no consulta diccionarios grandes ni filtraciones conocidas, y las contraseñas no caducan. Ver `docs/Trabajo_futuro.md`.
+
+## 15. Undécima ronda: antes y después en la bitácora
+
+Con la columna nueva `bitacora.detalle` (migración `005`), su escritura al editar clientes, vencimientos y usuarios, y *Bitácora* mostrándola:
+
+- **Pruebas automáticas:** 212 del frontend (jsdom) y 329 del backend, todas correctas. Las nuevas cubren `diferencias` (solo lo que cambió, vacío igual a nulo, campos fuera de la lista ignorados), `registrarAccion` con y sin detalle, el detalle de cliente, vencimiento y usuario (nunca una contraseña), que sin cambios no se guarde detalle, el 404 si el registro no existe, el `detalle` en `GET /api/bitacora` (objeto, texto JSON o nulo), y en el frontend: las líneas «Campo: antes → después» bajo la acción como texto escapado, un detalle inválido o con campos desconocidos sin romper la fila, y la columna *Cambios* del CSV.
+- **Axe:** los mismos 49 estados, 0 violaciones; consola limpia y sin peticiones externas. La bitácora se auditó con filas que traían detalle.
+- **Lighthouse:** cumple los umbrales (accesibilidad ≥ 95 y buenas prácticas ≥ 90) en las 22 combinaciones pantalla/tamaño; *Bitácora* da 100 y 100.
+- **Verificación real contra la API y MySQL reales:** se aplicó la migración con `npm run migrar`; se creó un cliente, un vencimiento y un usuario de prueba, se cambiaron teléfono y dirección del cliente, el estado del vencimiento, el rol del usuario y su nombre y correo, y `GET /api/bitacora` devolvió exactamente el antes y el después de cada uno; un guardado sin cambios y el restablecimiento de contraseña quedaron sin detalle, y editar o cambiar el estado de un registro que no existe responde 404. Después se borraron los registros de prueba y sus filas de bitácora.
+- **Recorrido real por la interfaz:** en *Bitácora* las líneas aparecen bajo el nombre de la acción («Rol: Asistente → Contador», «Teléfono: 900000001 → 911111111»), el CSV trae la columna *Cambios* y en 390 px no hay desplazamiento horizontal.
+- **Limitación:** el detalle solo existe para las acciones nuevas (las filas antiguas quedan sin él), no cubre altas, bajas ni cronograma, y la búsqueda de la bitácora no mira dentro del detalle. Ver `docs/Trabajo_futuro.md`.

@@ -25,13 +25,14 @@ test("clientes: editar o dar de baja un cliente que no existe responde 404 (ante
   const { server, baseUrl } = await iniciarServidor(app);
   t.after(() => server.close());
 
-  await t.test("PUT inexistente -> 404", async (t) => {
-    t.mock.method(pool, "query", async () => [{ affectedRows: 0 }]);
+  await t.test("PUT inexistente -> 404 (ya al leer lo que habia, sin llegar a modificar)", async (t) => {
+    const espia = t.mock.method(pool, "query", async (sql) => (sql.startsWith("SELECT") ? [[]] : [{ affectedRows: 0 }]));
     const r = await fetch(`${baseUrl}/api/clientes/999`, { method: "PUT", headers: auth("Contador"), body: JSON.stringify({ telefono: "1" }) });
     assert.equal(r.status, 404);
+    assert.ok(!espia.mock.calls.some((c) => c.arguments[0].startsWith("UPDATE")), "no se modifica nada");
   });
   await t.test("PUT existente -> 200", async (t) => {
-    t.mock.method(pool, "query", async () => [{ affectedRows: 1 }]);
+    t.mock.method(pool, "query", async (sql) => (sql.startsWith("SELECT") ? [[{ telefono: "9" }]] : [{ affectedRows: 1 }]));
     const r = await fetch(`${baseUrl}/api/clientes/1`, { method: "PUT", headers: auth("Contador"), body: JSON.stringify({ telefono: "1" }) });
     assert.equal(r.status, 200);
   });
