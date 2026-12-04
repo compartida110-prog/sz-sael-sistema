@@ -75,44 +75,40 @@ function etiquetaDeDia(iso) {
   return `${DIAS_SEMANA[indiceSemana(iso)]} ${d} de ${MESES[m - 1]}`;
 }
 
-function agruparPorDia(vencimientos) {
-  const mapa = new Map();
-  vencimientos.forEach((v) => {
-    const dia = String(v.fecha_vencimiento || "").slice(0, 10);
-    if (!dia) return;
-    if (!mapa.has(dia)) mapa.set(dia, []);
-    mapa.get(dia).push(v);
-  });
-  return mapa;
+// Los dias que entrega GET /vencimientos/calendario ({ fecha, total, pendientes, vencidos, cumplidos, items }) por su fecha.
+// `items` son solo los primeros del dia (los mas urgentes); las cifras cuentan todos.
+function indexarDias(dias) {
+  return new Map((dias || []).map((d) => [String(d.fecha).slice(0, 10), d]));
 }
 
 // El peor estado del dia manda: algo vencido > algo pendiente > todo cumplido
-function peorEstado(lista) {
-  if (lista.some((v) => v.estado === "Vencido")) return "vencido";
-  return lista.some((v) => v.estado !== "Cumplido") ? "pendiente" : "cumplido";
+function peorEstado(dia) {
+  if (dia.vencidos > 0) return "vencido";
+  return dia.pendientes > 0 ? "pendiente" : "cumplido";
 }
 
 function textoCantidad(n) {
   return n === 0 ? "sin vencimientos" : n === 1 ? "1 vencimiento" : `${n} vencimientos`;
 }
 
-function htmlDiaCalendario({ iso, vista, ancla, lista, seleccion, hoy, parada }) {
-  const n = lista.length;
+function htmlDiaCalendario({ iso, vista, ancla, dia, seleccion, hoy, parada }) {
+  const n = dia ? dia.total : 0;
+  const lista = dia ? dia.items : [];
   const maximo = vista === "semana" ? 6 : 3;
   const clases = ["cal-dia"];
   if (vista === "mes" && iso.slice(0, 7) !== String(ancla).slice(0, 7)) clases.push("cal-dia--fuera");
   if (iso === hoy) clases.push("cal-dia--hoy");
   if (iso === seleccion) clases.push("cal-dia--sel");
-  if (n) clases.push(`cal-dia--${peorEstado(lista)}`);
+  if (n) clases.push(`cal-dia--${peorEstado(dia)}`);
   const etiqueta = `${etiquetaDeDia(iso)}${iso === hoy ? " (hoy)" : ""}, ${textoCantidad(n)}`;
-  const chips = lista
-    .slice(0, maximo)
+  const mostrados = lista.slice(0, maximo);
+  const chips = mostrados
     .map(
       (v) =>
         `<li class="cal-chip cal-chip--${v.estado === "Cumplido" ? "cumplido" : v.estado === "Vencido" ? "vencido" : "pendiente"}">${escapeHtml(textoVisible(v.razon_social_nombres))}<span class="cal-chip__oblig"> · ${escapeHtml(textoVisible(v.tipo_obligacion))}</span></li>`,
     )
     .join("");
-  const mas = n > maximo ? `<li class="cal-mas">+${n - maximo} más</li>` : "";
+  const mas = n > mostrados.length ? `<li class="cal-mas">+${n - mostrados.length} más</li>` : "";
   return `<td class="${clases.join(" ")}">
     <button type="button" class="cal-dia__boton" data-dia="${escapeHtml(iso)}"${n ? ` data-total="${n}"` : ""} tabindex="${iso === parada ? 0 : -1}" aria-pressed="${iso === seleccion}" aria-label="${escapeHtml(etiqueta)}">
       <span class="cal-dia__num" aria-hidden="true">${partesDeFecha(iso).d}</span>
@@ -122,6 +118,7 @@ function htmlDiaCalendario({ iso, vista, ancla, lista, seleccion, hoy, parada })
 
 // Tabla completa del calendario: encabezado de dias y una fila por semana
 function htmlCalendario({ vista, ancla, porDia, seleccion, hoy }) {
+  // porDia: Map de indexarDias()
   const dias = diasDelRango(rangoDeVista(vista, ancla));
   // Un solo dia entra en el orden del Tab (los demas se recorren con las flechas): el elegido, hoy o el primero del mes
   const parada = dias.includes(seleccion) ? seleccion : dias.includes(hoy) ? hoy : vista === "semana" ? dias[0] : primerDiaDelMes(ancla);
@@ -133,7 +130,7 @@ function htmlCalendario({ vista, ancla, porDia, seleccion, hoy }) {
     filas.push(
       `<tr>${dias
         .slice(i, i + 7)
-        .map((iso) => htmlDiaCalendario({ iso, vista, ancla, lista: porDia.get(iso) || [], seleccion, hoy, parada }))
+        .map((iso) => htmlDiaCalendario({ iso, vista, ancla, dia: porDia.get(iso), seleccion, hoy, parada }))
         .join("")}</tr>`,
     );
   }

@@ -2,7 +2,7 @@ const express = require("express");
 const {
   listarClientes, obtenerCliente, crearCliente, actualizarCliente, eliminarCliente,
 } = require("../controllers/clientesController");
-const { listarPorCliente, crearExpediente } = require("../controllers/expedientesController");
+const { listarPorCliente, listarDocumentosDelCliente, crearExpediente } = require("../controllers/expedientesController");
 const { autenticar, autorizar } = require("../middleware/auth");
 
 const router = express.Router();
@@ -13,6 +13,7 @@ router.use(autenticar);
 router.get("/", listarClientes);
 router.get("/:id", obtenerCliente);
 router.get("/:idCliente/expedientes", listarPorCliente);
+router.get("/:idCliente/documentos", listarDocumentosDelCliente);
 
 // Escritura: solo Administrador y Contador
 router.post("/", autorizar("Administrador", "Contador"), crearCliente);

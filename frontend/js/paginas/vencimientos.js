@@ -4,24 +4,16 @@ renderLayout("vencimientos.html", "Calendario tributario");
 if (!puedeEscribir()) document.getElementById("btn-nuevo-vencimiento").style.display = "none";
 
 let vencimientosActuales = [];
+let diasActuales = new Map(); // vistas Semana y Mes: cifras y primeros vencimientos de cada dia (GET /vencimientos/calendario)
 let numeroDeCarga = 0; // descarta respuestas viejas si se cambia de filtro, pagina o semana rapido
 
-async function cargarClientesEnSelect() {
-  const select = document.getElementById("v_id_cliente");
-  try {
-    const clientes = await apiFetch("/clientes");
-    clientes
-      .filter((c) => c.estado === "Activo")
-      .forEach((c) => {
-        const opt = document.createElement("option");
-        opt.value = c.id_cliente;
-        opt.textContent = `${textoVisible(c.razon_social_nombres)} (${c.numero_documento})`;
-        select.appendChild(opt);
-      });
-  } catch (err) {
-    mostrarAviso(`No se pudo cargar la lista de clientes: ${err.message}`, "error");
-  }
-}
+// La lista de clientes del formulario no trae a todos: los primeros 50 y el resto se busca escribiendo.
+const selectorClientes = crearSelectorDeClientes({
+  select: "v_id_cliente",
+  buscador: "v_buscar_cliente",
+  ayuda: "ayuda-cliente-venc",
+  soloActivos: true,
+});
 
 // Pregunta el dia en que se cumplio (hoy por defecto, nunca posterior a hoy) y lo guarda junto con el estado.
 async function marcarCumplido(id, disparador) {
@@ -151,7 +143,8 @@ function pintarLista(r) {
   paginador.mostrar(r);
 }
 
-// Lista: una pagina del servidor. Semana y Mes: todos los vencimientos del rango visible (sin paginar).
+// Lista: una pagina del servidor. Semana y Mes: las cifras de cada dia del rango y sus primeros vencimientos; el detalle completo de un
+// dia se pide aparte, de a una pagina (cargarDetalle).
 async function cargar({ enfocar } = {}) {
   const esta = ++numeroDeCarga;
   const enLista = vista === "lista";
@@ -174,12 +167,13 @@ async function cargar({ enfocar } = {}) {
       pintarLista(r);
     } else {
       const { desde, hasta } = rangoDeVista(vista, ancla);
-      const params = new URLSearchParams({ desde, hasta });
+      const params = new URLSearchParams({ desde, hasta, por_dia: vista === "semana" ? 6 : 3 });
       const estado = document.getElementById("f-estado").value;
       if (estado) params.set("estado", estado);
-      const datos = await apiFetch(`/vencimientos?${params}`);
+      const r = await apiFetch(`/vencimientos/calendario?${params}`);
       if (esta !== numeroDeCarga) return;
-      vencimientosActuales = datos;
+      vencimientosActuales = r.dias;
+      diasActuales = indexarDias(r.dias);
       pintarCalendario(enfocar);
     }
   } catch (err) {
@@ -219,29 +213,72 @@ function itemDetalle(v) {
   </li>`;
 }
 
-function pintarDetalle(porDia) {
+const paginadorDetalle = crearPaginador({
+  contenedor: "paginador-detalle",
+  etiqueta: "vencimientos del día",
+  alCambiar: () => cargarDetalle(),
+  limiteInicial: 10,
+});
+let numeroDeDetalle = 0;
+let detalleDe = null; // el dia al que corresponde la pagina que muestra el paginador
+
+// El detalle del dia elegido: una pagina del servidor (lo mas urgente primero). Si el calendario ya sabe que ese dia no tiene
+// vencimientos, no pregunta.
+async function cargarDetalle() {
   const titulo = document.getElementById("titulo-detalle-dia");
   const cuerpo = document.getElementById("detalle-dia");
+  const esta = ++numeroDeDetalle;
   if (!seleccion) {
     titulo.textContent = "Vencimientos del día";
     cuerpo.innerHTML = '<p class="card__nota">Elija un día del calendario para ver sus vencimientos.</p>';
+    paginadorDetalle.ocultar();
     return;
   }
-  const lista = [...(porDia.get(seleccion) || [])].sort(compararUrgencia);
   titulo.textContent = `Vencimientos del ${etiquetaDeDia(seleccion)}`;
-  cuerpo.innerHTML = lista.length
-    ? `<ul class="lista-venc">${lista.map(itemDetalle).join("")}</ul>`
-    : '<p class="card__nota">No hay vencimientos ese día.</p>';
+  if (!diasActuales.has(seleccion)) {
+    cuerpo.innerHTML = '<p class="card__nota">No hay vencimientos ese día.</p>';
+    paginadorDetalle.ocultar();
+    return;
+  }
+  if (detalleDe !== seleccion) {
+    paginadorDetalle.primera();
+    detalleDe = seleccion;
+  }
+  const params = new URLSearchParams({ desde: seleccion, hasta: seleccion, orden: "urgencia" });
+  const estado = document.getElementById("f-estado").value;
+  if (estado) params.set("estado", estado);
+  params.set("pagina", paginadorDetalle.pagina);
+  params.set("limite", paginadorDetalle.limite);
+  try {
+    const r = await apiFetch(`/vencimientos?${params}`);
+    if (esta !== numeroDeDetalle) return;
+    const ultima = r.datos.length === 0 && r.total > 0 ? paginadorDetalle.ajustar(r.paginas) : null;
+    if (ultima) {
+      paginadorDetalle.irA(ultima);
+      return cargarDetalle();
+    }
+    if (r.datos.length === 0) {
+      cuerpo.innerHTML = '<p class="card__nota">No hay vencimientos ese día.</p>';
+      paginadorDetalle.ocultar();
+      return;
+    }
+    cuerpo.innerHTML = `<ul class="lista-venc">${r.datos.map(itemDetalle).join("")}</ul>`;
+    paginadorDetalle.mostrar(r);
+  } catch (err) {
+    if (esta !== numeroDeDetalle) return;
+    cuerpo.innerHTML = `<p class="card__nota" role="alert">No se pudo cargar el detalle del día: ${escapeHtml(err.message)}</p>`;
+    paginadorDetalle.ocultar();
+  }
 }
 
 function pintarCalendario(enfocar) {
   document.getElementById("btn-exportar").hidden = true;
-  const porDia = agruparPorDia(vencimientosActuales);
+  const porDia = diasActuales;
   document.getElementById("titulo-calendario").textContent = tituloDeVista(vista, ancla);
   document.getElementById("tabla-calendario").className = `calendario calendario--${vista}`;
   document.getElementById("tabla-calendario").innerHTML = htmlCalendario({ vista, ancla, porDia, seleccion, hoy: hoyIso() });
   estadoLista("calendario", null);
-  pintarDetalle(porDia);
+  cargarDetalle();
   if (enfocar) {
     const boton = document.querySelector(`#tabla-calendario [data-dia="${enfocar}"]`);
     if (boton) boton.focus();
@@ -365,5 +402,5 @@ document.getElementById("form-vencimiento").addEventListener("submit", async (e)
   }
 });
 
-cargarClientesEnSelect();
+selectorClientes.cargar();
 cargar();

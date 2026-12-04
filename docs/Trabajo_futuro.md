@@ -19,7 +19,7 @@ resuelto (validacion de entradas, limite de intentos de login, sesion verificada
 
 | Pendiente | Por que importa | Esfuerzo |
 |---|---|---|
-| Que el Calendario (vistas Semana y Mes), la ficha del cliente y las listas desplegables dejen de traer todos los registros | `clientes`, `vencimientos` y `alertas` ya paginan donde se listan (Clientes, Calendario en Lista, Reportes, Panel, Bitacora, Usuarios), pero esas vistas piden el arreglo completo porque dibujan todo un mes o una lista entera | Medio |
+| Paginar las dos listas que aun se piden completas: los expedientes de un cliente (ficha y pagina Documentos) y la lista de expedientes de Documentos | El Calendario (Semana y Mes), la ficha (vencimientos y documentos) y las listas desplegables de clientes ya no traen todo. Quedan los expedientes de un solo cliente, que rara vez pasan de unas decenas, y el selector de expedientes de la pagina Documentos | Bajo |
 | Copia automatica de los respaldos fuera del servidor y un aviso cuando un respaldo no corre | `npm run respaldar` (con `--verificar`) crea y prueba el respaldo, pero la copia a otro equipo o a la nube y la alerta de "no se hizo el respaldo de hoy" dependen de la infraestructura de cada despliegue | Bajo |
 
 ## Funcionalidad

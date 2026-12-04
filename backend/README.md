@@ -54,8 +54,10 @@ Las mismas pruebas corren solas en GitHub Actions en cada subida (`.github/workf
 | GET | /api/clientes/:idCliente/expedientes | Expedientes de un cliente | Cualquier usuario autenticado |
 | POST | /api/clientes/:idCliente/expedientes | Crear expediente | Administrador, Contador |
 | GET | /api/expedientes/:id/documentos | Documentos de un expediente | Cualquier usuario autenticado |
+| GET | /api/clientes/:idCliente/documentos | Todos los documentos de un cliente (de todos sus expedientes), siempre paginados (?pagina=&limite=; por omision pagina 1 de 25), lo mas reciente primero | Cualquier usuario autenticado |
 | POST | /api/expedientes/:id/documentos | Registrar documento (metadata) | Administrador, Contador |
 | GET | /api/vencimientos | Listar vencimientos tributarios (?desde=&hasta=&estado=&id_cliente=&orden=&pagina=&limite=, ver *Paginacion*) | Cualquier usuario autenticado |
+| GET | /api/vencimientos/calendario | Calendario Semana/Mes: por cada dia del rango (?desde=&hasta=, hasta 62 dias; ademas ?estado=&id_cliente=&por_dia=) sus cifras y los primeros `por_dia` (3 por omision) vencimientos, lo mas urgente primero: `{dias: [{fecha, total, pendientes, vencidos, cumplidos, items: [...]}]}`. Solo trae los dias con vencimientos | Cualquier usuario autenticado |
 | GET | /api/vencimientos/resumen | Cifras con los mismos filtros (?desde=&hasta=&estado=&id_cliente=): `{total, pendientes, cumplidos, vencidos, proximos_7_dias}` | Cualquier usuario autenticado |
 | POST | /api/vencimientos | Registrar vencimiento (crea alerta automatica) | Administrador, Contador |
 | PATCH | /api/vencimientos/:id/estado | Actualizar estado de un vencimiento. Al marcar `Cumplido` acepta `fecha_cumplimiento` (`AAAA-MM-DD`, no posterior a hoy; si falta, la de hoy o la que ya tenia). Con otro estado la fecha se borra y enviarla es un 400. Los listados la devuelven en `fecha_cumplimiento` (`null` si no se conoce) | Administrador, Contador |
@@ -125,7 +127,7 @@ Para agregar una migracion: crear el archivo con el numero siguiente (tres digit
 | `buscar` (clientes) | texto | Parte del nombre o del documento |
 | `estado` | clientes: `Activo`, `Inactivo`. Vencimientos: `Pendiente`, `Vencido`, `Cumplido` | El estado "Vencido" se calcula al leer (pendiente con fecha pasada) |
 
-- **Sin `pagina` ni `limite`** la respuesta es el arreglo de siempre (lo usan el calendario Semana/Mes y la ficha del cliente). El Panel y Reportes ya no piden todo: usan las listas paginadas y los endpoints `/resumen`.
+- **Sin `pagina` ni `limite`** la respuesta es el arreglo de siempre (lo usan las exportaciones CSV y los scripts). Ninguna pantalla pide ya todo de una vez: el Panel y Reportes usan los endpoints `/resumen`; el calendario Semana/Mes, `/vencimientos/calendario` (cifras por dia) y el detalle de un dia, la lista paginada; la ficha del cliente, la lista de sus vencimientos y `/clientes/:id/documentos` por paginas; y las listas desplegables de clientes traen 50 y se acotan con `?buscar=`. `GET /api/clientes/:idCliente/expedientes` devuelve ahora `total_documentos` por expediente (contado en la base), para no pedir los documentos de cada uno.
 - **Con `pagina` o `limite`** la respuesta es `{ "datos": [...], "total": 134, "pagina": 2, "limite": 25, "paginas": 6 }`. Una pagina fuera de rango devuelve `datos` vacio con el `total` real.
 - Un valor invalido (`pagina=0`, `limite=101`, `orden` desconocido, `estado` desconocido) responde 400 sin tocar la base de datos.
 - **Alertas**: `?activas=true` se resuelve en la base (la alerta esta *Programada*, su vencimiento no esta *Cumplido* y faltan `dias_anticipacion` dias o menos), de modo que `total` y las paginas cuentan solo las activas; cada fila trae `alerta_activa` con la misma regla.

@@ -119,6 +119,69 @@ async function resumenVencimientos(req, res) {
   }
 }
 
+// GET /api/vencimientos/calendario?desde=YYYY-MM-DD&hasta=YYYY-MM-DD[&estado=...][&por_dia=3]
+//   -> { dias: [{ fecha, total, pendientes, vencidos, cumplidos, items: [{ id_vencimiento, id_cliente, razon_social_nombres,
+//                 tipo_obligacion, estado }] }] }
+// Lo que dibujan las vistas Semana y Mes: por cada dia CON vencimientos, sus cifras y los primeros `por_dia` (3 por defecto, hasta
+// 10; lo mas urgente primero: vencidos, pendientes y cumplidos), sin traer todos los vencimientos del rango. El detalle completo de
+// un dia se pide aparte, paginado (GET /api/vencimientos?desde=D&hasta=D&pagina=...). El rango admite hasta 62 dias (un mes en la
+// rejilla son 42).
+const MAX_DIAS_CALENDARIO = 62;
+const DIA_MS = 86400000;
+async function calendarioVencimientos(req, res) {
+  const { desde, hasta, estado, por_dia } = req.query;
+  const error = primerError(
+    validarFecha(desde, "desde"),
+    validarFecha(hasta, "hasta"),
+    validarEnum(estado, "estado", ESTADOS_VENCIMIENTO, { obligatorio: false }),
+    validarEntero(por_dia, "por_dia", { min: 0, max: 10, obligatorio: false })
+  );
+  if (error) return res.status(400).json({ mensaje: error });
+  const dias = (Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / DIA_MS + 1;
+  if (dias < 1) return res.status(400).json({ mensaje: "hasta no puede ser anterior a desde" });
+  if (dias > MAX_DIAS_CALENDARIO) return res.status(400).json({ mensaje: `El rango no puede pasar de ${MAX_DIAS_CALENDARIO} dias` });
+  const porDia = por_dia === undefined || por_dia === "" ? 3 : aEntero(por_dia);
+  try {
+    const { donde, params } = filtrosDeVencimientos({ desde, hasta, estado });
+    const [cifras] = await pool.query(
+      `SELECT v.fecha_vencimiento AS fecha, COUNT(*) AS total,
+              SUM(${ESTADO_V} = 'Pendiente') AS pendientes,
+              SUM(${ESTADO_V} = 'Vencido') AS vencidos,
+              SUM(${ESTADO_V} = 'Cumplido') AS cumplidos
+       ${DESDE_SQL}${donde}
+       GROUP BY v.fecha_vencimiento ORDER BY v.fecha_vencimiento`,
+      params
+    );
+    const porFecha = new Map(
+      cifras.map((f) => [
+        f.fecha,
+        { fecha: f.fecha, total: Number(f.total), pendientes: Number(f.pendientes), vencidos: Number(f.vencidos), cumplidos: Number(f.cumplidos), items: [] },
+      ])
+    );
+    if (porDia > 0 && porFecha.size > 0) {
+      const [items] = await pool.query(
+        `SELECT * FROM (
+           SELECT v.id_vencimiento, v.id_cliente, v.tipo_obligacion, v.fecha_vencimiento AS fecha, ${ESTADO_V} AS estado, c.razon_social_nombres,
+                  ROW_NUMBER() OVER (
+                    PARTITION BY v.fecha_vencimiento
+                    ORDER BY CASE ${ESTADO_V} WHEN 'Vencido' THEN 0 WHEN 'Pendiente' THEN 1 ELSE 2 END, c.razon_social_nombres, v.id_vencimiento
+                  ) AS n
+           ${DESDE_SQL}${donde}
+         ) t WHERE t.n <= ? ORDER BY t.fecha, t.n`,
+        [...params, porDia]
+      );
+      items.forEach(({ fecha, n, ...item }) => {
+        const dia = porFecha.get(fecha);
+        if (dia) dia.items.push(item);
+      });
+    }
+    return res.json({ dias: [...porFecha.values()] });
+  } catch (err) {
+    log.error("Error al atender la peticion", err);
+    return res.status(500).json({ mensaje: "Error al leer el calendario" });
+  }
+}
+
 // POST /api/vencimientos
 async function crearVencimiento(req, res) {
   const { id_cliente, tipo_obligacion, fecha_vencimiento, observaciones, dias_anticipacion_alerta } = req.body;
@@ -222,4 +285,4 @@ async function actualizarEstado(req, res) {
   }
 }
 
-module.exports = { listarVencimientos, resumenVencimientos, crearVencimiento, actualizarEstado };
+module.exports = { listarVencimientos, resumenVencimientos, calendarioVencimientos, crearVencimiento, actualizarEstado };

@@ -11,20 +11,8 @@ let expedienteActual = null;
 let expedienteNombre = "";
 let expedientesActuales = [];
 
-async function cargarClientes() {
-  const select = document.getElementById("select-cliente");
-  try {
-    const clientes = await apiFetch("/clientes");
-    clientes.forEach((c) => {
-      const opt = document.createElement("option");
-      opt.value = c.id_cliente;
-      opt.textContent = `${textoVisible(c.razon_social_nombres)} (${c.numero_documento})`;
-      select.appendChild(opt);
-    });
-  } catch (err) {
-    mostrarAviso(`No se pudo cargar la lista de clientes: ${err.message}`, "error");
-  }
-}
+// La lista de clientes no trae a todos: los primeros 50 y el resto se busca escribiendo.
+const selectorClientes = crearSelectorDeClientes({ select: "select-cliente", buscador: "buscar-cliente", ayuda: "ayuda-cliente-doc" });
 
 // El nombre del expediente va dentro de un boton (accesible con teclado); toda la fila tambien responde al clic.
 function filaExpediente(e) {
@@ -184,4 +172,4 @@ document.getElementById("form-documento").addEventListener("submit", async (e) =
 
 limpiarDocumentos();
 estadoLista("expedientes", "vacio", "Seleccione un cliente", "Sus expedientes se muestran aquí.");
-cargarClientes();
+selectorClientes.cargar();

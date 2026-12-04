@@ -1,5 +1,6 @@
 // Ficha del cliente (pages/cliente.html?id=N): datos, vencimientos, expedientes y documentos juntos.
-// Requiere api.js, ui.js, tablas.js, layout.js.
+// Los vencimientos y los documentos se piden de a una pagina (un cliente puede tener cientos); las cifras de arriba salen de
+// GET /vencimientos/resumen?id_cliente=N, que cuenta en la base. Requiere api.js, ui.js, tablas.js, paginador.js, layout.js.
 requiereSesion();
 renderLayout("clientes.html", "Ficha del cliente"); // la ficha cuelga de Clientes en el menu
 
@@ -7,6 +8,8 @@ const idCliente = /^\d+$/.test(new URLSearchParams(location.search).get("id") ||
   ? Number(new URLSearchParams(location.search).get("id"))
   : null;
 let vencimientosDelCliente = [];
+let resumenDelCliente = null; // { pendientes, vencidos, cumplidos, ... } de TODOS los vencimientos del cliente
+let numeroDeCargaVenc = 0; // descarta respuestas viejas si se cambia de pagina rapido
 
 function dato(etiqueta, valor) {
   return `<div><dt>${escapeHtml(etiqueta)}</dt><dd>${valor ? escapeHtml(valor) : '<span class="texto-suave">No registrado</span>'}</dd></div>`;
@@ -32,11 +35,11 @@ function cifra(clase, numero, etiqueta) {
 }
 
 function pintarCifras(expedientes) {
-  const cuenta = (estado) => vencimientosDelCliente.filter((v) => v.estado === estado).length;
+  const r = resumenDelCliente || {};
   document.getElementById("ficha-cifras").innerHTML = [
-    cifra("warn", cuenta("Pendiente"), "Pendientes"),
-    cifra("bad", cuenta("Vencido"), "Vencidos"),
-    cifra("ok", cuenta("Cumplido"), "Cumplidos"),
+    cifra("warn", r.pendientes || 0, "Pendientes"),
+    cifra("bad", r.vencidos || 0, "Vencidos"),
+    cifra("ok", r.cumplidos || 0, "Cumplidos"),
     cifra("neutro", expedientes === null ? 0 : expedientes.length, "Expedientes"),
   ].join("");
 }
@@ -56,9 +59,23 @@ function filaVencimiento(v) {
   </tr>`;
 }
 
-function pintarVencimientos() {
-  const lista = [...vencimientosDelCliente].sort(compararUrgencia);
+const paginadorVenc = crearPaginador({
+  contenedor: "paginador-ficha-venc",
+  etiqueta: "vencimientos",
+  alCambiar: () => cargarVencimientos(),
+  limiteInicial: 10,
+});
+const paginadorDoc = crearPaginador({
+  contenedor: "paginador-ficha-doc",
+  etiqueta: "documentos",
+  alCambiar: () => cargarDocumentos(),
+  limiteInicial: 10,
+});
+
+function pintarVencimientos(r) {
+  const lista = vencimientosDelCliente;
   if (lista.length === 0) {
+    paginadorVenc.ocultar();
     estadoLista(
       "ficha-venc",
       "vacio",
@@ -69,14 +86,36 @@ function pintarVencimientos() {
   }
   reemplazarFilas("tabla-ficha-venc", lista.map(filaVencimiento));
   estadoLista("ficha-venc", null);
+  paginadorVenc.mostrar(r);
 }
 
+// Una pagina de vencimientos (lo mas urgente primero) y, aparte, las cifras de todos.
 async function cargarVencimientos() {
+  const esta = ++numeroDeCargaVenc;
   try {
-    vencimientosDelCliente = await apiFetch(`/vencimientos?id_cliente=${idCliente}`);
-    pintarVencimientos();
+    const params = new URLSearchParams({
+      id_cliente: idCliente,
+      orden: "urgencia",
+      pagina: paginadorVenc.pagina,
+      limite: paginadorVenc.limite,
+    });
+    const [r, resumen] = await Promise.all([
+      apiFetch(`/vencimientos?${params}`),
+      apiFetch(`/vencimientos/resumen?id_cliente=${idCliente}`),
+    ]);
+    if (esta !== numeroDeCargaVenc) return;
+    // Si la pagina pedida ya no existe (se marcaron cumplidos o hubo cambios), se pide la ultima que si.
+    const ultima = r.datos.length === 0 && r.total > 0 ? paginadorVenc.ajustar(r.paginas) : null;
+    if (ultima) {
+      paginadorVenc.irA(ultima);
+      return cargarVencimientos();
+    }
+    vencimientosDelCliente = r.datos;
+    resumenDelCliente = resumen;
+    pintarVencimientos(r);
+    pintarCifras(expedientesActuales);
   } catch (err) {
-    mostrarErrorLista("ficha-venc", err);
+    if (esta === numeroDeCargaVenc) mostrarErrorLista("ficha-venc", err);
   }
 }
 
@@ -90,7 +129,6 @@ async function marcarCumplido(id, disparador) {
     });
     mostrarAviso("Vencimiento marcado como cumplido.", "exito");
     await cargarVencimientos();
-    pintarCifras(expedientesActuales);
   } catch (err) {
     mostrarAviso(err.message, "error");
   }
@@ -98,7 +136,42 @@ async function marcarCumplido(id, disparador) {
 
 let expedientesActuales = null;
 
-// Expedientes y, con una peticion por expediente, todos sus documentos
+// Documentos de todos los expedientes del cliente: una pagina del servidor, el mas reciente primero.
+async function cargarDocumentos() {
+  try {
+    const params = new URLSearchParams({ pagina: paginadorDoc.pagina, limite: paginadorDoc.limite });
+    const r = await apiFetch(`/clientes/${idCliente}/documentos?${params}`);
+    if (r.datos.length === 0 && r.total > 0) {
+      const ultima = paginadorDoc.ajustar(r.paginas);
+      if (ultima) {
+        paginadorDoc.irA(ultima);
+        return cargarDocumentos();
+      }
+    }
+    if (r.total === 0) {
+      paginadorDoc.ocultar();
+      estadoLista("ficha-doc", "vacio", "Este cliente no tiene documentos", "");
+      return;
+    }
+    reemplazarFilas(
+      "tabla-ficha-doc",
+      r.datos.map(
+        (d) => `<tr>
+          <td class="celda-principal">${escapeHtml(d.nombre_archivo)}</td>
+          <td>${escapeHtml(textoVisible(d.tipo_documento))}</td>
+          <td>${escapeHtml(textoVisible(d.expediente))}</td>
+          <td class="fecha">${escapeHtml(formatearFecha(d.fecha_subida))}</td>
+        </tr>`,
+      ),
+    );
+    estadoLista("ficha-doc", null);
+    paginadorDoc.mostrar(r);
+  } catch (err) {
+    mostrarErrorLista("ficha-doc", err);
+  }
+}
+
+// Expedientes (cada uno con su cantidad de documentos, en la misma consulta) y, aparte, los documentos del cliente
 async function cargarExpedientes() {
   try {
     const expedientes = await apiFetch(`/clientes/${idCliente}/expedientes`);
@@ -109,44 +182,19 @@ async function cargarExpedientes() {
       estadoLista("ficha-doc", "vacio", "Este cliente no tiene documentos", "");
       return;
     }
-    const resultados = await Promise.allSettled(expedientes.map((e) => apiFetch(`/expedientes/${e.id_expediente}/documentos`)));
-    const documentos = [];
-    let fallaron = 0;
-    resultados.forEach((r, i) => {
-      if (r.status === "fulfilled") r.value.forEach((d) => documentos.push({ ...d, expediente: expedientes[i].nombre }));
-      else fallaron++;
-    });
     reemplazarFilas(
       "tabla-ficha-exp",
-      expedientes.map((e, i) => {
-        const n = resultados[i].status === "fulfilled" ? resultados[i].value.length : "—";
-        return `<tr>
+      expedientes.map(
+        (e) => `<tr>
           <td class="celda-principal">${escapeHtml(textoVisible(e.nombre))}</td>
           <td>${insignia(e.estado)}</td>
-          <td>${escapeHtml(String(n))}</td>
+          <td>${escapeHtml(String(Number(e.total_documentos) || 0))}</td>
           <td class="fecha">${escapeHtml(formatearFecha(e.fecha_creacion))}</td>
-        </tr>`;
-      }),
-    );
-    estadoLista("ficha-exp", null);
-    if (fallaron) mostrarAviso("No se pudieron leer los documentos de algunos expedientes.", "error");
-    if (documentos.length === 0) {
-      estadoLista("ficha-doc", "vacio", "Este cliente no tiene documentos", "");
-      return;
-    }
-    documentos.sort((a, b) => String(b.fecha_subida || "").localeCompare(String(a.fecha_subida || "")));
-    reemplazarFilas(
-      "tabla-ficha-doc",
-      documentos.map(
-        (d) => `<tr>
-          <td class="celda-principal">${escapeHtml(d.nombre_archivo)}</td>
-          <td>${escapeHtml(textoVisible(d.tipo_documento))}</td>
-          <td>${escapeHtml(textoVisible(d.expediente))}</td>
-          <td class="fecha">${escapeHtml(formatearFecha(d.fecha_subida))}</td>
         </tr>`,
       ),
     );
-    estadoLista("ficha-doc", null);
+    estadoLista("ficha-exp", null);
+    cargarDocumentos();
   } catch (err) {
     mostrarErrorLista("ficha-exp", err);
     mostrarErrorLista("ficha-doc", err);
@@ -177,7 +225,7 @@ async function cargarFicha() {
   estadoLista("ficha-venc", "cargando", "Cargando vencimientos…");
   estadoLista("ficha-exp", "cargando", "Cargando expedientes…");
   estadoLista("ficha-doc", "cargando", "Cargando documentos…");
-  cargarVencimientos().then(() => pintarCifras(expedientesActuales));
+  cargarVencimientos();
   cargarExpedientes();
 }
 

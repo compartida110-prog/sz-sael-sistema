@@ -58,6 +58,8 @@ test("base real: flujo completo de la API contra MySQL", { skip: razonDeOmitir }
       }
       // Los vencimientos que genero el cronograma para estos clientes
       for (const id of creados.clientes) {
+        await pool.query("DELETE FROM documentos WHERE id_expediente IN (SELECT id_expediente FROM expedientes WHERE id_cliente = ?)", [id]);
+        await pool.query("DELETE FROM expedientes WHERE id_cliente = ?", [id]);
         await pool.query("DELETE FROM alertas WHERE id_vencimiento IN (SELECT id_vencimiento FROM vencimientos_tributarios WHERE id_cliente = ?)", [id]);
         await pool.query("DELETE FROM vencimientos_tributarios WHERE id_cliente = ?", [id]);
         await pool.query("DELETE FROM clientes WHERE id_cliente = ?", [id]);
@@ -125,6 +127,58 @@ test("base real: flujo completo de la API contra MySQL", { skip: razonDeOmitir }
     r = await api(token, "GET", `/vencimientos?id_cliente=${idCliente}&pagina=1&limite=10`);
     assert.equal(r.j.datos[0].fecha_cumplimiento, null, "reabrir borra la fecha");
     assert.equal((await api(token, "GET", "/vencimientos/resumen")).s, 200);
+  });
+
+  await t.test("calendario: cifras por dia con los primeros vencimientos (ROW_NUMBER real) y detalle paginado del dia", async () => {
+    const dia = "2000-02-10";
+    const ids = [];
+    for (const [i, obligacion] of ["ZZ BD REAL A", "ZZ BD REAL B", "ZZ BD REAL C", "ZZ BD REAL D", "ZZ BD REAL E"].entries()) {
+      const r = await api(token, "POST", "/vencimientos", { id_cliente: idCliente, tipo_obligacion: obligacion, fecha_vencimiento: dia });
+      assert.equal(r.s, 201, JSON.stringify(r.j));
+      ids.push(r.j.id_vencimiento);
+      creados.vencimientos.push(r.j.id_vencimiento);
+      if (i < 2) assert.equal((await api(token, "PATCH", `/vencimientos/${r.j.id_vencimiento}/estado`, { estado: "Cumplido", fecha_cumplimiento: "2000-02-11" })).s, 200);
+    }
+    const cal = await api(token, "GET", `/vencimientos/calendario?desde=2000-02-01&hasta=2000-02-29&por_dia=3`);
+    assert.equal(cal.s, 200, JSON.stringify(cal.j));
+    const delDia = cal.j.dias.find((d) => d.fecha === dia);
+    assert.deepEqual([delDia.total, delDia.cumplidos, delDia.vencidos, delDia.pendientes], [5, 2, 3, 0], "cifras con el estado calculado");
+    assert.equal(delDia.items.length, 3, "solo los primeros por_dia");
+    assert.ok(delDia.items.every((i) => i.estado === "Vencido"), "lo mas urgente primero: los vencidos antes que los cumplidos");
+    assert.ok(delDia.items.every((i) => "razon_social_nombres" in i && !("n" in i)));
+    const cumplidos = await api(token, "GET", `/vencimientos/calendario?desde=2000-02-01&hasta=2000-02-29&estado=Cumplido&por_dia=10`);
+    assert.deepEqual([cumplidos.j.dias[0].total, cumplidos.j.dias[0].items.length], [2, 2], "el filtro de estado cuenta solo esos");
+    assert.equal((await api(token, "GET", `/vencimientos/calendario?desde=2000-02-01&hasta=2000-02-29&por_dia=0`)).j.dias.find((d) => d.fecha === dia).items.length, 0);
+    assert.equal((await api(token, "GET", `/vencimientos/calendario?desde=1999-01-01&hasta=1999-01-31`)).j.dias.length, 0, "un rango vacio no falla");
+    assert.equal((await api(token, "GET", `/vencimientos/calendario?desde=2000-01-01&hasta=2000-06-30`)).s, 400, "rango demasiado largo");
+
+    const pag = await api(token, "GET", `/vencimientos?desde=${dia}&hasta=${dia}&orden=urgencia&pagina=2&limite=2`);
+    assert.deepEqual([pag.j.total, pag.j.paginas, pag.j.datos.length], [5, 3, 2]);
+  });
+
+  await t.test("ficha: expedientes con su cantidad de documentos y documentos del cliente paginados, con el ultimo primero", async () => {
+    let r = await api(token, "POST", `/clientes/${idCliente}/expedientes`, { nombre: "ZZ BD REAL Exp 1" });
+    assert.equal(r.s, 201, JSON.stringify(r.j));
+    const exp1 = r.j.id_expediente;
+    const exp2 = (await api(token, "POST", `/clientes/${idCliente}/expedientes`, { nombre: "ZZ BD REAL Exp 2" })).j.id_expediente;
+    for (const [exp, nombre] of [[exp1, "uno.pdf"], [exp1, "dos.pdf"], [exp1, "tres.pdf"]]) {
+      assert.equal((await api(token, "POST", `/expedientes/${exp}/documentos`, { nombre_archivo: nombre, tipo_documento: "Otro", ruta_archivo: `/zz/${nombre}` })).s, 201);
+    }
+    r = await api(token, "GET", `/clientes/${idCliente}/expedientes`);
+    assert.equal(r.s, 200);
+    const cuentas = Object.fromEntries(r.j.map((e) => [e.id_expediente, e.total_documentos]));
+    assert.deepEqual([cuentas[exp1], cuentas[exp2]], [3, 0], "total_documentos sale en la misma consulta (numero, no texto)");
+
+    r = await api(token, "GET", `/clientes/${idCliente}/documentos?pagina=1&limite=2`);
+    assert.equal(r.s, 200, JSON.stringify(r.j));
+    assert.deepEqual([r.j.total, r.j.paginas, r.j.datos.length, r.j.pagina], [3, 2, 2, 1]);
+    assert.equal(r.j.datos[0].expediente, "ZZ BD REAL Exp 1");
+    assert.ok(!("ruta_archivo" in r.j.datos[0]), "la ruta interna no se entrega en este listado");
+    r = await api(token, "GET", `/clientes/${idCliente}/documentos?pagina=2&limite=2`);
+    assert.equal(r.j.datos.length, 1);
+    assert.equal((await api(token, "GET", `/clientes/${idCliente}/documentos`)).j.limite, 25, "sin pagina: la primera de 25");
+    assert.equal((await api(token, "GET", `/clientes/abc/documentos`)).s, 400);
+    assert.equal((await api(token, "GET", `/clientes/${idCliente}/documentos?limite=500`)).s, 400);
   });
 
   await t.test("cronograma: guardar, simular y generar sin duplicar (transaccion real)", async () => {

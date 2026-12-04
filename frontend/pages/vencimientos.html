@@ -78,6 +78,7 @@
       <section class="card" aria-labelledby="titulo-detalle-dia" id="seccion-detalle" hidden>
         <div class="card__cabecera"><h2 class="card__titulo" id="titulo-detalle-dia" tabindex="-1">Vencimientos del día</h2></div>
         <div id="detalle-dia"></div>
+        <div class="paginador" id="paginador-detalle" hidden></div>
       </section>
 
       <section class="card" aria-label="Lista de vencimientos" id="seccion-lista">
@@ -104,10 +105,15 @@
       <h2 class="modal__titulo" id="titulo-modal-vencimiento">Nuevo vencimiento</h2>
       <form id="form-vencimiento" aria-describedby="error-vencimiento" novalidate>
         <div class="campo">
+          <label for="v_buscar_cliente">Buscar cliente</label>
+          <input type="search" id="v_buscar_cliente" maxlength="100" placeholder="Nombre o RUC" autocomplete="off" aria-describedby="ayuda-cliente-venc">
+        </div>
+        <div class="campo">
           <label for="v_id_cliente">Cliente</label>
-          <select id="v_id_cliente" required>
+          <select id="v_id_cliente" required aria-describedby="ayuda-cliente-venc">
             <option value="">Seleccione un cliente…</option>
           </select>
+          <span class="campo__ayuda" id="ayuda-cliente-venc" role="status"></span>
         </div>
         <div class="campo">
           <label for="v_tipo_obligacion">Obligación tributaria</label>
@@ -143,6 +149,7 @@
   <script src="../js/tablas.js"></script>
   <script src="../js/calendario.js"></script>
   <script src="../js/paginador.js"></script>
+  <script src="../js/selector_clientes.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/paginas/vencimientos.js"></script>
 </body>

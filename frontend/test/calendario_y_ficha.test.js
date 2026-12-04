@@ -182,6 +182,7 @@ test("mes: cambia de vista, oculta lo propio de la lista y deja elegido el dia d
   assert.equal(hoy.getAttribute("aria-pressed"), "true");
   assert.match(hoy.getAttribute("aria-label"), /\(hoy\), 2 vencimientos$/);
   assert.match(p.document.getElementById("titulo-detalle-dia").textContent, /^Vencimientos del /);
+  await esperarHasta(() => p.document.querySelectorAll("#detalle-dia .lista-venc__item").length === 2);
   const items = [...p.document.querySelectorAll("#detalle-dia .lista-venc__item")];
   assert.equal(items.length, 2);
   assert.match(items[0].textContent, /Hoy SAC/, "lo pendiente va antes que lo cumplido");
@@ -214,7 +215,7 @@ test("mes: Siguiente muestra el mes que viene, se elige un dia y se marca cumpli
   clic(p, dia);
   assert.equal(celdaDia(p, primeroDelMesSiguiente).getAttribute("aria-pressed"), "true");
   assert.equal(p.document.activeElement.dataset.dia, primeroDelMesSiguiente, "el foco se queda en el dia elegido");
-  assert.match(p.document.getElementById("detalle-dia").textContent, /Futuro SAC/);
+  await esperarHasta(() => /Futuro SAC/.test(p.document.getElementById("detalle-dia").textContent));
   const boton = [...p.document.querySelectorAll("#detalle-dia button")].find((b) => b.textContent === "Marcar cumplido");
   assert.ok(boton);
   boton.click();
@@ -238,7 +239,7 @@ test("mes: Hoy vuelve al mes actual y elige el dia de hoy; Anterior retrocede", 
 
 test("mes: un Asistente ve el detalle sin el boton de marcar cumplido", async () => {
   const p = await abrirMes("Asistente");
-  assert.equal(p.document.querySelectorAll("#detalle-dia .lista-venc__item").length, 2);
+  await esperarHasta(() => p.document.querySelectorAll("#detalle-dia .lista-venc__item").length === 2);
   assert.ok(![...p.document.querySelectorAll("#detalle-dia button")].some((b) => b.textContent === "Marcar cumplido"));
 });
 
@@ -247,9 +248,11 @@ test("mes: el filtro de estado vuelve a pedir los datos y se queda en el calenda
   const lista = p.document.getElementById("f-estado");
   lista.value = "Vencido";
   lista.dispatchEvent(new p.window.Event("change"));
-  // se piden los dias que se ven (desde / hasta) ya filtrados por estado
+  // se piden las cifras de los dias que se ven (desde / hasta) ya filtradas por estado
   await esperarHasta(() =>
-    p.llamadas.some((l) => /^\/vencimientos\?desde=\d{4}-\d\d-\d\d&hasta=\d{4}-\d\d-\d\d&estado=Vencido$/.test(l.ruta)),
+    p.llamadas.some((l) =>
+      /^\/vencimientos\/calendario\?desde=\d{4}-\d\d-\d\d&hasta=\d{4}-\d\d-\d\d&por_dia=3&estado=Vencido$/.test(l.ruta),
+    ),
   );
   assert.equal(p.document.getElementById("seccion-calendario").hidden, false);
 });
@@ -335,7 +338,16 @@ const cliente = {
   direccion: null,
   estado: "Activo",
 };
+// En el orden por urgencia que entrega el servidor (GET /vencimientos?id_cliente=7&orden=urgencia): vencido, pendiente, cumplido.
 const vencDelCliente = [
+  {
+    id_vencimiento: 22,
+    id_cliente: 7,
+    razon_social_nombres: "Comercial Andina SAC",
+    tipo_obligacion: "Renta",
+    fecha_vencimiento: enDias(-3),
+    estado: "Vencido",
+  },
   {
     id_vencimiento: 21,
     id_cliente: 7,
@@ -344,14 +356,6 @@ const vencDelCliente = [
     fecha_vencimiento: enDias(6),
     estado: "Pendiente",
     observaciones: "Periodo 11/2026 (cronograma)",
-  },
-  {
-    id_vencimiento: 22,
-    id_cliente: 7,
-    razon_social_nombres: "Comercial Andina SAC",
-    tipo_obligacion: "Renta",
-    fecha_vencimiento: enDias(-3),
-    estado: "Vencido",
   },
   {
     id_vencimiento: 23,
@@ -363,18 +367,47 @@ const vencDelCliente = [
   },
 ];
 const expedientes = [
-  { id_expediente: 1, id_cliente: 7, nombre: "Declaraciones 2026", estado: "Abierto", fecha_creacion: "2026-01-10T10:00:00.000Z" },
-  { id_expediente: 2, id_cliente: 7, nombre: "Contratos", estado: "Cerrado", fecha_creacion: "2025-06-02T10:00:00.000Z" },
+  {
+    id_expediente: 1,
+    id_cliente: 7,
+    nombre: "Declaraciones 2026",
+    estado: "Abierto",
+    fecha_creacion: "2026-01-10T10:00:00.000Z",
+    total_documentos: 2,
+  },
+  {
+    id_expediente: 2,
+    id_cliente: 7,
+    nombre: "Contratos",
+    estado: "Cerrado",
+    fecha_creacion: "2025-06-02T10:00:00.000Z",
+    total_documentos: 0,
+  },
 ];
 const rutasFicha = {
   "GET /clientes/7": cliente,
-  "GET /vencimientos?id_cliente=7": vencDelCliente,
+  // El servidor filtra por id_cliente, ordena y pagina; las cifras salen de /vencimientos/resumen?id_cliente=7
+  "GET /vencimientos": vencDelCliente,
   "GET /clientes/7/expedientes": expedientes,
-  "GET /expedientes/1/documentos": [
-    { id_documento: 1, nombre_archivo: "igv_nov.pdf", tipo_documento: "Declaracion", fecha_subida: "2026-12-01T10:00:00.000Z" },
-    { id_documento: 2, nombre_archivo: "planilla.xlsx", tipo_documento: "Otro", fecha_subida: "2026-11-20T10:00:00.000Z" },
+  // Los documentos de todos los expedientes del cliente, el mas reciente primero (siempre paginados)
+  "GET /clientes/7/documentos": [
+    {
+      id_documento: 1,
+      id_expediente: 1,
+      expediente: "Declaraciones 2026",
+      nombre_archivo: "igv_nov.pdf",
+      tipo_documento: "Declaracion",
+      fecha_subida: "2026-12-01T10:00:00.000Z",
+    },
+    {
+      id_documento: 2,
+      id_expediente: 1,
+      expediente: "Declaraciones 2026",
+      nombre_archivo: "planilla.xlsx",
+      tipo_documento: "Otro",
+      fecha_subida: "2026-11-20T10:00:00.000Z",
+    },
   ],
-  "GET /expedientes/2/documentos": [],
 };
 
 async function abrirFicha({ rol = "Administrador", rutas = rutasFicha, consulta = "?id=7" } = {}) {
@@ -412,7 +445,11 @@ test("ficha: muestra los datos del cliente y las cifras de sus vencimientos", as
 test("ficha: pide solo los vencimientos de ese cliente y los ordena por urgencia", async () => {
   const p = await abrirFicha();
   await esperarHasta(() => filas(p.document, "tabla-ficha-venc").length === 3);
-  assert.ok(p.llamadas.some((l) => l.ruta === "/vencimientos?id_cliente=7"));
+  assert.ok(p.llamadas.some((l) => l.ruta === "/vencimientos?id_cliente=7&orden=urgencia&pagina=1&limite=10"));
+  assert.ok(
+    p.llamadas.some((l) => l.ruta === "/vencimientos/resumen?id_cliente=7"),
+    "las cifras las cuenta el servidor",
+  );
   assert.deepEqual(
     filas(p.document, "tabla-ficha-venc").map((f) => f.children[0].textContent),
     ["Renta", "IGV", "PLAME"],
@@ -437,7 +474,7 @@ test("ficha: lista los expedientes con su cantidad de documentos y todos los doc
 
 test("ficha: un cliente sin vencimientos, expedientes ni documentos lo explica en cada bloque", async () => {
   const p = await abrirFicha({
-    rutas: { "GET /clientes/7": cliente, "GET /vencimientos?id_cliente=7": [], "GET /clientes/7/expedientes": [] },
+    rutas: { "GET /clientes/7": cliente, "GET /vencimientos": [], "GET /clientes/7/expedientes": [] },
   });
   await esperarHasta(() => !p.document.getElementById("estado-ficha-doc").hidden);
   assert.match(textoDe(p, "estado-ficha-venc"), /no tiene vencimientos/);
@@ -445,19 +482,54 @@ test("ficha: un cliente sin vencimientos, expedientes ni documentos lo explica e
   assert.match(textoDe(p, "estado-ficha-doc"), /no tiene documentos/);
 });
 
-test("ficha: si falla la lectura de documentos de un expediente se avisa y el resto sigue a la vista", async () => {
-  const rutas = { ...rutasFicha, "GET /expedientes/2/documentos": { __status: 500, cuerpo: { mensaje: "Error" } } };
+test("ficha: si falla la lectura de los documentos lo dice en su bloque y el resto sigue a la vista", async () => {
+  const rutas = { ...rutasFicha, "GET /clientes/7/documentos": { __status: 500, cuerpo: { mensaje: "Error" } } };
   const p = await abrirFicha({ rutas });
+  await esperarHasta(() => !p.document.getElementById("estado-ficha-doc").hidden);
+  assert.match(textoDe(p, "estado-ficha-doc"), /No se pudo cargar la información/);
+  await esperarHasta(() => filas(p.document, "tabla-ficha-exp").length === 2);
+  assert.equal(filas(p.document, "tabla-ficha-venc").length, 3);
+});
+
+test("ficha: los vencimientos y los documentos se piden de a una pagina; las cifras cuentan todos", async () => {
+  const muchos = Array.from({ length: 23 }, (_, i) => ({
+    id_vencimiento: 100 + i,
+    id_cliente: 7,
+    razon_social_nombres: "Comercial Andina SAC",
+    tipo_obligacion: `Obligacion ${String(i + 1).padStart(2, "0")}`,
+    fecha_vencimiento: enDias(i + 1),
+    estado: "Pendiente",
+  }));
+  const docs = Array.from({ length: 12 }, (_, i) => ({
+    id_documento: i + 1,
+    id_expediente: 1,
+    expediente: "Declaraciones 2026",
+    nombre_archivo: `doc_${String(i + 1).padStart(2, "0")}.pdf`,
+    tipo_documento: "Otro",
+    fecha_subida: "2026-12-01T10:00:00.000Z",
+  }));
+  const p = await abrirFicha({ rutas: { ...rutasFicha, "GET /vencimientos": muchos, "GET /clientes/7/documentos": docs } });
+  await esperarHasta(() => filas(p.document, "tabla-ficha-venc").length === 10);
+  assert.equal(p.document.querySelectorAll("#ficha-cifras .num")[0].textContent, "23", "las cifras son de todos, no de la pagina");
+  assert.equal(textoDe(p, "paginador-ficha-venc-limite-resumen"), "Mostrando 1–10 de 23 vencimientos");
+  p.document.querySelector("#paginador-ficha-venc [data-paginador=siguiente]").click();
+  await esperarHasta(() => /Página 2 de 3/.test(textoDe(p, "paginador-ficha-venc-limite-pagina")));
+  assert.ok(p.llamadas.some((l) => l.ruta === "/vencimientos?id_cliente=7&orden=urgencia&pagina=2&limite=10"));
+  assert.equal(filas(p.document, "tabla-ficha-venc")[0].children[0].textContent, "Obligacion 11");
+
+  await esperarHasta(() => filas(p.document, "tabla-ficha-doc").length === 10);
+  assert.equal(textoDe(p, "paginador-ficha-doc-limite-resumen"), "Mostrando 1–10 de 12 documentos");
+  p.document.querySelector("#paginador-ficha-doc [data-paginador=siguiente]").click();
   await esperarHasta(() => filas(p.document, "tabla-ficha-doc").length === 2);
-  assert.equal(filas(p.document, "tabla-ficha-exp")[1].cells[2].textContent.trim(), "—");
-  assert.match(p.document.querySelector(".aviso").textContent, /No se pudieron leer los documentos/);
+  assert.ok(p.llamadas.some((l) => l.ruta === "/clientes/7/documentos?pagina=2&limite=10"));
+  assert.ok(!p.llamadas.some((l) => /\/expedientes\/\d+\/documentos/.test(l.ruta)), "ya no se piden los documentos de uno en uno");
 });
 
 test("ficha: 'Marcar cumplido' actualiza la tabla y las cifras", async () => {
   const vivos = vencDelCliente.map((v) => ({ ...v }));
   const rutas = {
     ...rutasFicha,
-    "GET /vencimientos?id_cliente=7": () => vivos.map((v) => ({ ...v })),
+    "GET /vencimientos": () => vivos.map((v) => ({ ...v })),
     "PATCH /vencimientos/22/estado": () => {
       vivos.find((v) => v.id_vencimiento === 22).estado = "Cumplido";
       return { mensaje: "ok" };

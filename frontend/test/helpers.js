@@ -33,6 +33,7 @@ function comoServidor(ruta, params, filas) {
   }
   if (params.get("rol")) r = r.filter((u) => u.rol === params.get("rol"));
   if (params.get("estado")) r = r.filter((f) => f.estado === params.get("estado"));
+  if (params.get("id_cliente")) r = r.filter((v) => String(v.id_cliente) === params.get("id_cliente"));
   if (params.get("desde")) r = r.filter((v) => String(v.fecha_vencimiento).slice(0, 10) >= params.get("desde"));
   if (params.get("hasta")) r = r.filter((v) => String(v.fecha_vencimiento).slice(0, 10) <= params.get("hasta"));
   const campos = {
@@ -79,7 +80,8 @@ function comoServidorBitacora(params, filas) {
 // los vencimientos se cuentan por estado (con los filtros estado, desde y hasta) y los "proximos 7 dias" son los Pendientes que
 // vencen entre hoy y dentro de 7 dias; la lista de alertas de la prueba se toma como las activas.
 function resumenComoServidor(ruta, params, rutas) {
-  const lista = rutas[`GET ${ruta === "/vencimientos/resumen" ? "/vencimientos" : "/alertas"}`];
+  const definida = rutas[`GET ${ruta === "/vencimientos/resumen" ? "/vencimientos" : "/alertas"}`];
+  const lista = typeof definida === "function" ? definida({}, params) : definida;
   if (!Array.isArray(lista)) return undefined;
   if (ruta === "/alertas/resumen") {
     const vencidas = lista.filter((a) => a.dias_restantes < 0).length;
@@ -99,6 +101,46 @@ function resumenComoServidor(ruta, params, rutas) {
   };
 }
 
+// GET /vencimientos/calendario se arma desde la lista de vencimientos de la prueba (como el servidor): por cada dia con vencimientos,
+// sus cifras y los primeros `por_dia` en el orden de la lista (la prueba los entrega ya en orden de urgencia).
+function calendarioComoServidor(params, rutas) {
+  const definida = rutas["GET /vencimientos"];
+  const lista = typeof definida === "function" ? definida({}, params) : definida;
+  if (!Array.isArray(lista)) return undefined;
+  const filas = comoServidor("/vencimientos", params, lista).filter((v) => {
+    const dia = String(v.fecha_vencimiento).slice(0, 10);
+    return dia >= params.get("desde") && dia <= params.get("hasta");
+  });
+  const porDia = Number(params.get("por_dia") || 3);
+  const dias = new Map();
+  filas.forEach((v) => {
+    const fecha = String(v.fecha_vencimiento).slice(0, 10);
+    if (!dias.has(fecha)) dias.set(fecha, { fecha, total: 0, pendientes: 0, vencidos: 0, cumplidos: 0, items: [] });
+    const d = dias.get(fecha);
+    d.total += 1;
+    if (v.estado === "Pendiente") d.pendientes += 1;
+    if (v.estado === "Vencido") d.vencidos += 1;
+    if (v.estado === "Cumplido") d.cumplidos += 1;
+    if (d.items.length < porDia)
+      d.items.push({
+        id_vencimiento: v.id_vencimiento,
+        id_cliente: v.id_cliente,
+        tipo_obligacion: v.tipo_obligacion,
+        estado: v.estado,
+        razon_social_nombres: v.razon_social_nombres,
+      });
+  });
+  return { dias: [...dias.values()].sort((a, b) => a.fecha.localeCompare(b.fecha)) };
+}
+
+// Los documentos de un cliente (GET /clientes/N/documentos) siempre responden paginados, como el servidor.
+function documentosDeClienteComoServidor(params, filas) {
+  const limite = Number(params.get("limite") || 25);
+  const pagina = Number(params.get("pagina") || 1);
+  const paginas = Math.max(1, Math.ceil(filas.length / limite));
+  return { datos: filas.slice((pagina - 1) * limite, pagina * limite), total: filas.length, pagina, limite, paginas };
+}
+
 // rutas: { "GET /clientes": datos | (opts, consulta) => datos, ... }  (la ruta es la que recibe apiFetch, sin /api)
 // Responde 404 a lo que no este definido. Cada llamada queda registrada en `llamadas`.
 function backendFalso(rutas) {
@@ -113,11 +155,16 @@ function backendFalso(rutas) {
     if (handler === undefined && metodo === "GET" && /^\/(vencimientos|alertas)\/resumen$/.test(ruta.split("?")[0])) {
       handler = resumenComoServidor(ruta.split("?")[0], new URLSearchParams(ruta.split("?")[1] || ""), rutas);
     }
+    if (handler === undefined && metodo === "GET" && ruta.split("?")[0] === "/vencimientos/calendario") {
+      handler = calendarioComoServidor(new URLSearchParams(ruta.split("?")[1] || ""), rutas);
+    }
     if (handler === undefined) {
       return { status: 404, ok: false, json: async () => ({ mensaje: "Recurso no encontrado" }) };
     }
     let data = typeof handler === "function" ? handler(opts, new URLSearchParams(ruta.split("?")[1] || "")) : handler;
-    if (metodo === "GET" && Array.isArray(data))
+    if (metodo === "GET" && Array.isArray(data) && /^\/clientes\/\d+\/documentos$/.test(sinQuery.slice(4)))
+      data = documentosDeClienteComoServidor(new URLSearchParams(ruta.split("?")[1] || ""), data);
+    else if (metodo === "GET" && Array.isArray(data))
       data = comoServidor(sinQuery.slice(4), new URLSearchParams(ruta.split("?")[1] || ""), data);
     if (data && data.__red) throw new TypeError("Failed to fetch"); // servidor inalcanzable
     if (data && data.__status) {

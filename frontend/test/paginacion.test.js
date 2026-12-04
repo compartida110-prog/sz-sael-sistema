@@ -228,13 +228,14 @@ test("calendario: exportar trae todos los vencimientos que cumplen los filtros",
   assert.equal(descargas[0].replace(/^﻿/, "").trim().split("\r\n").length, 131, "encabezado + 130 vencimientos");
 });
 
-test("calendario: las vistas Semana y Mes piden el rango visible completo, sin paginar", async () => {
+test("calendario: las vistas Semana y Mes piden las cifras del rango visible, no los vencimientos", async () => {
   const p = await abrirVencimientos(40);
   p.document.querySelector('[data-vista="mes"]').click();
   await esperarHasta(() => p.document.querySelector("#tabla-calendario [data-dia]"));
-  const q = ultimoPedido(p, "/vencimientos");
+  const q = ultimoPedido(p, "/vencimientos/calendario");
   assert.equal(q.has("pagina"), false);
   assert.equal(q.has("limite"), false);
+  assert.equal(q.get("por_dia"), "3");
   assert.match(q.get("desde"), /^\d{4}-\d\d-\d\d$/);
   assert.match(q.get("hasta"), /^\d{4}-\d\d-\d\d$/);
   assert.equal(p.document.getElementById("seccion-lista").hidden, true);
@@ -254,4 +255,102 @@ test("calendario: al pasar de pagina dos veces seguidas queda la ultima que se p
   await esperarHasta(() => /Página 3 de 3/.test(texto(p, "paginador-vencimientos-limite-pagina")));
   assert.equal(texto(p, "paginador-vencimientos-limite-resumen"), "Mostrando 51–60 de 60 vencimientos");
   assert.equal(filas(p.document, "tabla-vencimientos").length, 10);
+});
+
+// ---------- Detalle del dia, "+N mas" y lista de clientes con busqueda ----------
+function vencimientosDelMismoDia(n, dia) {
+  return Array.from({ length: n }, (_, i) => ({
+    id_vencimiento: i + 1,
+    id_cliente: i + 1,
+    razon_social_nombres: `Cliente ${String(i + 1).padStart(3, "0")}`,
+    tipo_obligacion: "IGV",
+    fecha_vencimiento: dia,
+    estado: "Pendiente",
+  }));
+}
+
+async function abrirMesConDia(n) {
+  const hoy = enDias(0);
+  const p = await abrirPagina("pages/vencimientos.html", {
+    rol: "Administrador",
+    rutas: { "GET /vencimientos": vencimientosDelMismoDia(n, hoy), "GET /clientes": [] },
+  });
+  await esperarHasta(() => filas(p.document, "tabla-vencimientos").length > 0);
+  p.document.querySelector('[data-vista="mes"]').click();
+  await esperarHasta(() => p.document.querySelector(`#tabla-calendario [data-dia="${hoy}"]`));
+  return { p, hoy };
+}
+
+test("mes: un dia con muchos vencimientos muestra tres en la celda con '+N mas' y su detalle se pagina de a diez", async () => {
+  const { p, hoy } = await abrirMesConDia(25);
+  const celda = p.document.querySelector(`#tabla-calendario [data-dia="${hoy}"]`);
+  assert.match(celda.getAttribute("aria-label"), /25 vencimientos$/);
+  const lista = celda.closest("td").querySelector(".cal-lista");
+  assert.equal(lista.querySelectorAll(".cal-chip").length, 3);
+  assert.equal(lista.querySelector(".cal-mas").textContent, "+22 más");
+
+  await esperarHasta(() => p.document.querySelectorAll("#detalle-dia .lista-venc__item").length === 10);
+  assert.equal(texto(p, "paginador-detalle-limite-resumen"), "Mostrando 1–10 de 25 vencimientos del día");
+  const q = ultimoPedido(p, "/vencimientos");
+  assert.equal(q.get("desde"), hoy);
+  assert.equal(q.get("hasta"), hoy);
+  assert.equal(q.get("limite"), "10");
+
+  p.document.querySelector("#paginador-detalle [data-paginador=siguiente]").click();
+  await esperarHasta(() => /Página 2 de 3/.test(texto(p, "paginador-detalle-limite-pagina")));
+  assert.equal(ultimoPedido(p, "/vencimientos").get("pagina"), "2");
+  assert.match(p.document.querySelector("#detalle-dia .lista-venc__item").textContent, /Cliente 011/);
+});
+
+test("mes: un dia con pocos vencimientos no muestra '+N mas' ni paginador en el detalle", async () => {
+  const { p, hoy } = await abrirMesConDia(3);
+  const lista = p.document.querySelector(`#tabla-calendario [data-dia="${hoy}"]`).closest("td").querySelector(".cal-lista");
+  assert.equal(lista.querySelector(".cal-mas"), null);
+  await esperarHasta(() => p.document.querySelectorAll("#detalle-dia .lista-venc__item").length === 3);
+  assert.equal(p.document.getElementById("paginador-detalle").hidden, true);
+});
+
+const clientesDelSelector = Array.from({ length: 80 }, (_, i) => ({
+  id_cliente: i + 1,
+  tipo_cliente: "Juridica",
+  razon_social_nombres: i === 70 ? "Zorro Andino SAC" : `Cliente ${String(i + 1).padStart(3, "0")}`,
+  numero_documento: String(20000000000 + i),
+  estado: "Activo",
+}));
+const opcionesDe = (p, id) => [...p.document.querySelectorAll(`#${id} option`)].map((o) => o.value);
+
+test("lista de clientes del formulario: trae solo 50, avisa que hay mas y se acota escribiendo (el servidor filtra)", async () => {
+  const p = await abrirPagina("pages/vencimientos.html", {
+    rol: "Administrador",
+    rutas: { "GET /vencimientos": vencimientosDe(3), "GET /clientes": clientesDelSelector },
+  });
+  await esperarHasta(() => opcionesDe(p, "v_id_cliente").length === 51);
+  const primero = ultimoPedido(p, "/clientes");
+  assert.equal(primero.get("limite"), "50");
+  assert.equal(primero.get("estado"), "Activo");
+  assert.match(texto(p, "ayuda-cliente-venc"), /Se muestran 50 de 80 clientes/);
+
+  cambiar(p, "v_buscar_cliente", "Zorro");
+  await esperarHasta(() => opcionesDe(p, "v_id_cliente").length === 2);
+  assert.equal(ultimoPedido(p, "/clientes").get("buscar"), "Zorro");
+  assert.deepEqual(opcionesDe(p, "v_id_cliente"), ["", "71"]);
+  assert.equal(texto(p, "ayuda-cliente-venc"), "");
+
+  cambiar(p, "v_buscar_cliente", "no-existe-nadie");
+  await esperarHasta(() => /Ningún cliente coincide/.test(texto(p, "ayuda-cliente-venc")));
+  assert.deepEqual(opcionesDe(p, "v_id_cliente"), [""]);
+});
+
+test("lista de clientes del formulario: el cliente elegido se conserva aunque la busqueda siguiente ya no lo incluya", async () => {
+  const p = await abrirPagina("pages/vencimientos.html", {
+    rol: "Administrador",
+    rutas: { "GET /vencimientos": vencimientosDe(3), "GET /clientes": clientesDelSelector },
+  });
+  await esperarHasta(() => opcionesDe(p, "v_id_cliente").length === 51);
+  const lista = p.document.getElementById("v_id_cliente");
+  lista.value = "3";
+  cambiar(p, "v_buscar_cliente", "Zorro");
+  await esperarHasta(() => opcionesDe(p, "v_id_cliente").includes("71"));
+  assert.equal(lista.value, "3", "sigue elegido el cliente de antes");
+  assert.deepEqual(opcionesDe(p, "v_id_cliente"), ["", "71", "3"]);
 });

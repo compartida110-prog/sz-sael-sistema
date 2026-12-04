@@ -26,10 +26,15 @@
 
       <div class="herramientas">
         <div class="campo campo--crece">
+          <label for="buscar-cliente">Buscar cliente</label>
+          <input type="search" id="buscar-cliente" maxlength="100" placeholder="Nombre o RUC" autocomplete="off" aria-describedby="ayuda-cliente-doc">
+        </div>
+        <div class="campo campo--crece">
           <label for="select-cliente">Cliente</label>
-          <select id="select-cliente">
+          <select id="select-cliente" aria-describedby="ayuda-cliente-doc">
             <option value="">Seleccione un cliente…</option>
           </select>
+          <span class="campo__ayuda" id="ayuda-cliente-doc" role="status"></span>
         </div>
         <button type="button" class="btn btn--secundario" id="btn-nuevo-expediente" disabled><span data-icono="mas" aria-hidden="true"></span>Nuevo expediente</button>
       </div>
@@ -121,6 +126,7 @@
   <script src="../js/iconos.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/ui.js"></script>
+  <script src="../js/selector_clientes.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/paginas/documentos.js"></script>
 </body>

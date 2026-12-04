@@ -110,12 +110,13 @@ test("bitacora: 'Sobre' nombra el tipo, lee el cambio de rol y lleva a la ficha 
 
 test("bitacora: las personas del filtro salen de los usuarios", async () => {
   const p = await abrirBitacora();
+  await esperarHasta(() => p.document.querySelectorAll("#f-persona option").length === 3);
   const opciones = [...p.document.querySelectorAll("#f-persona option")].map((o) => [o.value, o.textContent]);
   assert.deepEqual(opciones, [
     ["", "Todas"],
-    ["1", "Usuario de Prueba (prueba)"],
     ["2", "Maria <b>Quispe</b> (mquispe)"],
-  ]);
+    ["1", "Usuario de Prueba (prueba)"],
+  ]); // por nombre, como los entrega el servidor (orden=nombre-asc)
 });
 
 test("bitacora: persona, tipo, fechas y busqueda se piden al servidor y vuelven a la primera pagina", async () => {

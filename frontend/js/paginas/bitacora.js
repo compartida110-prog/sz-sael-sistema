@@ -213,7 +213,8 @@ function recargarDesdeLaPrimera() {
 async function cargarPersonas() {
   if (!esAdministrador()) return;
   try {
-    const usuarios = await apiFetch("/usuarios");
+    // De a 100 por consulta (el maximo del servidor), hasta traerlas todas: son las personas del estudio, no miles.
+    const usuarios = await traerTodasLasPaginas("/usuarios", new URLSearchParams({ orden: "nombre-asc" }));
     const lista = document.getElementById("f-persona");
     usuarios.forEach((u) => {
       const opt = document.createElement("option");
