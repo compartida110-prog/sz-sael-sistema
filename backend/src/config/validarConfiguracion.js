@@ -47,6 +47,13 @@ function validarConfiguracion(env = process.env, { exigirJwt = true } = {}) {
     errores.push(`PASSWORD_MAX_DIAS debe ser un numero entero, 0 o mayor (valor actual: "${env.PASSWORD_MAX_DIAS}").`);
   }
 
+  if (!vacio(env.LOG_FORMATO) && !["texto", "json"].includes(String(env.LOG_FORMATO))) {
+    errores.push(`LOG_FORMATO debe ser texto o json (valor actual: "${env.LOG_FORMATO}").`);
+  }
+  if (!vacio(env.LOG_PETICIONES) && !["true", "false"].includes(String(env.LOG_PETICIONES))) {
+    errores.push(`LOG_PETICIONES debe ser true o false (valor actual: "${env.LOG_PETICIONES}").`);
+  }
+
   if (!vacio(env.EXIGIR_MIGRACIONES) && !["true", "false"].includes(String(env.EXIGIR_MIGRACIONES))) {
     errores.push(`EXIGIR_MIGRACIONES debe ser true o false (valor actual: "${env.EXIGIR_MIGRACIONES}").`);
   }

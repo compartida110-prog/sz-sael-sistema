@@ -1,5 +1,6 @@
 # Integracion continua: en cada subida a master y en cada pull request se ejecutan las pruebas del backend y del
-# frontend y se comprueba el formato del frontend. No usa MySQL ni secretos: las pruebas simulan la base de datos.
+# frontend y se comprueba el formato del frontend. Esos trabajos no usan MySQL ni secretos: las pruebas simulan la base de datos.
+# El trabajo "base-real" levanta un MySQL descartable y prueba la API contra el SQL de verdad (ver test/bd_real.test.js).
 name: Pruebas
 
 on:
@@ -79,3 +80,54 @@ jobs:
         with:
           node-version: 22
       - run: npm audit --omit=dev --audit-level=high
+
+  # Prueba contra un MySQL de verdad (contenedor descartable, sin contrasena ni datos que importen): carga el script de la base,
+  # comprueba que las migraciones se apliquen sobre ella sin error y dos veces seguidas no cambien nada, y corre las pruebas de
+  # test/bd_real.test.js (estado calculado, JSON de la bitacora, cronograma, bloqueo por intentos).
+  # INFORMATIVO (no bloquea la subida) hasta su primera corrida verde en GitHub; entonces quitar "continue-on-error".
+  base-real:
+    name: Base de datos real (MySQL 8.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_NAME: sz_sael_gestion
+      JWT_SECRET: clave-solo-para-la-integracion-continua-0123456789
+      BD_REAL: "1"
+      BD_REAL_CONFIRMAR: sz_sael_gestion
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Crear la base con el script del proyecto
+        run: mysql -h 127.0.0.1 -u root < ../docs/modelo_base_datos.sql
+      - name: Aplicar las migraciones (deben pasar sobre la base recien creada)
+        run: npm run migrar
+      - name: Repetir las migraciones (no debe cambiar nada)
+        run: |
+          npm run migrar | tee salida.txt
+          grep -q "La base ya estaba al dia" salida.txt
+      - name: Pruebas contra la base real
+        run: npm test -- test/bd_real.test.js

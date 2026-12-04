@@ -12,6 +12,8 @@ const cronogramaRoutes = require("./routes/cronogramaRoutes");
 const usuariosRoutes = require("./routes/usuariosRoutes");
 const bitacoraRoutes = require("./routes/bitacoraRoutes");
 const { validarEntrada } = require("./middleware/validarEntrada");
+const { registroPeticiones } = require("./middleware/registroPeticiones");
+const log = require("./utils/log");
 const pool = require("./config/db");
 const { origenesPermitidos } = require("./config/cors");
 
@@ -30,6 +32,8 @@ if (process.env.TRUST_PROXY) {
   app.set("trust proxy", Number.isInteger(saltos) && saltos >= 0 ? saltos : process.env.TRUST_PROXY);
 }
 
+// Id de cada peticion (X-Request-Id) y, con LOG_PETICIONES=true, una linea de log por peticion. Va primero para cubrir todo lo demas.
+app.use(registroPeticiones);
 app.use(helmet());
 app.use(cors({ origin: origenesPermitidos() }));
 app.use(express.json());
@@ -53,7 +57,7 @@ app.get("/api/salud", async (req, res) => {
     ]);
     return res.json({ estado: "ok", bd: "ok", sistema });
   } catch (err) {
-    console.error("Salud: la base de datos no responde:", err.message);
+    log.error("Salud: la base de datos no responde", err);
     return res.status(503).json({ estado: "error", bd: "sin conexion", sistema });
   } finally {
     clearTimeout(temporizador);
@@ -87,7 +91,7 @@ app.use((err, req, res, next) => {
   if (Number.isInteger(err.status) && err.status >= 400 && err.status < 500) {
     return res.status(err.status).json({ mensaje: "Peticion invalida" });
   }
-  console.error("Error no controlado:", err);
+  log.error("Error no controlado", err);
   res.status(500).json({ mensaje: "Error interno del servidor" });
 });
 

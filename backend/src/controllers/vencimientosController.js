@@ -3,6 +3,7 @@ const { validarTexto, validarEntero, validarEnum, validarFecha, leerIdParam, aEn
 const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
+const log = require("../utils/log");
 
 // Largos maximos y valores permitidos = docs/modelo_base_datos.sql (tabla vencimientos_tributarios)
 const MAX = { tipo_obligacion: 100, observaciones: 255 };
@@ -75,7 +76,7 @@ async function listarVencimientos(req, res) {
     ]);
     return res.json(respuestaPaginada(rows, total, paginacion));
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar vencimientos" });
   }
 }
@@ -113,7 +114,7 @@ async function resumenVencimientos(req, res) {
       proximos_7_dias: Number(fila.proximos_7_dias),
     });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al resumir los vencimientos" });
   }
 }
@@ -160,7 +161,7 @@ async function crearVencimiento(req, res) {
     if (err.code === "ER_NO_REFERENCED_ROW_2") {
       return res.status(400).json({ mensaje: "El cliente indicado no existe" });
     }
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al crear el vencimiento" });
   } finally {
     if (conn) conn.release();
@@ -216,7 +217,7 @@ async function actualizarEstado(req, res) {
     );
     return res.json({ mensaje: "Estado actualizado" });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al actualizar el estado" });
   }
 }

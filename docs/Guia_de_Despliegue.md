@@ -96,6 +96,8 @@ Editar `.env` con los valores reales:
 | `LOGIN_USUARIO_MAX_INTENTOS_TOTAL` | Contrasenas incorrectas seguidas de un mismo usuario **desde cualquier direccion** antes de bloquearlo en todas (por defecto `25`; debe ser mayor que el anterior). Frena un ataque repartido entre muchas direcciones |
 | `LOGIN_USUARIO_BLOQUEO_MIN` | Minutos que dura cualquiera de los dos bloqueos (por defecto `15`). Un administrador puede levantarlos antes desde *Usuarios* |
 | `PASSWORD_MAX_DIAS` | Dias que dura una contrasena (por defecto `0` = nunca caduca; por ejemplo `90`). Al vencer, la persona puede ingresar pero solo para elegir una nueva en *Mi cuenta* (igual que con una provisional; la API responde 403 `CAMBIO_PASSWORD_OBLIGATORIO` con `motivo: "vencida"`). El plazo se cuenta desde el ultimo cambio o restablecimiento. Requiere la migracion 009 |
+| `LOG_FORMATO` | `texto` (por defecto) o `json`. Con `json` cada evento sale como una linea JSON (`fecha`, `nivel`, `mensaje`, `error`, y `id` y `ruta` de la peticion), lista para un recolector de logs (PM2, Docker, journald, Loki...) |
+| `LOG_PETICIONES` | `true` o `false` (por defecto `false`). Con `true` se escribe ademas una linea por peticion: metodo, ruta **sin parametros**, estado, milisegundos, usuario e IP. Nunca se escriben cuerpos, cabeceras ni tokens |
 | `EXIGIR_MIGRACIONES` | `true` o `false` (por defecto `false`). Al arrancar, la API siempre avisa si faltan migraciones de la base; con `true` ademas **no arranca** hasta que se apliquen (`npm run migrar`). Recomendado en produccion: evita levantar una version nueva sobre una base sin actualizar |
 | `TRUST_PROXY` | Numero de proxies de confianza delante de la API. **Con nginx poner `1`**; sin proxy dejarlo sin definir. Sin esto, el limite de intentos veria siempre la IP de nginx y todos los usuarios compartirian el mismo cupo |
 
@@ -159,7 +161,19 @@ pm2 save
 pm2 startup
 ```
 
+Los logs (`pm2 logs sz-sael-api`) salen en texto legible; con `LOG_FORMATO=json` y `LOG_PETICIONES=true` salen estructurados y cada respuesta lleva la cabecera `X-Request-Id`, que es el mismo `id` de las lineas de log de esa peticion: si una persona reporta un error, pida ese id y busquelo en el log.
+
 Verificar que responde: `curl http://localhost:4000/api/salud` debe devolver `{"estado":"ok", ...}`. Si MySQL no responde, devuelve `503` con `"bd":"sin conexion"`.
+
+### Vigilar que el sistema responda
+
+`npm run vigilar` (en `backend/`) pide `GET /api/salud` y sale con codigo `0` si la API **y la base de datos** responden, o `1` si no; imprime una sola linea (`OK ok (12 ms)` o `FALLO responde 503, base de datos: sin conexion (9 ms)`). Programelo **cada minuto** desde el Programador de tareas de Windows o desde cron:
+
+```
+* * * * * cd /ruta/al/proyecto/backend && ALERTA_WEBHOOK_URL="<direccion del aviso>" npm run vigilar >> /var/log/sz-sael-vigilar.log 2>&1
+```
+
+Con `ALERTA_WEBHOOK_URL` envia un mensaje (`{ "text": ..., "content": ... }`, lo aceptan Slack, Teams con webhook entrante, Discord y ntfy) **solo cuando el sistema cae** (tras `VIGILAR_FALLOS` fallos seguidos, por defecto 2, para que un tropiezo aislado no despierte a nadie) **y cuando se recupera**; no repite el aviso en cada corrida. La direccion del webhook es un secreto: va en la variable de entorno, no en el repositorio, y el script nunca la imprime. Otras variables: `API_URL` (por defecto `http://localhost:4000/api`), `VIGILAR_PLAZO_MS` (5000) y `VIGILAR_ARCHIVO` (donde recuerda el estado entre corridas). Un servicio externo de monitoreo (UptimeRobot, Healthchecks, etc.) que consulte `/api/salud` cumple lo mismo desde afuera, y es lo recomendable si el propio servidor se apaga (este script corre en el mismo equipo, asi que no avisa si todo el equipo cae).
 
 Para una revision rapida de todo el recorrido (login, clientes, vencimientos, alertas) con la API encendida, y **solo en una base de prueba**:
 

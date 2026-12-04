@@ -39,6 +39,8 @@ de integracion de los endpoints de login y clientes, levantando la app de Expres
 local y simulando la base de datos (mock de `pool.query`). No requieren una conexion real a MySQL.
 Las mismas pruebas corren solas en GitHub Actions en cada subida (`.github/workflows/pruebas.yml`, Node 20 y 22).
 
+**Pruebas contra una base real.** `test/bd_real.test.js` recorre la API con el SQL de verdad (estado calculado, fecha de cumplimiento, JSON de la bitacora, cronograma, bloqueo por intentos, cambio de contrasena) y comprueba que la base este al dia con las migraciones. No corre con `npm test` salvo que se pida: `BD_REAL=1` y `BD_REAL_CONFIRMAR=<nombre exacto de DB_NAME>` (la confirmacion evita apuntarla por descuido a la base de verdad). Escribe datos con el nombre "ZZ BD REAL" y al terminar borra lo que creo, incluidos los vencimientos que el cronograma haya generado para otros clientes; **usela solo en una base de pruebas**. En GitHub corre en el trabajo `base-real` sobre un MySQL 8.4 descartable: crea la base con `docs/modelo_base_datos.sql`, aplica `npm run migrar` (y lo repite para comprobar que no cambia nada, lo que detecta si el script y las migraciones se separan) y luego esas pruebas. Ese trabajo es informativo (no bloquea la subida) hasta su primera corrida verde.
+
 ## Endpoints principales
 
 | Metodo | Ruta | Descripcion | Roles permitidos |
@@ -145,6 +147,12 @@ principal, solo queda en el log del servidor.
 **Detalle de altas, bajas y cronograma.** Ademas de `{ antes, despues }` (cambios), el detalle puede ser `{ datos: {...} }`, una foto de lo que se creo o hizo: alta de cliente (tipo, nombre y documento; no telefono, correo ni direccion), baja de cliente (estado antes y despues), alta de vencimiento (cliente, obligacion y fecha), alta de usuario (nombre, correo y rol), baja/reactivacion de usuario (estado), alta de expediente y de documento (nombre y tipo; no la ruta del archivo) y carga, quitado y generacion del cronograma (obligacion y cantidades).
 
 **Antes y despues.** `registrarAccion(idUsuario, accion, entidad, detalle)` acepta un cuarto parametro opcional que se guarda en `bitacora.detalle` (columna `JSON`, migracion `005_bitacora_detalle_del_cambio.sql`). `diferencias(antes, despues, campos)` lo arma: **solo los campos que cambiaron**, y solo de una lista explicita por accion, de modo que una contrasena o un hash nunca puede entrar por descuido. Si nada cambio, la accion se anota sin detalle. Lo llevan hoy: actualizacion de cliente (nombre, telefono, correo, direccion, estado), cambio de estado de un vencimiento (el guardado, no el calculado) y, en usuarios, el cambio de rol y la edicion de nombre y correo. Para agregarlo a otra accion basta leer la fila antes del `UPDATE` y pasar `diferencias(...)` a `registrarAccion`. Quedan sin detalle: las altas, las bajas, el cronograma y las contrasenas.
+
+## Registro de eventos (logs) y monitoreo
+
+`src/utils/log.js` es el unico punto por donde sale el log del servidor (`log.info`, `log.warn`, `log.error`). Con `LOG_FORMATO=texto` (por defecto) escribe como `console.*`; con `json` escribe una linea JSON por evento: `{ fecha, nivel, mensaje, id, ruta, error: { nombre, mensaje, codigo, pila } }`. `src/middleware/registroPeticiones.js` (primero en la cadena de `app.js`) da a cada peticion un `id` propio (`crypto.randomUUID()`; **no** se acepta el que mande el cliente), lo devuelve en la cabecera `X-Request-Id` y lo guarda en un `AsyncLocalStorage`: cualquier `log.*` escrito mientras se atiende la peticion lleva ese `id` y su ruta, asi un 500 se une con su peticion. Con `LOG_PETICIONES=true` escribe ademas una linea al terminar cada peticion (`evento: "peticion"`, metodo, ruta sin query string, estado, milisegundos, usuario e IP; nivel `warn` en 4xx y `error` en 5xx). Nunca se escriben cuerpos, cabeceras, tokens ni parametros de la URL.
+
+`npm run vigilar` (`scripts/vigilar.js`) consulta `GET /api/salud`, sale con codigo 0/1 y, con `ALERTA_WEBHOOK_URL`, avisa al caer y al recuperarse (no en cada corrida). Ver la guia de despliegue para programarlo.
 
 ## Manejo de errores
 

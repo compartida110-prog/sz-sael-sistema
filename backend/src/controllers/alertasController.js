@@ -3,6 +3,7 @@ const { validarEnum, leerIdParam, primerError } = require("../utils/validaciones
 const { estadoCalculadoSql } = require("../utils/estadosVencimiento");
 const { registrarAccion } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
+const log = require("../utils/log");
 
 // Activa = pendiente de avisar: aun no se marco como enviada, el vencimiento no esta cumplido (no necesita aviso)
 // y ya entro en su ventana de anticipacion. Marcar una alerta como enviada la saca de las activas.
@@ -61,7 +62,7 @@ async function listarAlertas(req, res) {
     ]);
     return res.json(respuestaPaginada(rows.map(aRespuesta), total, paginacion));
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar alertas" });
   }
 }
@@ -78,7 +79,7 @@ async function resumenAlertas(req, res) {
     const vencidas = Number(fila.vencidas);
     return res.json({ activas: activasTotal, por_vencer: activasTotal - vencidas, vencidas });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al resumir las alertas" });
   }
 }
@@ -98,7 +99,7 @@ async function marcarEnviada(req, res) {
     registrarAccion(req.usuario.id_usuario, "Alerta marcada como enviada", `alerta:${id}`);
     return res.json({ mensaje: "Alerta marcada como enviada" });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al actualizar la alerta" });
   }
 }

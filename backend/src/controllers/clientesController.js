@@ -3,6 +3,7 @@ const { esCorreoValido, esNumeroDocumentoValido } = require("../utils/validadore
 const { validarTexto, validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
 const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
+const log = require("../utils/log");
 
 // Largos maximos = columnas de docs/modelo_base_datos.sql (tabla clientes)
 const TIPOS_CLIENTE = ["Natural", "Juridica"];
@@ -66,7 +67,7 @@ async function listarClientes(req, res) {
     const [rows] = await pool.query(`${columnas}${desde}${ordenar} LIMIT ? OFFSET ?`, [...params, paginacion.limite, paginacion.desplazamiento]);
     return res.json(respuestaPaginada(rows, total, paginacion));
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar clientes" });
   }
 }
@@ -85,7 +86,7 @@ async function obtenerCliente(req, res) {
     }
     return res.json(rows[0]);
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al obtener el cliente" });
   }
 }
@@ -133,7 +134,7 @@ async function crearCliente(req, res) {
     if (err.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ mensaje: "Ya existe un cliente con ese numero de documento" });
     }
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al crear el cliente" });
   }
 }
@@ -196,7 +197,7 @@ async function actualizarCliente(req, res) {
     );
     return res.json({ mensaje: "Cliente actualizado" });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al actualizar el cliente" });
   }
 }
@@ -216,7 +217,7 @@ async function eliminarCliente(req, res) {
     registrarAccion(req.usuario.id_usuario, "Baja de cliente", `cliente:${id}`, diferencias({ estado: estadoAntes }, { estado: "Inactivo" }, ["estado"]));
     return res.json({ mensaje: "Cliente dado de baja" });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al dar de baja al cliente" });
   }
 }

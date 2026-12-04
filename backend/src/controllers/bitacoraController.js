@@ -2,6 +2,7 @@ const pool = require("../config/db");
 const { validarTexto, validarEnum, validarEntero, validarFecha, aEntero, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
 const { LIMITE_POR_DEFECTO, leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
+const log = require("../utils/log");
 
 // Tipos de registro que se pueden filtrar (?entidad=): coinciden con el prefijo de entidad_afectada ("cliente:12").
 const ENTIDADES = ["cliente", "vencimiento", "alerta", "cronograma", "usuario", "expediente", "exportacion"];
@@ -84,7 +85,7 @@ async function listarBitacora(req, res) {
     );
     return res.json(respuestaPaginada(rows.map(conDetalle), total, paginacion));
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar la bitacora" });
   }
 }

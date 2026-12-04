@@ -2,6 +2,7 @@ const pool = require("../config/db");
 const { validarTexto, validarEntero, validarFecha, aEntero, primerError } = require("../utils/validaciones");
 const { registrarAccion } = require("../utils/bitacora");
 const { leerPeriodo, validarPeriodo, normalizarFechas, observacionGenerada } = require("../utils/cronograma");
+const log = require("../utils/log");
 
 const MAX_OBLIGACION = 100; // = vencimientos_tributarios.tipo_obligacion (la generacion copia este texto)
 
@@ -23,7 +24,7 @@ async function listarCronograma(req, res) {
     const [rows] = await pool.query(sql, params);
     return res.json(rows);
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar el cronograma" });
   }
 }
@@ -54,7 +55,7 @@ async function guardarCronograma(req, res) {
     });
     return res.status(201).json({ guardadas: filas.length });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al guardar el cronograma" });
   }
 }
@@ -81,7 +82,7 @@ async function quitarCronograma(req, res) {
     });
     return res.json({ eliminadas: result.affectedRows });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al quitar las fechas del cronograma" });
   }
 }
@@ -172,7 +173,7 @@ async function generarVencimientos(req, res) {
     return res.status(201).json({ simulado: false, creados, ...resumen, por_crear: 0, ya_existian: candidatos.length - creados });
   } catch (err) {
     if (conn) await conn.rollback().catch(() => {});
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al generar los vencimientos del cronograma" });
   } finally {
     if (conn) conn.release();

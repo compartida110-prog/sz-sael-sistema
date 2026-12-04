@@ -1,6 +1,7 @@
 const pool = require("../config/db");
 const { registrarAccion } = require("../utils/bitacora");
 const { validarTexto, validarEnum, leerIdParam, primerError } = require("../utils/validaciones");
+const log = require("../utils/log");
 
 // Largos maximos y valores permitidos = docs/modelo_base_datos.sql (tablas expedientes y documentos)
 const MAX = { nombre: 150, descripcion: 255, nombre_archivo: 200, ruta_archivo: 255 };
@@ -17,7 +18,7 @@ async function listarPorCliente(req, res) {
     );
     return res.json(rows);
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar expedientes" });
   }
 }
@@ -50,7 +51,7 @@ async function crearExpediente(req, res) {
     if (err.code === "ER_NO_REFERENCED_ROW_2") {
       return res.status(404).json({ mensaje: "El cliente no existe" });
     }
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al crear el expediente" });
   }
 }
@@ -68,7 +69,7 @@ async function listarDocumentos(req, res) {
     registrarAccion(req.usuario.id_usuario, "Consulta de documentos del expediente", `expediente:${id}`, { datos: { documentos: rows.length } });
     return res.json(rows);
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar documentos" });
   }
 }
@@ -102,7 +103,7 @@ async function registrarDocumento(req, res) {
     if (err.code === "ER_NO_REFERENCED_ROW_2") {
       return res.status(404).json({ mensaje: "El expediente no existe" });
     }
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al registrar el documento" });
   }
 }

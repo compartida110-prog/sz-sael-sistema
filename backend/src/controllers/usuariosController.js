@@ -6,6 +6,7 @@ const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 const { crearUsuario, errorDePassword, ROLES_VALIDOS, costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
+const log = require("../utils/log");
 
 // Largos maximos = columnas de docs/modelo_base_datos.sql (tabla usuarios)
 const MAX = { nombres_apellidos: 150, correo: 120, usuario: 50 };
@@ -66,7 +67,7 @@ async function listarUsuarios(req, res) {
     const [rows] = await pool.query(`${columnas}${desde}${ordenar} LIMIT ? OFFSET ?`, [...params, paginacion.limite, paginacion.desplazamiento]);
     return res.json(respuestaPaginada(rows.map(aPublico), total, paginacion));
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al listar usuarios" });
   }
 }
@@ -108,7 +109,7 @@ async function crearUsuarioNuevo(req, res) {
     return res.status(201).json({ id_usuario, mensaje: "Usuario creado. Debera elegir su propia contrasena al ingresar." });
   } catch (err) {
     if (err.duplicado) return res.status(409).json({ mensaje: err.message });
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al crear el usuario" });
   }
 }
@@ -181,7 +182,7 @@ async function actualizarUsuario(req, res) {
     return res.json({ mensaje: "Usuario actualizado" });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") return res.status(409).json({ mensaje: "Ya existe un usuario con ese correo" });
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al actualizar el usuario" });
   }
 }
@@ -211,7 +212,7 @@ async function restablecerPassword(req, res) {
     registrarAccion(req.usuario.id_usuario, "Contrasena de usuario restablecida", `usuario:${actual.usuario}`);
     return res.json({ mensaje: "Contrasena restablecida. El usuario debera elegir una nueva al ingresar." });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al restablecer la contrasena" });
   }
 }
@@ -229,7 +230,7 @@ async function desbloquearUsuario(req, res) {
     registrarAccion(req.usuario.id_usuario, "Usuario desbloqueado", `usuario:${actual.usuario}`);
     return res.json({ mensaje: "Usuario desbloqueado" });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al desbloquear el usuario" });
   }
 }
@@ -271,7 +272,7 @@ async function cambiarMiPassword(req, res) {
     });
     return res.json({ mensaje: "Contrasena actualizada", token });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al cambiar la contrasena" });
   }
 }

@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const log = require("./log");
 
 // Registra una accion en la bitacora de auditoria.
 // detalle (opcional): lo que cambio, normalmente { antes: {...}, despues: {...} } de utils/bitacora.diferencias; se guarda como JSON.
@@ -17,7 +18,7 @@ async function registrarAccion(idUsuario, accion, entidadAfectada, detalle) {
       [idUsuario, accion, entidadAfectada || null]
     );
   } catch (err) {
-    console.error("No se pudo registrar en bitacora:", err.message);
+    log.error("No se pudo registrar en bitacora", err);
   }
 }
 

@@ -5,6 +5,7 @@ const { costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
 const { sqlPasswordVencida } = require("../utils/caducidad");
 const { maxIntentosPorUsuario, maxIntentosTotales, minutosDeBloqueo } = require("../utils/bloqueo");
+const log = require("../utils/log");
 
 // Hash de una clave que nadie conoce. Cuando el usuario no existe o esta inactivo se compara contra este hash,
 // para que la respuesta tarde lo mismo que con un usuario real y no se pueda saber por el tiempo cuales existen.
@@ -132,7 +133,7 @@ async function login(req, res) {
       },
     });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al iniciar sesion" });
   }
 }
@@ -146,7 +147,7 @@ async function logout(req, res) {
     registrarAccion(req.usuario.id_usuario, "Cierre de sesion", `usuario:${req.usuario.usuario}`);
     return res.json({ mensaje: "Sesion cerrada" });
   } catch (err) {
-    console.error(err);
+    log.error("Error al atender la peticion", err);
     return res.status(500).json({ mensaje: "Error al cerrar la sesion" });
   }
 }
