@@ -169,8 +169,66 @@ test("base real: flujo completo de la API contra MySQL", { skip: razonDeOmitir }
     assert.equal((await api(null, "POST", "/auth/login", { usuario, password: clave })).s, 200, "otro usuario no se ve afectado");
   });
 
+  await t.test("sesiones: renovar, listar, cerrar una sola (las otras siguen) y vencer por el limite absoluto", async () => {
+    const entrar = async () => (await api(null, "POST", "/auth/login", { usuario, password: clave })).j.token;
+    const a = await entrar();
+    const b = await entrar();
+    const idDe = (tk) => JSON.parse(Buffer.from(tk.split(".")[1], "base64url").toString()).sid;
+    assert.match(idDe(a), /^[0-9a-f]{32}$/);
+    assert.notEqual(idDe(a), idDe(b));
+
+    const lista = await api(a, "GET", "/auth/sesiones");
+    assert.equal(lista.s, 200);
+    const propias = lista.j.filter((s) => [idDe(a), idDe(b)].includes(s.id_sesion));
+    assert.equal(propias.length, 2, "las dos sesiones aparecen");
+    assert.deepEqual(propias.map((s) => [s.id_sesion === idDe(a), s.actual]).filter(([esA, actual]) => esA !== actual), [], "marca la actual");
+
+    // Renovar: otro token de la misma sesion, que sigue valiendo (el anterior tambien, hasta vencer)
+    const renovado = await api(a, "POST", "/auth/renovar");
+    assert.equal(renovado.s, 200, JSON.stringify(renovado.j));
+    assert.equal(idDe(renovado.j.token), idDe(a));
+    assert.equal((await api(renovado.j.token, "GET", "/clientes")).s, 200);
+
+    // Cerrar la sesion de b desde a: b deja de valer, a sigue
+    assert.equal((await api(a, "DELETE", `/auth/sesiones/${idDe(b)}`)).s, 200);
+    const cerrada = await api(b, "GET", "/clientes");
+    assert.deepEqual([cerrada.s, cerrada.j.codigo], [401, "SESION_REVOCADA"]);
+    assert.equal((await api(a, "GET", "/clientes")).s, 200);
+    assert.equal((await api(a, "DELETE", `/auth/sesiones/${idDe(b)}`)).s, 404, "ya estaba cerrada");
+    assert.equal((await api(a, "DELETE", `/auth/sesiones/${"0".repeat(32)}`)).s, 404, "una que no existe");
+
+    // Una sesion ajena no se puede cerrar: la de otro usuario (el de la prueba de bloqueo) responde 404 como si no existiera
+    const [[{ ajena }]] = await pool.query("SELECT COALESCE(MAX(id_sesion), '') AS ajena FROM sesiones WHERE id_usuario <> ? AND revocada = 0", [alta.id_usuario]);
+    if (ajena) {
+      assert.equal((await api(a, "DELETE", `/auth/sesiones/${ajena}`)).s, 404);
+      const [[{ sigue }]] = await pool.query("SELECT revocada = 0 AS sigue FROM sesiones WHERE id_sesion = ?", [ajena]);
+      assert.equal(Number(sigue), 1, "la sesion de otra persona quedo intacta");
+    }
+
+    // Salir cierra solo esta sesion
+    const c = await entrar();
+    assert.equal((await api(c, "POST", "/auth/logout")).s, 200);
+    assert.equal((await api(c, "GET", "/clientes")).s, 401);
+    assert.equal((await api(a, "GET", "/clientes")).s, 200, "las demas siguen");
+
+    // Limite absoluto: una sesion cuya hora de vencimiento ya paso no vale ni se renueva
+    await pool.query("UPDATE sesiones SET expira_en = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE id_sesion = ?", [idDe(a)]);
+    const vencida = await api(a, "POST", "/auth/renovar");
+    assert.deepEqual([vencida.s, vencida.j.codigo], [401, "SESION_VENCIDA"]);
+
+    // Cerrar las demas: deja viva solo la actual
+    const d = await entrar();
+    const e = await entrar();
+    const otras = await api(d, "DELETE", "/auth/sesiones");
+    assert.equal(otras.s, 200);
+    assert.ok(otras.j.cerradas >= 1);
+    assert.equal((await api(e, "GET", "/clientes")).s, 401);
+    assert.equal((await api(d, "GET", "/clientes")).s, 200);
+  });
+
   await t.test("cambiar la contrasena cierra la sesion anterior y reinicia el plazo de caducidad", async () => {
     const nueva = `Nw9-${crypto.randomBytes(8).toString("hex")}-p`;
+    token = (await api(null, "POST", "/auth/login", { usuario, password: clave })).j.token; // la prueba anterior cerro las demas sesiones
     const r = await api(token, "PATCH", "/usuarios/yo/password", { password_actual: clave, password_nueva: nueva });
     assert.equal(r.s, 200, JSON.stringify(r.j));
     assert.equal((await api(token, "GET", "/clientes")).s, 401, "el token anterior ya no vale");

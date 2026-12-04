@@ -47,6 +47,11 @@ function validarConfiguracion(env = process.env, { exigirJwt = true } = {}) {
     errores.push(`PASSWORD_MAX_DIAS debe ser un numero entero, 0 o mayor (valor actual: "${env.PASSWORD_MAX_DIAS}").`);
   }
 
+  // SESION_MAX_HORAS: horas que dura una sesion desde el ingreso aunque se renueve el token (por defecto 72).
+  if (!vacio(env.SESION_MAX_HORAS) && !(/^\d+$/.test(String(env.SESION_MAX_HORAS).trim()) && Number(env.SESION_MAX_HORAS) >= 1)) {
+    errores.push(`SESION_MAX_HORAS debe ser un numero entero de horas, 1 o mayor (valor actual: "${env.SESION_MAX_HORAS}").`);
+  }
+
   if (!vacio(env.LOG_FORMATO) && !["texto", "json"].includes(String(env.LOG_FORMATO))) {
     errores.push(`LOG_FORMATO debe ser texto o json (valor actual: "${env.LOG_FORMATO}").`);
   }

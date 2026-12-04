@@ -71,6 +71,8 @@ del repositorio (`backend/`, `frontend/`, `docs/modelo_base_datos.sql`).
 > 
 > **`009_caducidad_de_contrasenas.sql` es obligatoria** en una base anterior: agrega `usuarios.password_cambiada_en`, que la API escribe al cambiar o restablecer una contrasena (con `PASSWORD_MAX_DIAS` en 0 la caducidad esta apagada, pero la columna se escribe igual). **Aplicarla antes de arrancar la version nueva de la API.** Los usuarios existentes quedan con la fecha de ese dia: el plazo de todos empieza a contar desde la migracion.
 
+> **`010_sesiones_renovables.sql` es obligatoria** en una base anterior: crea la tabla `sesiones`, que el inicio de sesion y cada peticion autenticada consultan (sin ella, nadie puede ingresar). **Aplicarla antes de arrancar la version nueva de la API** (`npm run migrar` ya la incluye). Es segura de repetir y no toca datos. Las sesiones abiertas antes de actualizar siguen valiendo hasta que venzan (8 horas como maximo) y se cambian por una sesion nueva en la primera renovacion.
+
 ## 3. Backend
 
 ```
@@ -88,7 +90,8 @@ Editar `.env` con los valores reales:
 | `DB_USER`, `DB_PASSWORD` | Usuario `sz_sael` y la contrasena creados en el paso 2. **No dejar `root`**: el backend no debe conectarse con la cuenta administradora de MySQL |
 | `DB_NAME` | `sz_sael_gestion` |
 | `JWT_SECRET` | **Cadena larga y aleatoria**. Nunca dejar el valor de ejemplo |
-| `JWT_EXPIRES_IN` | Duracion de la sesion (por defecto `8h`) |
+| `JWT_EXPIRES_IN` | Duracion de cada token (por defecto `8h`). El navegador lo renueva solo mientras se usa el sistema (al pasar la mitad de su vida) |
+| `SESION_MAX_HORAS` | Limite absoluto de una sesion desde el ingreso, aunque se renueve (por defecto `72`). Pasado el limite hay que volver a escribir la contrasena. Entero de 1 o mas |
 | `CORS_ORIGIN` | Origenes del frontend que pueden llamar a la API desde el navegador, separados por comas y sin `/` final (por ejemplo `https://sistema.tu-dominio.com`). **Nunca `*`**. Si no se define, solo se acepta `http://localhost:8080` y `http://127.0.0.1:8080`. **No hace falta** si nginx publica el frontend y `/api` en el mismo dominio (como en el paso 4). Para probar en la PC con `npm start` del frontend, usar `http://localhost:5500` |
 | `LOGIN_MAX_INTENTOS` | Intentos de inicio de sesion **fallidos** permitidos por direccion IP en cada ventana (por defecto `10`). Pasado el limite la API responde 429 |
 | `LOGIN_VENTANA_MIN` | Duracion de esa ventana en minutos (por defecto `15`) |

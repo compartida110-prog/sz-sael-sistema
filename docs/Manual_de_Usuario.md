@@ -8,7 +8,7 @@ Sistema Web de Gestion de Clientes y Expedientes Tributarios — GRUPO S & Z SAE
 2. Escribir el **usuario** y la **contrasena** entregados por el administrador y pulsar *Iniciar sesion*.
 3. Tras **5 contrasenas incorrectas seguidas** de un mismo usuario **desde un mismo equipo**, se **bloquea 15 minutos desde ese equipo** (aunque despues escriba la clave correcta) y el sistema lo dice con los minutos que faltan ("Demasiados intentos fallidos desde este equipo"); desde otro equipo el usuario sigue entrando con normalidad, de modo que nadie puede dejarlo fuera a proposito. Si hubo muchos intentos fallidos (25) desde distintos equipos, el usuario se bloquea en todos ("Usuario bloqueado por demasiados intentos fallidos"). Un administrador puede levantar el bloqueo antes desde *Usuarios*. Si los datos son incorrectos aparece "Credenciales invalidas" (por seguridad el mensaje es el mismo cuando el usuario no existe, esta inactivo o la clave es otra). Tras varios intentos fallidos seguidos aparece "Demasiados intentos, intente mas tarde": espere unos minutos antes de volver a probar.
 4. La sesion dura 8 horas. Al vencer (o si el administrador da de baja su usuario), el sistema vuelve solo a la pantalla de ingreso y muestra un aviso: "Su sesion expiro. Inicie sesion de nuevo."
-5. Para salir, pulsar **Salir** en la barra superior (arriba a la derecha, junto a su nombre y rol). **Salir cierra todas sus sesiones abiertas**, tambien las de otros equipos: si tenia el sistema abierto en otro lado, tendra que ingresar de nuevo alli.
+5. Para salir, pulsar **Salir** en la barra superior (arriba a la derecha, junto a su nombre y rol). **Salir cierra la sesion de ese equipo**; si tenia el sistema abierto en otro lado, esa otra sesion sigue abierta (se puede cerrar desde [Mi cuenta](#12-mi-cuenta-y-contrasena), *Sesiones abiertas*). Mientras trabaja, el sistema renueva su sesion solo: no hace falta volver a escribir la contrasena durante el dia; al cabo de 3 dias desde el ingreso (el plazo lo define el administrador del sistema) se pide de nuevo.
 6. **Contrasena provisional**: la que entrega el administrador al crear su usuario (o al restablecerla) es solo para el primer ingreso. Al entrar, el sistema lo lleva a [Mi cuenta](#12-mi-cuenta-y-contrasena) y mantiene cerrado el resto hasta que elija una contrasena propia.
 
 ## 2. Roles y permisos
@@ -121,7 +121,8 @@ Las fechas del cronograma las ingresa el estudio; el sistema no las trae de SUNA
 | "La contrasena actual no es correcta" al cambiarla | Revisar mayusculas y la contrasena que esta usando hoy; si la olvido, el administrador la restablece desde *Usuarios*. |
 | "Demasiados intentos fallidos desde este equipo" al ingresar | Esperar los minutos que indica, o ingresar desde otro equipo; un administrador tambien puede desbloquearlo (*Usuarios*, *Desbloquear*). |
 | "Usuario bloqueado por demasiados intentos fallidos" al ingresar | Esperar los minutos que indica, o pedir a un administrador que lo desbloquee (*Usuarios*, *Desbloquear*). |
-| "Su sesion se cerro (cambio la contrasena o salio desde otro equipo)" | Fue un cierre de sesion hecho a proposito (Salir, cambio o restablecimiento de contrasena, baja); volver a ingresar. |
+| "Su sesion se cerro (cambio la contrasena o salio desde otro equipo)" | Fue un cierre de sesion hecho a proposito (Salir, cierre desde *Mi cuenta*, cambio o restablecimiento de contrasena, baja); volver a ingresar. |
+| "Su sesion llego a su duracion maxima" | La sesion tiene un limite de dias aunque se use todos los dias; volver a ingresar con su contrasena. |
 | Olvido de contrasena | Pedir al administrador que la restablezca (*Usuarios*, *Restablecer contrasena*); recibira una provisional. |
 
 ## 10. Soporte
@@ -141,6 +142,8 @@ Luis Mario Escalante Marca (backend y base de datos) y Rodrigo Betuel Quispe Cha
 1. Escribir la **contrasena actual**, la **nueva** y repetir la nueva. *Mostrar contrasenas* deja ver lo escrito.
 2. La nueva debe tener **al menos 8 y como maximo 72 caracteres**, ser distinta de la actual y no contener su nombre de usuario. Tampoco se aceptan claves **demasiado conocidas** (123456, password, contrasena2026, el nombre del estudio...) ni **demasiado simples** (aaaaaaaa, 12345678, qwertyui); el sistema lo explica junto al campo. Una frase con varias palabras y un numero (por ejemplo, *tomate-azul-77*) funciona bien. Cada problema aparece junto a su campo; si la actual es incorrecta, el error sale en ese campo y la sesion sigue abierta.
 3. Al guardar aparece "Contrasena actualizada". La proxima vez se ingresa con la nueva. Por seguridad, **cambiar la contrasena cierra las demas sesiones abiertas** de su usuario (la de este equipo sigue abierta); quien conociera la clave anterior queda fuera.
+
+Mas abajo, *Sesiones abiertas* lista los equipos donde su usuario tiene el sistema abierto (navegador, direccion IP, cuando ingreso y su ultima actividad) y marca el actual con *Este equipo*. **Cerrar** termina la sesion de otro equipo (por ejemplo, la de una computadora compartida que dejo abierta) y **Cerrar las demas** deja abierta solo la de este equipo. Si no reconoce una sesion, cierrela y cambie su contrasena.
 
 Si ingreso con una **contrasena provisional**, un aviso arriba lo indica, el menu solo muestra *Mi cuenta* y cualquier otra direccion lo devuelve aqui. Al cambiarla, el sistema lo lleva al panel principal.
 

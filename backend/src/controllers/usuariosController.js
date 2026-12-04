@@ -6,6 +6,7 @@ const { registrarAccion, diferencias } = require("../utils/bitacora");
 const { leerPaginacion, respuestaPaginada, leerOrden } = require("../utils/paginacion");
 const { crearUsuario, errorDePassword, ROLES_VALIDOS, costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
+const { crearSesion } = require("../utils/sesiones");
 const log = require("../utils/log");
 
 // Largos maximos = columnas de docs/modelo_base_datos.sql (tabla usuarios)
@@ -264,11 +265,15 @@ async function cambiarMiPassword(req, res) {
     );
     const [vigente] = await pool.query("SELECT version_sesion FROM usuarios WHERE id_usuario = ? LIMIT 1", [req.usuario.id_usuario]);
     registrarAccion(req.usuario.id_usuario, "Cambio de contrasena propio", `usuario:${fila.usuario}`);
+    // La sesion de antes ya no vale (cambio la version): esta persona sigue con una sesion nueva y su token.
+    const version = vigente[0] ? vigente[0].version_sesion : 0;
+    const sid = await crearSesion(req, req.usuario.id_usuario, version);
     const token = firmarToken({
       id_usuario: req.usuario.id_usuario,
       usuario: req.usuario.usuario,
       rol: req.usuario.rol,
-      version_sesion: vigente[0] ? vigente[0].version_sesion : 0,
+      version_sesion: version,
+      sid,
     });
     return res.json({ mensaje: "Contrasena actualizada", token });
   } catch (err) {

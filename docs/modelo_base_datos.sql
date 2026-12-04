@@ -61,6 +61,26 @@ CREATE TABLE intentos_login (
 );
 
 -- -------------------------------------------------------------------------
+-- Tabla: sesiones
+-- Una fila por inicio de sesion (migracion 010): permite renovar el token y cerrar una sola sesion.
+-- Cambiar la contrasena o dar de baja sigue cerrando todas (sube usuarios.version_sesion).
+-- -------------------------------------------------------------------------
+CREATE TABLE sesiones (
+  id_sesion        CHAR(32) NOT NULL PRIMARY KEY,
+  id_usuario       INT NOT NULL,
+  version_sesion   INT NOT NULL DEFAULT 0 COMMENT 'usuarios.version_sesion al abrirla',
+  creada_en        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ultima_actividad DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expira_en        DATETIME NOT NULL COMMENT 'limite absoluto de la sesion',
+  ip               VARCHAR(45) NULL,
+  equipo           VARCHAR(120) NULL COMMENT 'navegador (User-Agent recortado)',
+  revocada         TINYINT(1) NOT NULL DEFAULT 0,
+  KEY idx_sesiones_usuario (id_usuario, revocada),
+  KEY idx_sesiones_expira (expira_en),
+  CONSTRAINT fk_sesiones_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE
+);
+
+-- -------------------------------------------------------------------------
 -- Tabla: clientes
 -- -------------------------------------------------------------------------
 CREATE TABLE clientes (

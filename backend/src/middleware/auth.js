@@ -37,6 +37,15 @@ function crearAutenticador({ permitirClaveInicial }) {
       if ((payload.sv || 0) !== (actual.version_sesion || 0)) {
         return res.status(401).json({ mensaje: "Sesion cerrada: vuelva a iniciar sesion", codigo: "SESION_REVOCADA" });
       }
+      // Sesion (`sid`) cerrada desde Mi cuenta o por "Salir", o que ya paso su limite absoluto (SESION_MAX_HORAS). Un token sin `sid`
+      // es de antes de existir las sesiones y vale hasta que venza (8 horas como maximo).
+      if (payload.sid && !actual.sesion_vigente) {
+        const vencida = Boolean(actual.sesion_vencida);
+        return res.status(401).json({
+          mensaje: vencida ? "Sesion vencida: vuelva a iniciar sesion" : "Sesion cerrada: vuelva a iniciar sesion",
+          codigo: vencida ? "SESION_VENCIDA" : "SESION_REVOCADA",
+        });
+      }
       // Contrasena provisional o vencida (PASSWORD_MAX_DIAS): en ambos casos solo queda abierta la ruta para cambiarla.
       if ((actual.debe_cambiar_password || actual.password_vencida) && !permitirClaveInicial) {
         const vencida = !actual.debe_cambiar_password;
@@ -47,6 +56,7 @@ function crearAutenticador({ permitirClaveInicial }) {
         });
       }
       req.usuario = { id_usuario: actual.id_usuario, usuario: actual.usuario, rol: actual.rol };
+      req.sesion = { sid: typeof payload.sid === "string" ? payload.sid : null, version_sesion: actual.version_sesion || 0 };
       return next();
     } catch (err) {
       log.error("No se pudo verificar la sesion", err);

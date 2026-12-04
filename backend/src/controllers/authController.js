@@ -3,6 +3,7 @@ const pool = require("../config/db");
 const { registrarAccion } = require("../utils/bitacora");
 const { costoBcrypt } = require("../utils/usuarios");
 const { firmarToken } = require("../utils/token");
+const { crearSesion, ID_VALIDO } = require("../utils/sesiones");
 const { sqlPasswordVencida } = require("../utils/caducidad");
 const { maxIntentosPorUsuario, maxIntentosTotales, minutosDeBloqueo } = require("../utils/bloqueo");
 const log = require("../utils/log");
@@ -111,11 +112,13 @@ async function login(req, res) {
       await pool.query("DELETE FROM intentos_login WHERE id_usuario = ? AND ip = ?", [user.id_usuario, ip]);
     }
 
+    const sid = await crearSesion(req, user.id_usuario, user.version_sesion);
     const token = firmarToken({
       id_usuario: user.id_usuario,
       usuario: user.usuario,
       rol: user.nombre_rol,
       version_sesion: user.version_sesion,
+      sid,
     });
 
     registrarAccion(user.id_usuario, "Inicio de sesion", `usuario:${user.usuario}`);
@@ -139,11 +142,16 @@ async function login(req, res) {
 }
 
 // POST /api/auth/logout (con sesion, incluso con la contrasena inicial pendiente)
-// Cierra la sesion de verdad: sube la version de sesion y el token deja de valer en el servidor, no solo en el navegador.
-// Efecto: cierra TODAS las sesiones abiertas de ese usuario (por ejemplo, la de otro equipo).
+// Cierra la sesion de verdad en el servidor, no solo en el navegador: marca la sesion como cerrada y su token deja de valer.
+// Efecto: cierra SOLO esta sesion; las de otros equipos siguen abiertas (se cierran desde Mi cuenta, o cambiando la contrasena).
+// Un token de antes de existir las sesiones (sin `sid`) no tiene fila propia: se cierran todas las de la persona, como antes.
 async function logout(req, res) {
   try {
-    await pool.query("UPDATE usuarios SET version_sesion = version_sesion + 1 WHERE id_usuario = ?", [req.usuario.id_usuario]);
+    if (req.sesion && req.sesion.sid) {
+      await pool.query("UPDATE sesiones SET revocada = 1 WHERE id_sesion = ? AND id_usuario = ?", [req.sesion.sid, req.usuario.id_usuario]);
+    } else {
+      await pool.query("UPDATE usuarios SET version_sesion = version_sesion + 1 WHERE id_usuario = ?", [req.usuario.id_usuario]);
+    }
     registrarAccion(req.usuario.id_usuario, "Cierre de sesion", `usuario:${req.usuario.usuario}`);
     return res.json({ mensaje: "Sesion cerrada" });
   } catch (err) {
@@ -152,4 +160,80 @@ async function logout(req, res) {
   }
 }
 
-module.exports = { login, logout };
+// POST /api/auth/renovar (con sesion, incluso con la contrasena inicial pendiente)
+// Entrega un token nuevo para la MISMA sesion sin pedir la contrasena. La sesion tiene un limite absoluto (SESION_MAX_HORAS desde
+// el ingreso): pasado ese limite la peticion ya no llega aqui (401 SESION_VENCIDA) y hay que volver a ingresar.
+// Un token de antes de existir las sesiones (sin `sid`) se cambia por uno con sesion propia.
+async function renovar(req, res) {
+  try {
+    let sid = req.sesion.sid;
+    if (sid) {
+      await pool.query("UPDATE sesiones SET ultima_actividad = NOW() WHERE id_sesion = ? AND id_usuario = ?", [sid, req.usuario.id_usuario]);
+    } else {
+      sid = await crearSesion(req, req.usuario.id_usuario, req.sesion.version_sesion);
+    }
+    const token = firmarToken({
+      id_usuario: req.usuario.id_usuario,
+      usuario: req.usuario.usuario,
+      rol: req.usuario.rol,
+      version_sesion: req.sesion.version_sesion,
+      sid,
+    });
+    return res.json({ token });
+  } catch (err) {
+    log.error("Error al atender la peticion", err);
+    return res.status(500).json({ mensaje: "Error al renovar la sesion" });
+  }
+}
+
+// GET /api/auth/sesiones: las sesiones abiertas de quien pregunta (nunca las de otra persona), la mas reciente primero.
+async function listarSesiones(req, res) {
+  try {
+    const [filas] = await pool.query(
+      `SELECT s.id_sesion, s.creada_en, s.ultima_actividad, s.expira_en, s.ip, s.equipo
+       FROM sesiones s
+       JOIN usuarios u ON u.id_usuario = s.id_usuario AND u.version_sesion = s.version_sesion
+       WHERE s.id_usuario = ? AND s.revocada = 0 AND s.expira_en > NOW()
+       ORDER BY s.ultima_actividad DESC
+       LIMIT 50`,
+      [req.usuario.id_usuario]
+    );
+    return res.json(filas.map((f) => ({ ...f, actual: f.id_sesion === req.sesion.sid })));
+  } catch (err) {
+    log.error("Error al atender la peticion", err);
+    return res.status(500).json({ mensaje: "Error al listar las sesiones" });
+  }
+}
+
+// DELETE /api/auth/sesiones/:id: cierra UNA sesion de quien pregunta (por ejemplo, la de un equipo que dejo abierto).
+// Solo las propias: una sesion ajena responde 404 igual que una que no existe.
+async function cerrarSesion(req, res) {
+  const id = String(req.params.id || "");
+  if (!ID_VALIDO.test(id)) return res.status(400).json({ mensaje: "Identificador de sesion invalido" });
+  try {
+    const [r] = await pool.query("UPDATE sesiones SET revocada = 1 WHERE id_sesion = ? AND id_usuario = ? AND revocada = 0", [id, req.usuario.id_usuario]);
+    if (!r.affectedRows) return res.status(404).json({ mensaje: "Sesion no encontrada" });
+    registrarAccion(req.usuario.id_usuario, "Cierre de una sesion", `usuario:${req.usuario.usuario}`);
+    return res.json({ mensaje: "Sesion cerrada" });
+  } catch (err) {
+    log.error("Error al atender la peticion", err);
+    return res.status(500).json({ mensaje: "Error al cerrar la sesion" });
+  }
+}
+
+// DELETE /api/auth/sesiones: cierra todas las sesiones de quien pregunta MENOS la actual (por ejemplo, si no recuerda donde ingreso).
+async function cerrarOtrasSesiones(req, res) {
+  try {
+    const [r] = await pool.query("UPDATE sesiones SET revocada = 1 WHERE id_usuario = ? AND revocada = 0 AND id_sesion <> ?", [
+      req.usuario.id_usuario,
+      req.sesion.sid || "",
+    ]);
+    registrarAccion(req.usuario.id_usuario, "Cierre de las demas sesiones", `usuario:${req.usuario.usuario}`);
+    return res.json({ mensaje: "Sesiones cerradas", cerradas: r.affectedRows || 0 });
+  } catch (err) {
+    log.error("Error al atender la peticion", err);
+    return res.status(500).json({ mensaje: "Error al cerrar las sesiones" });
+  }
+}
+
+module.exports = { login, logout, renovar, listarSesiones, cerrarSesion, cerrarOtrasSesiones };

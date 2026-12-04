@@ -64,7 +64,8 @@ function irACuenta() {
 }
 
 // Salir: primero se le avisa al servidor para que el token deje de valer de verdad (no solo se borre del navegador); si no
-// responde en 3 segundos o falla, se sale igual. Efecto: se cierran todas las sesiones abiertas de esa persona.
+// responde en 3 segundos o falla, se sale igual. Efecto: se cierra la sesion de ESTE equipo; las de otros equipos siguen abiertas
+// (se cierran desde Mi cuenta).
 async function cerrarSesion() {
   const token = getToken();
   if (token) {
@@ -86,11 +87,55 @@ async function cerrarSesion() {
   irAIngreso();
 }
 
+// Datos del token (solo para saber cuando vence; la validez la decide siempre el servidor). null si no tiene forma de token.
+function leerToken(token) {
+  try {
+    const parte = String(token || "").split(".")[1];
+    if (!parte) return null;
+    const binario = atob(parte.replace(/-/g, "+").replace(/_/g, "/"));
+    const datos = JSON.parse(binario);
+    return datos && typeof datos === "object" ? datos : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// El token dura unas horas y se renueva solo mientras se usa el sistema: al pasar la mitad de su vida se pide uno nuevo de la misma
+// sesion (POST /auth/renovar). Asi quien trabaja todo el dia no es sacado a mitad de una tarea; la sesion tiene un limite absoluto
+// en el servidor (SESION_MAX_HORAS) y, al llegar, vuelve a pedir la contrasena. Un fallo de red no cierra nada: se reintenta luego.
+let renovando = false;
+async function renovarSiHaceFalta() {
+  const token = getToken();
+  const datos = leerToken(token);
+  if (renovando || !datos || !datos.exp || !datos.iat) return false;
+  const restante = datos.exp * 1000 - Date.now();
+  if (restante <= 0 || restante > ((datos.exp - datos.iat) * 1000) / 2) return false;
+  renovando = true;
+  try {
+    const respuesta = await apiFetch("/auth/renovar", { method: "POST" });
+    if (respuesta && respuesta.token && getToken() === token) setToken(respuesta.token);
+    return true;
+  } catch (e) {
+    return false;
+  } finally {
+    renovando = false;
+  }
+}
+
+const MINUTOS_ENTRE_RENOVACIONES = 5;
+function vigilarRenovacion() {
+  if (!leerToken(getToken())) return;
+  renovarSiHaceFalta();
+  setInterval(renovarSiHaceFalta, MINUTOS_ENTRE_RENOVACIONES * 60 * 1000);
+}
+
 function requiereSesion() {
   if (!getToken()) {
     irAIngreso();
   } else if (debeCambiarPassword() && !enPantallaDeCuenta()) {
     irACuenta();
+  } else {
+    vigilarRenovacion();
   }
 }
 
@@ -151,12 +196,15 @@ async function apiFetch(path, options = {}) {
     if (token) {
       const baja = /activo/i.test(data.mensaje || "");
       const cerrada = data.codigo === "SESION_REVOCADA";
+      const vencida = data.codigo === "SESION_VENCIDA";
       expirarSesion(
         baja
           ? "Su usuario ya no está activo. Consulte con el administrador del estudio."
           : cerrada
             ? "Su sesión se cerró (cambió la contraseña o salió desde otro equipo). Inicie sesión de nuevo."
-            : "Su sesión expiró. Inicie sesión de nuevo.",
+            : vencida
+              ? "Su sesión llegó a su duración máxima. Inicie sesión de nuevo."
+              : "Su sesión expiró. Inicie sesión de nuevo.",
       );
       throw errorApi("Sesión expirada", 401);
     }

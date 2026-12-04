@@ -83,7 +83,7 @@ test("cargarUsuarioVigente consulta usuarios y roles por id y devuelve el rol ac
   const [sql, params] = consulta.mock.calls[0].arguments;
   assert.match(sql, /JOIN roles/);
   assert.match(sql, /u\.id_usuario = \?/);
-  assert.deepEqual(params, [7]);
+  assert.deepEqual(params, ["", 7], "primero el sid del token (vacio si no trae), luego el usuario");
 
   t.mock.method(pool, "query", async () => [[]]);
   assert.equal(await sesionReal({ id_usuario: 99 }), null);

@@ -1,4 +1,4 @@
-// Mi cuenta (pages/cuenta.html): datos del usuario y cambio de contrasena. Requiere api.js, ui.js, layout.js.
+// Mi cuenta (pages/cuenta.html): datos del usuario, cambio de contrasena y sesiones abiertas. Requiere api.js, ui.js, layout.js.
 requiereSesion();
 renderLayout("cuenta.html", "Mi cuenta");
 
@@ -76,3 +76,118 @@ document.getElementById("form-password").addEventListener("submit", async (e) =>
     mostrarAviso("Contraseña actualizada.", "exito");
   }
 });
+
+// ---------- Sesiones abiertas ----------
+// "Chrome en Windows" a partir del User-Agent que guardo el servidor al ingresar (solo para que la persona reconozca el equipo).
+function resumirEquipo(agente) {
+  const ua = String(agente || "");
+  if (!ua) return "Equipo desconocido";
+  const navegador = /Edg\//.test(ua)
+    ? "Edge"
+    : /OPR\/|Opera/.test(ua)
+      ? "Opera"
+      : /Firefox\//.test(ua)
+        ? "Firefox"
+        : /Chrome\/|CriOS/.test(ua)
+          ? "Chrome"
+          : /Safari\//.test(ua)
+            ? "Safari"
+            : "";
+  const sistema = /Windows/.test(ua)
+    ? "Windows"
+    : /Android/.test(ua)
+      ? "Android"
+      : /iPhone|iPad|iPod/.test(ua)
+        ? "iOS"
+        : /Mac OS X|Macintosh/.test(ua)
+          ? "macOS"
+          : /Linux|X11/.test(ua)
+            ? "Linux"
+            : "";
+  if (navegador && sistema) return `${navegador} en ${sistema}`;
+  return navegador || sistema || "Equipo desconocido";
+}
+
+// "4 dic 2026, 09:30" a partir de la marca que entrega la API (se muestra como viene, igual que la Bitacora)
+function fechaHoraDeSesion(valor) {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(valor || ""));
+  return m ? `${formatearFecha(m[1])}, ${m[2]}` : String(valor || "");
+}
+
+function filaDeSesion(s) {
+  const equipo = resumirEquipo(s.equipo);
+  const detalle = [
+    s.ip ? `IP ${s.ip}` : "",
+    `ingresó ${fechaHoraDeSesion(s.creada_en)}`,
+    `última actividad ${fechaHoraDeSesion(s.ultima_actividad)}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return `<li class="lista-venc__item">
+    <div class="lista-venc__texto"><strong>${escapeHtml(equipo)}</strong><span class="lista-venc__obs">${escapeHtml(detalle)}</span></div>
+    <span class="lista-venc__estado">${s.actual ? insignia("Activo", "Este equipo") : ""}</span>
+    ${
+      s.actual
+        ? "<span></span>"
+        : `<button type="button" class="btn btn--secundario btn--sm" data-cerrar-sesion="${escapeHtml(s.id_sesion)}" data-equipo="${escapeHtml(equipo)}" aria-label="Cerrar la sesión de ${escapeHtml(equipo)}">Cerrar</button>`
+    }
+  </li>`;
+}
+
+async function cargarSesiones() {
+  estadoLista("sesiones", "cargando", "Cargando sesiones…");
+  try {
+    const sesiones = await apiFetch("/auth/sesiones");
+    document.getElementById("btn-cerrar-otras").hidden = !sesiones.some((s) => !s.actual);
+    if (sesiones.length === 0) {
+      estadoLista("sesiones", "vacio", "No hay sesiones abiertas");
+      return;
+    }
+    document.getElementById("sesiones-items").innerHTML = sesiones.map(filaDeSesion).join("");
+    estadoLista("sesiones", null);
+  } catch (err) {
+    document.getElementById("btn-cerrar-otras").hidden = true;
+    mostrarErrorLista("sesiones", err);
+  }
+}
+
+document.getElementById("sesiones-items").addEventListener("click", async (e) => {
+  const boton = e.target.closest("[data-cerrar-sesion]");
+  if (!boton) return;
+  const ok = await confirmar({
+    titulo: "Cerrar sesión",
+    mensaje: `Se cerrará la sesión de ${boton.dataset.equipo}. Quien la use tendrá que ingresar de nuevo.`,
+    confirmar: "Cerrar sesión",
+    disparador: boton,
+  });
+  if (!ok) return;
+  try {
+    await conBotonOcupado(boton, "Cerrando…", () =>
+      apiFetch(`/auth/sesiones/${encodeURIComponent(boton.dataset.cerrarSesion)}`, { method: "DELETE" }),
+    );
+    mostrarAviso("Sesión cerrada.", "exito");
+  } catch (err) {
+    mostrarAviso(err.message, "error");
+  }
+  cargarSesiones();
+});
+
+document.getElementById("btn-cerrar-otras").addEventListener("click", async (e) => {
+  const boton = e.currentTarget; // despues de un await el evento ya no lo trae
+  const ok = await confirmar({
+    titulo: "Cerrar las demás sesiones",
+    mensaje: "Se cerrarán las sesiones de todos sus otros equipos. La de este equipo sigue abierta.",
+    confirmar: "Cerrar las demás",
+    disparador: boton,
+  });
+  if (!ok) return;
+  try {
+    const r = await conBotonOcupado(boton, "Cerrando…", () => apiFetch("/auth/sesiones", { method: "DELETE" }));
+    mostrarAviso(r && r.cerradas === 1 ? "Se cerró 1 sesión." : `Se cerraron ${(r && r.cerradas) || 0} sesiones.`, "exito");
+  } catch (err) {
+    mostrarAviso(err.message, "error");
+  }
+  cargarSesiones();
+});
+
+cargarSesiones();

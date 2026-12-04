@@ -57,6 +57,18 @@
           </div>
         </form>
       </section>
+
+      <section class="card" aria-labelledby="titulo-sesiones">
+        <div class="card__cabecera">
+          <h2 class="card__titulo" id="titulo-sesiones">Sesiones abiertas</h2>
+          <button type="button" class="btn btn--secundario btn--sm" id="btn-cerrar-otras" hidden>Cerrar las demás</button>
+        </div>
+        <p class="card__nota" id="ayuda-sesiones">Los equipos donde su usuario tiene el sistema abierto. Si no reconoce alguno, ciérrelo y cambie su contraseña.</p>
+        <div id="estado-sesiones" class="estado-lista" hidden></div>
+        <div id="lista-sesiones" hidden>
+          <ul class="lista-venc" id="sesiones-items" aria-describedby="ayuda-sesiones"></ul>
+        </div>
+      </section>
     </main>
   </div>
 
